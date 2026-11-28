@@ -1227,6 +1227,257 @@ function p3report(t,fresh){const d=sget(t.id),a=d.a,e=d.e,nx=DOC.tests[DOC.tests
   $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});openTest(t)}}]);
   const dn=$('#dn');if(dn)dn.onclick=goDone;
   const b=$('#nt');if(b)b.onclick=()=>go(nx.id);const h=$('#hm');if(h)h.onclick=()=>go('')}
+/* ======================================================================================================================
+   LISTENING PART 4 BOOSTER (doc kind lb4): a talk and the map of the paper; five places (19-23) to label with the letters
+   of the map (three letters are extra)
+   A Test (time to study the map, the talk twice, one attempt) -> B Yo‘nalishlar -> C Dalil yoki tuzoq -> D Eshitib yozing -> E Tezkor raund
+   One audio file per test (audio/lb4-<src>.mp3: one playing of the talk) and the map (img/lb4-<src>.<ext>; the preview file
+   carries the maps in PREVIEW.img). A place's part of the talk is ea .. eb. Uses tm, canon and playSpan of the Part 2 engine
+   and some looks of the Part 3 part (both come first in the page).
+   ====================================================================================================================== */
+const P4STG=[['A','Test','head'],['B','Yo‘nalishlar','comp'],['C','Dalil yoki tuzoq','target'],['D','Eshitib yozing','pen'],['E','Tezkor raund','bolt']];
+HLU.push('.p4in','.p4r .p4t');   /* the highlighter: the instruction and the place names of the question paper */
+ICP.zoom='<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4L20 20M10.5 8v5M8 10.5h5"/>';
+ICP.map='<path d="M9 4.5L3.5 6.6v13l5.5-2.1 6 2.1 5.5-2.1v-13L15 6.6 9 4.5z"/><path d="M9 4.5v13M15 6.6v13"/>';
+const p4img=t=>PREVIEW&&PREVIEW.img?PREVIEW.img[t.src]:'img/'+t.map.f;
+const p4ex=it=>{let h=esc(it.ex);it.hl.forEach(x=>{h=h.replace(esc(x),'<mark>'+esc(x)+'</mark>')});return h};
+/* what a wrong letter is, when the question has no note for it: another place's answer, or an extra letter */
+function p4what(t,L){const q=t.key.indexOf(L);return q>=0?L+' — bu '+t.qs[q][0]+'-savolning javobi: '+t.qs[q][1]+'.':t.extra[L]?L+' — ortiqcha harf: '+t.extra[L]:''}
+/* drawn over the map. o.ring {letter: 'ok'|'no'}: a ring round the letter; o.pins {letter: [[text, ''|'ok'|'no'|'dup']]}: small tags beside it */
+function p4ov(t,o){const m=t.map,X=x=>(x/m.w*100).toFixed(2)+'%',Y=y=>(y/m.h*100).toFixed(2)+'%',d=((2*m.r+14)/m.w*100).toFixed(2)+'%';let h='';o=o||{};
+  Object.keys(o.ring||{}).forEach(L=>{const p=m.pts[L];if(p)h+=`<i class="p4rg ${o.ring[L]}" style="left:${X(p[0])};top:${Y(p[1])};width:${d}"></i>`});
+  Object.keys(o.pins||{}).forEach(L=>{const p=m.pts[L],ps=o.pins[L];if(!p||!ps.length)return;const rt=p[0]/m.w>.8,dx=m.r*.72;
+    h+=`<span class="p4pn" style="${rt?'right:'+X(m.w-p[0]+dx):'left:'+X(p[0]+dx)};top:${Y(p[1]-m.r*.72)}">${ps.map(([v,c])=>`<i class="${c||''}">${esc(v)}</i>`).join('')}</span>`});
+  return h}
+/* the map figure; o: what p4ov draws, + tap: the letters can be tapped (a button over each one). The zoom button sits in a bar
+   under the picture, so it never covers a letter. --ar lets the page keep a map within the height of the screen (see the css) */
+function p4map(t,o){o=o||{};const m=t.map,n=t.letters.length,X=x=>(x/m.w*100).toFixed(2)+'%',Y=y=>(y/m.h*100).toFixed(2)+'%',d=((2*m.r+18)/m.w*100).toFixed(2)+'%';
+  return `<figure class="p4m" style="--ar:${(m.w/m.h).toFixed(4)}"><div class="p4mi"><img src="${p4img(t)}" alt="${esc(t.mock)} · Part 4 · xarita" width="${m.w}" height="${m.h}" draggable="false">
+    <div class="p4ov">${p4ov(t,o)}</div>${o.tap?[...t.letters].map(L=>{const p=m.pts[L];return `<button type="button" class="p4hit" data-v="${L}" style="left:${X(p[0])};top:${Y(p[1])};width:${d}" aria-label="${L}"></button>`}).join(''):''}</div>
+    <figcaption class="p4fc"><span>${ic('map')}Xarita · ${n} ta harf (${t.letters[0]}–${t.letters[n-1]})</span><button type="button" class="p4z" aria-label="Xaritani kattalashtirish">${ic('zoom')}<span>Kattalashtirish</span></button></figcaption></figure>`}
+/* the map, large (full screen, it scrolls); o: what p4ov draws. It opens with the answer's letter (one green ring) or the
+   middle of the map in the middle of the view */
+function p4unzoom(){const z=$('#p4lb');if(z){z.remove();document.documentElement.classList.remove('p4lock')}}
+function p4zoom(t,o){p4unzoom();o=o||{};const m=t.map,bg=document.createElement('div');bg.className='p4lb';bg.id='p4lb';bg.setAttribute('role','dialog');bg.setAttribute('aria-modal','true');bg.setAttribute('aria-label','Xarita');
+  bg.innerHTML=`<div class="p4lbh"><span>${ic('map')}<b>${esc(t.mock)} · Part 4</b></span><button type="button" class="p4x" aria-label="Yopish">${ic('x')}</button></div>
+    <div class="p4lbs"><div class="p4lbi" style="--w:${m.w}px"><div class="p4mi"><img src="${p4img(t)}" alt="" width="${m.w}" height="${m.h}" draggable="false"><div class="p4ov">${p4ov(t,o)}</div></div></div></div>`;
+  document.body.appendChild(bg);document.documentElement.classList.add('p4lock');FEEL.play('open');
+  const ok=Object.keys(o.ring||{}).filter(L=>o.ring[L]==='ok'),p=ok.length===1&&m.pts[ok[0]]?m.pts[ok[0]]:[m.w/2,m.h/2],s=bg.querySelector('.p4lbs'),sr=s.getBoundingClientRect(),mr=bg.querySelector('.p4mi').getBoundingClientRect();
+  s.scrollLeft+=mr.left+p[0]/m.w*mr.width-sr.left-sr.width/2;s.scrollTop+=mr.top+p[1]/m.h*mr.height-sr.top-sr.height/2;
+  bg.querySelector('.p4x').onclick=p4unzoom;bg.onclick=e=>{if(e.target===bg||e.target.classList.contains('p4lbs'))p4unzoom()};bg.querySelector('.p4x').focus()}
+const v4=(h,dk,hk)=>{p4unzoom();view(h,dk,hk)};
+/* keys: Escape closes the large map; in the speed round the letters a-h answer */
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#p4lb')){e.preventDefault();p4unzoom();return}
+  if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||own(document.activeElement)||$('#mbg')||$('#p4lb')||!/^[a-h]$/i.test(e.key))return;
+  const b=$$('.p4pad .p4k:not(:disabled)').find(x=>x.dataset.v===e.key.toUpperCase());if(b){e.preventDefault();b.click()}});
+function p4state(t){const d=sget(t.id);
+  if(d.done)return{k:'done',st:`Bajarilgan · Test ${d.a.ok}/5 → Tezkor raund ${d.e.ok}/5`,go:'Hisobot',n:5};
+  if(d.a){const n=d.d?4:d.c?3:d.b?2:1;return{k:'run',st:`Davom etmoqda: Test ${d.a.ok}/5 bajarildi, ${d.d?'E bosqich qoldi':d.c?'D bosqichdan davom eting':d.b?'C bosqichdan davom eting':'B bosqichdan davom eting'}`,go:'Davom ettirish',n}}
+  return{k:'new',st:'Yangi · xarita va 5 ta joy · taxminan 20 daqiqa',go:'Boshlash',n:0}}
+ENG.lb4={stg:P4STG,of:5,keys:t=>[t.src],state:p4state,
+  intro:'Nutqni tinglab, xaritadagi joylarni harflar bilan belgilaysiz. Bu shunchaki mashq emas: testdan keyin har bir javobning dalilini audio matnida va xaritada ko‘rasiz va shu nutq ustida yana to‘rt xil usulda ishlaysiz.',
+  how:['Imtihondagidek: xaritani o‘rganish uchun vaqt, nutq ikki marta tinglanadi, bitta urinish. Keyin har bir javob tahlili: dalil, tarjima, tuzoqlar va javoblar xaritada.',
+    'Nutqdagi yo‘nalish iboralarini (chapda, qarshisida, oxirida…) o‘zbekcha ma’nosi bilan juftlaysiz. Xarita savolida javob aynan shu iboralarda bo‘ladi.',
+    'Har bir joy haqidagi parchani qayta tinglab, uchta gapdan qaysi biri joyni aniq ko‘rsatishini topasiz. Qolganlari tuzoq, yo‘lning bir qismi yoki shunchaki tafsilot.',
+    'Nutqdan parchalarni tinglab, tushib qolgan so‘zni yozasiz. Bu so‘zlar yo‘lni topishda muhim.',
+    'Beshta joy aralash tartibda: parchani bir marta tinglab, 8 soniya ichida xaritadan harfni topasiz. A bosqich bilan solishtirasiz.'],
+  open(t){const d=sget(t.id);if(d.done)p4report(t,false);else if(!d.a)p4A(t);else if(!d.b)p4resA(t);else if(!d.c)p4C(t);else if(!d.d)p4D(t);else if(!d.e)p4E(t);else p4report(t,false)}};
+
+/* ----- A · the test, like the exam ----- */
+function p4A(t){LEAVE=null;const n=t.letters.length;
+  v4(`${stepper('A')}<section class="card cover"><span class="eb">Test ${t.n} · xarita · 5 ta joy · taxminan ${Math.round((t.dur*2+70)/60)} daqiqa</span><h2>${esc(t.mock)} · Part 4</h2>
+    <p class="q">${esc(t.instr)}</p>
+    <ul class="rules"><li><span class="ri">${ic('clock')}</span><span>Avval xaritani o‘rganish uchun <b>30 soniya</b> beriladi</span></li>
+      <li><span class="ri">${ic('rep')}</span><span>Nutq <b>ikki marta</b> tinglanadi, xuddi imtihondagidek</span></li>
+      <li><span class="ri">${ic('ban')}</span><span>Audioni to‘xtatib yoki qayta qo‘yib bo‘lmaydi</span></li>
+      <li><span class="ri">${ic('map')}</span><span>Xaritada ${n} ta harf bor (${t.letters[0]}–${t.letters[n-1]}): <b>${n-5} tasi ortiqcha</b>, ular hech bir joyga mos kelmaydi</span></li>
+      <li><span class="ri">${ic('zoom')}</span><span>Xaritani <b>kattalashtirish</b> mumkin: rasm ostidagi «Kattalashtirish» tugmasini bosing</span></li>
+      <li><span class="ri">${ic('hl')}</span><span>Matnni <b>belgilash</b> (highlight) mumkin: so‘zlarni belgilang va «Highlight»ni bosing (telefonda so‘zni bosib turing, keyin suring).</span></li>
+      <li><span class="ri">${ic('flag')}</span><span>Bitta urinish: oxirida javoblar va tahlilni ko‘rasiz</span></li></ul>
+    <div class="sndchk"><button type="button" class="btn sm" id="chk">${ic('vol')} Ovozni tekshirish</button><span>Ovoz eshitilmasa, qurilma ovozini balandlating.</span></div></section>`,
+    `<div class="dk-l" id="ld">Audio yuklanmoqda…</div><button type="button" class="btn pri" id="go" disabled>Boshlash ${ic('arr')}</button>`);
+  const im=new Image();im.src=p4img(t);   /* the map is ready when the test starts */
+  $('#chk').onclick=chime;
+  const ready=()=>{$('#ld').innerHTML='<b>5</b> ta joy · audio tayyor'};
+  $('#go').onclick=()=>{const b=$('#go');if(b._retry){b._retry=false;b.innerHTML='Boshlash '+ic('arr');prep(t,ready);return}p4runA(t)};
+  prep(t,ready)}
+function p4card(t){return `<section class="stage" id="stage" data-ph="0" aria-label="Audio">
+  <div class="sg-top"><b id="spn">Nutq</b><span class="segs"></span><span class="tt" id="tt">0:00 / ${tm(t.dur)}</span></div>
+  <div class="trks one"><div class="trk" id="tk1"><div class="wv">${bars(t.pk,64)}</div></div></div>
+  <div class="sg-foot"><span class="live"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sgt" aria-live="polite"></span></span>
+    <span class="cd" id="cd" hidden><svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19"/><circle cx="23" cy="23" r="19" class="cdr" id="cdr"/></svg><b id="cdn"></b></span></div>
+  <button type="button" class="tapplay" id="tap" hidden>${ic('play')} Tinglash uchun bosing</button>
+</section>`}
+/* the question paper: the instruction, the map and one row of letters for each place (the names can be highlighted) */
+function p4paper(t){return `<section class="card p4p"><span class="eb">${esc(t.mock)} · Part 4</span><p class="p4in">${esc(t.instr)}</p>
+  ${t.lnote?`<p class="p4nt">${ic('warn')}<span>${esc(t.lnote)}</span></p>`:''}${p4map(t,{})}
+  <div class="p4g">${t.qs.map(([n,nm],q)=>`<div class="p4r" data-q="${q}"><b class="p4n">${n}</b><span class="p4t">${esc(nm)}</span><div class="p4l" role="group" aria-label="${n}. ${esc(nm)}">${[...t.letters].map(L=>`<button type="button" class="p4b" data-q="${q}" data-v="${L}" aria-pressed="false">${L}</button>`).join('')}</div></div>`).join('')}</div></section>`}
+function p4runA(t){const d0=sget(t.id),ex=d0.run&&d0.run.s==='A'?(d0.run.ex||0)+1:0;d0.run={s:'A',ex};sput(t.id,d0);
+  const t0=Date.now(),ans=['','','','',''];let ph='read',ended=false;
+  LEAVE={h:'Test tugamagan',p:'Chiqsangiz, test boshidan boshlanadi.'};
+  HL.clear(ST+'hl:'+UID+':'+DID+':'+t.id+':');   /* a new attempt starts with a clean paper */
+  v4(`${stepper('A')}${p4card(t)}${p4paper(t)}`,
+    `<div class="dk-l"><b id="dkn">0</b> / 5 javob</div><button type="button" class="btn pri" id="fin">Tinglashni boshlash ${ic('arr')}</button>`,t.id+':a');
+  const sg=$('#stage'),fin=$('#fin'),fig=$('.p4p .p4m');
+  const ov=()=>{const pins={};ans.forEach((a,q)=>{if(a)(pins[a]=pins[a]||[]).push([String(t.qs[q][0]),''])});Object.keys(pins).forEach(L=>{if(pins[L].length>1)pins[L].forEach(p=>{p[1]='dup'})});return{pins}};
+  const sync=()=>{$$('.p4b').forEach(b=>{const q=+b.dataset.q,v=b.dataset.v,on=ans[q]===v;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',String(on));b.classList.toggle('dup',ans.some((a,j)=>j!==q&&a===v))});
+    fig.querySelector('.p4ov').innerHTML=p4ov(t,ov());$('#dkn').textContent=ans.filter(Boolean).length};
+  $$('.p4b').forEach(b=>b.onclick=()=>{const q=+b.dataset.q,v=b.dataset.v;ans[q]=ans[q]===v?'':v;sync()});
+  fig.querySelector('.p4z').onclick=()=>p4zoom(t,ov());
+  const play=k=>{ph='p'+k;clearTimers();$('#cd').hidden=true;fin.disabled=true;fin.innerHTML='Testni tugatish';sg.classList.add('play');sg.dataset.ph=String(k);paint('tk1',0);
+    $('#spn').innerHTML='Nutq <em>· '+k+'-marta</em>';$('#sgt').textContent='Tinglang · '+k+'-marta';
+    playAu(t.src,{len:t.dur,tick:c=>{if(!sg.isConnected)return;paint('tk1',c/t.dur);const x=$('#tt'),z=tm(c)+' / '+tm(t.dur);if(x.textContent!==z)x.textContent=z},
+      end:()=>{if(!sg.isConnected)return;sg.classList.remove('play');paint('tk1',1);
+        if(k===1){ph='gap';countdown(8,()=>play(2),'Pauza. Hozir ikkinchi marta tinglaysiz')}
+        else{ph='chk';fin.disabled=false;countdown(20,finish,'Javoblarni tekshiring')}},
+      blocked:()=>{if(!sg.isConnected)return;sg.classList.remove('play');const tp=$('#tap');tp.hidden=false;tp.onclick=()=>{tp.hidden=true;play(k)}}})};
+  fin.onclick=()=>{if(ph==='read')play(1);else if(ph==='chk')finish()};
+  function finish(){if(ended)return;ended=true;LEAVE=null;clearTimers();stopAu();
+    const ok=ans.filter((a,q)=>a===t.key[q]).length,d=sget(t.id);delete d.run;d.n=d.n||1;d.a={ans:ans.slice(),ok,secs:Math.max(1,Math.round((Date.now()-t0)/1000)),ex,at:Date.now()};sput(t.id,d);
+    sendRes({kind:'ex',doc:DID,sec:t.id,aid:isStep(t.id)?STEP.a:'',step:isStep(t.id)?STEP.s:null,title:DOC.title+' · Test '+t.n+(d.n>1?' · '+d.n+'-urinish':''),ok,of:5,secs:d.a.secs,
+      det:t.qs.map(([n],q)=>[String(n),ans[q],ans[q]===t.key[q]?1:0,t.key[q]])});
+    p4resA(t,true)}
+  countdown(30,()=>play(1),'Xaritani o‘rganing')}
+function p4tips(t,r){const wrong=r.ans.filter((a,q)=>a&&a!==t.key[q]).length,blank=r.ans.filter(a=>!a).length,dup=r.ans.some((a,q)=>a&&r.ans.indexOf(a)!==q),f=[];
+  f.push(r.ok===5?['trophy','A’lo! Hamma javob to‘g‘ri.']:r.ok>=3?['check','Yaxshi! Xato javoblarni pastda dalil va xarita bilan solishtiring.']:['pin','Bu test qiyin bo‘ldi. Pastda har bir joyning dalilini o‘qing va xaritada kuzating.']);
+  if(wrong)f.push(['warn','Tuzoq: so‘zlovchi yaqin atrofdagi boshqa joylarni ham tilga oladi. Joy nomi aytilgan gapdagi yo‘nalish iborasiga e’tibor bering.']);
+  if(dup)f.push(['q','Har bir harf faqat bir marta ishlatiladi: bitta harfni ikki joyga qo‘ymang.']);
+  if(r.ok<5)f.push(['comp','Tinglashdan oldin xaritada boshlanish nuqtasini (kirish, darvoza yoki avtoturargohni) toping: so‘zlovchi yo‘lni odatda shu yerdan boshlab tushuntiradi.']);
+  if(blank)f.push(['flag','Joylar nutqda savollar tartibida (19 → 23) keladi. Bittasini o‘tkazib yuborsangiz, keyingisini tinglang va oxirida taxmin bilan bo‘lsa ham javob bering.']);
+  return f}
+function p4resA(t,fresh,back){const r=sget(t.id).a,wrong=r.ans.filter((a,q)=>a&&a!==t.key[q]).length,blank=r.ans.filter(a=>!a).length;LEAVE=null;
+  const sol={ring:{},pins:{}};t.key.forEach((k,q)=>{sol.ring[k]='ok';(sol.pins[k]=sol.pins[k]||[]).push([String(t.qs[q][0]),'ok'])});
+  r.ans.forEach((a,q)=>{if(a&&a!==t.key[q]){if(!sol.ring[a])sol.ring[a]='no';(sol.pins[a]=sol.pins[a]||[]).push([String(t.qs[q][0]),'no'])}});
+  v4(`${back?'':stepper('A')}<section class="card"><div class="res"><div class="ring">${ring(r.ok,5,col(r.ok,5))}<div><b>${r.ok}/5</b><small>to‘g‘ri</small></div></div>
+      <div><div class="mini"><div><b>${Math.round(r.ok/5*100)}%</b><span>aniqlik</span></div><div><b>${wrong}</b><span>tuzoqqa tushish</span></div><div><b>${blank}</b><span>javobsiz</span></div></div></div></div>
+      <ul class="tips">${p4tips(t,r).map(f=>`<li><span class="hi">${ic(f[0])}</span><span>${f[1]}</span></li>`).join('')}</ul></section>
+    <section class="card"><h3>Javoblar xaritada</h3><p class="sub">Yashil raqam — savolning to‘g‘ri javobi.${wrong?' Qizil raqam — siz qo‘ygan noto‘g‘ri harf.':''}</p>${p4map(t,sol)}</section>
+    <h2 class="sech">Javoblar va tahlil<button type="button" class="tgl" id="tgl">Hammasini ochish</button></h2>
+    <div>${t.items.map((it,q)=>{const a=r.ans[q],k=t.key[q],good=a===k;return `<div class="rv ${good?'good':'open'}"><button type="button" class="rvh" aria-expanded="${good?'false':'true'}"><span class="rvn">${good?ic('check'):it.n}</span><b>${it.n} · ${esc(t.qs[q][1])} → ${k}</b><span class="ch">${ic('chev')}</span></button>
+      <div class="rvb"><div><div class="rvi">${good?'':`<div class="you">${a?`<span>Siz tanladingiz:</span><s>${a}</s><span class="tg you">Tuzoq</span>`:'<span class="tg you">Javob bermadingiz</span>'}</div>`}
+        <div class="rvl"><button type="button" class="lsn" data-p="${q}" aria-label="Tinglash">${ic('vol')}</button><div class="exc">${p4ex(it)}</div></div>
+        <span class="uz">${esc(it.uz)}</span>
+        <div class="why"><b>Nega ${k}?</b> ${esc(it.why)}${a&&!good?' <b style="color:var(--bad)">Siz tanlagan '+a+':</b> '+esc(it.traps[a]||p4what(t,a)):''}</div></div></div></div></div>`}).join('')}</div>
+    <section class="card"><h3>Ortiqcha harflar</h3><p class="sub">Bu harflar hech bir savolga mos kelmaydi.</p>
+      <div class="xo">${Object.keys(t.extra).map(L=>`<div><b>${L}</b> — ${esc(t.extra[L])}</div>`).join('')}</div>${t.lnote?`<p class="p4nt" style="margin:10px 0 0">${ic('warn')}<span>${esc(t.lnote)}</span></p>`:''}</section>`,
+    back?`<div class="dk-l"></div><button type="button" class="btn pri" id="nb">Hisobotga qaytish</button>`:`<div class="dk-l">Keyingi bosqich: yo‘nalish iboralari</div><button type="button" class="btn pri" id="nb">B · Yo‘nalishlar ${ic('arr')}</button>`);
+  anim();if(fresh)FEEL.play(r.ok>=4?'success':'complete');
+  $('.p4m .p4z').onclick=()=>p4zoom(t,sol);
+  const sync=()=>{const all=$$('.rv').every(x=>x.classList.contains('open'));$('#tgl').textContent=all?'Hammasini yopish':'Hammasini ochish'};
+  $$('.rvh').forEach(h=>h.onclick=()=>{const v=h.parentElement,on=v.classList.toggle('open');h.setAttribute('aria-expanded',String(on));sync()});
+  $('#tgl').onclick=()=>{const all=$$('.rv').every(x=>x.classList.contains('open'));$$('.rv').forEach(x=>{x.classList.toggle('open',!all);x.firstElementChild.setAttribute('aria-expanded',String(!all))});sync()};sync();
+  const listen=q=>{const it=t.items[q];playAu(t.src,{from:it.ea,until:it.eb})};   /* the place's part of the talk */
+  $$('[data-p]').forEach(b=>b.onclick=()=>{const q=+b.dataset.p;if(AUP){stopAu();return}if(AUD.has(t.src))listen(q);else ensureAudio(t).then(()=>listen(q),()=>toast('Audio yuklanmadi. Internetni tekshiring.'))});
+  ensureAudio(t).catch(()=>{});
+  $('#nb').onclick=()=>back?p4report(t,false):p4B(t)}
+
+/* ----- B · the direction phrases of the talk and their meaning ----- */
+function p4B(t){p4unzoom();matchStage(t,{step:'B',rows:t.dirs,bank:'O‘zbekcha ma’nosi',pick:'Ma’noni bosing, keyin katakni',
+  help:help('comp','<b>Xarita savolida javob yo‘nalish iboralarida bo‘ladi:</b> «chapda», «qarshisida», «oxirida»… Har bir iborani o‘zbekcha ma’nosi bilan juftlang. Hammasi shu nutqdan olingan.','Match each direction phrase with its meaning.'),
+  done:(first,of)=>{const d=sget(t.id);d.b={first,of,at:Date.now()};sput(t.id,d)},nextLabel:'C · Dalil yoki tuzoq',next:()=>p4C(t)})}
+
+/* ----- C · which sentence proves the answer? (the others: a trap that leads to another letter, a step of the way, or just a detail) ----- */
+function p4C(t){let q=0,ok=0;LEAVE=null;
+  v4(`${stepper('C')}${help('target','<b>Javobni bilasiz. Endi dalilni toping:</b> qaysi gap joyni aniq ko‘rsatadi? Qolgan gaplar boshqa harfga olib boradigan tuzoq, yo‘lning bir qismi yoki shunchaki tafsilot.','Which sentence proves the answer?')}<div id="pane"></div>`,
+    `<div class="dk-l"><b id="dkn">0</b> to‘g‘ri</div><button type="button" class="btn pri" id="nx" disabled></button>`);
+  const nx=$('#nx');
+  const role=x=>x[1]==='ok'?['ok','Dalil']:x[1]==='-'?['dt','Shunchaki tafsilot']:x[1]==='r'?['rt','Yo‘lni ko‘rsatadi, lekin joyni emas']:['tr','Tuzoq: '+x[1]+' harfiga olib boradi'];
+  const draw=()=>{const it=t.items[q],ops=shuf(it.quotes),k=t.key[q];let did=false,heard=0;p4unzoom();
+    pane(stageCard({n:q+1,of:5,it:{pk:[it.pk]},replay:true,lab:'Joy'})+`<div class="p3ans p4ans"><i>${k}</i><div><small>${it.n}-savol · to‘g‘ri javob</small>${esc(t.qs[q][1])}</div><button type="button" class="p4see" id="see" aria-label="Xaritada ko‘rish">${ic('map')}<span>Xaritada</span></button></div>`
+      +optsHTML(ops.map((x,j)=>[String(j),String(j+1),'“'+x[0]+'”']))+`<div class="fbk" id="fb"><div></div></div>`);
+    nx.disabled=true;nx.innerHTML=(q<4?'Keyingi joy':'D · Eshitib yozing')+' '+ic('arr');
+    $('#see').onclick=()=>p4zoom(t,{ring:{[k]:'ok'},pins:{[k]:[[String(it.n),'ok']]}});
+    const pl=()=>{heard++;playSpan(t.src,it.ea,it.eb,{txt:heard+' marta tingladingiz'})};$('#rp').onclick=pl;
+    $$('.opt').forEach(b=>b.onclick=()=>{if(did)return;did=true;const good=ops[+b.dataset.v][1]==='ok';if(good)ok++;stopAu();$('#stage').classList.remove('play');FEEL.play(good?'correct':'wrong');
+      $$('.opt').forEach((x,j)=>{x.disabled=true;if(ops[j][1]==='ok')x.classList.add('ok');else if(x===b)x.classList.add('no');else x.classList.add('dim')});
+      $('#fb').firstElementChild.innerHTML=`<div class="cfb ${good?'ok':'no'}" role="status"><div class="hd">${ic(good?'check':'x')}<span>${good?'To‘g‘ri! Dalil shu gap.':'Dalil boshqa gapda'}</span></div>
+        <ul class="q3">${ops.map(x=>{const[c,l]=role(x);return `<li class="${c}"><b>${l}</b><q>${esc(x[0])}</q> ${esc(x[2])}</li>`}).join('')}</ul></div>`;
+      $('#fb').classList.add('on');$('#dkn').textContent=ok;nx.disabled=false;
+      later(()=>{const f=$('#fb');if(f)f.scrollIntoView({behavior:'smooth',block:'nearest'})},430)});   /* the notes open below the three sentences: bring them into view */
+    nx.onclick=()=>{if(q<4){q++;draw()}else{const d=sget(t.id);d.c={ok,of:5,at:Date.now()};sput(t.id,d);p4D(t)}};
+    pl()};
+  ensureAudio(t).then(draw,()=>{toast('Audio yuklanmadi. Internetni tekshiring.');go('')})}
+
+/* ----- D · listen to a piece of the talk and write the missing word ----- */
+function p4D(t){let i=0,ok=0,listens=0;const n=t.dict.length;LEAVE=null;
+  v4(`${stepper('D')}${help('pen','<b>Nutqdan parchani tinglang va tushib qolgan so‘zni yozing.</b> Kerak bo‘lsa, qayta tinglang. Bu so‘zlar yo‘lni va joyni topishda muhim bo‘lgan.','Listen and type the missing word.')}<div id="pane"></div>`,
+    `<div class="dk-l"><b id="dkn">0</b> to‘g‘ri</div><button type="button" class="btn pri" id="ck">Tekshirish</button>`);
+  const ck=$('#ck');
+  const draw=()=>{const it=t.dict[i];let did=false,heard=0;
+    pane(stageCard({n:i+1,of:n,it:{pk:[it.pk]},replay:true,lab:'Parcha'})+`<section class="card sentc"><p class="sent">${esc(it.gs).replace('___','<input class="gap" id="g" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Tushib qolgan so‘z">')}</p><div class="fbk" id="fb"><div></div></div></section>`);
+    ck.innerHTML='Tekshirish';
+    const fine=matchMedia('(hover:hover) and (pointer:fine)').matches,g=$('#g');
+    const pl=()=>{heard++;listens++;playSpan(t.src,it.a,it.b,{txt:heard+' marta tingladingiz'})};
+    $('#rp').onclick=()=>{pl();if(!did&&fine)g.focus()};
+    g.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ck.click()}};
+    if(fine)g.focus();
+    ck.onclick=()=>{if(did){if(i<n-1){i++;draw()}else{const d=sget(t.id);d.d={ok,of:n,listens,at:Date.now()};sput(t.id,d);p4E(t)}return}
+      if(!canon(g.value)){FEEL.play('warn');toast('Avval so‘zni yozing');g.focus();return}
+      did=true;const good=it.gap.map(canon).includes(canon(g.value));if(good)ok++;stopAu();$('#stage').classList.remove('play');FEEL.play(good?'correct':'wrong');
+      g.readOnly=true;g.classList.add(good?'ok':'no');g.blur();
+      $('#fb').firstElementChild.innerHTML=`<div class="cfb ${good?'ok':'no'}" role="status"><div class="hd">${ic(good?'check':'x')}<span>${good?'To‘g‘ri!':'To‘g‘ri javob: '+esc(it.gap[0])}</span></div><span class="en">${esc(it.s)}</span><span class="uz">${esc(it.uz)}</span></div>`;
+      $('#fb').classList.add('on');$('#dkn').textContent=ok;ck.innerHTML=(i<n-1?'Keyingi parcha':'E · Tezkor raund')+' '+ic('arr')};
+    pl()};
+  ensureAudio(t).then(draw,()=>{toast('Audio yuklanmadi. Internetni tekshiring.');go('')})}
+
+/* ----- E · speed round: the five places in another order, each part of the talk once, find the letter on the map in 8 seconds ----- */
+function p4E(t){LEAVE=null;
+  v4(`${stepper('E')}<section class="card cover"><span class="eb">Tezkor raund · 5 ta joy</span><h2>O‘sha nutq, endi xaritada tezroq</h2>
+    <ul class="rules"><li><span class="ri">${ic('head')}</span><span>Har bir joy haqidagi parcha <b>bir marta</b> tinglanadi</span></li>
+      <li><span class="ri">${ic('shuf')}</span><span>Joylar tartibi <b>aralashtirilgan</b></span></li>
+      <li><span class="ri">${ic('map')}</span><span>Javob berish: <b>xaritadagi harfni bosing</b> yoki harf tugmalaridan tanlang</span></li>
+      <li><span class="ri">${ic('clock')}</span><span>Parcha tugagach javob uchun <b>8 soniya</b></span></li>
+      <li><span class="ri">${ic('up')}</span><span>Natija A bosqichdagi testingiz bilan solishtiriladi</span></li></ul></section>`,
+    `<div class="dk-l" id="ld">Audio yuklanmoqda…</div><button type="button" class="btn pri" id="go" disabled>Boshlash ${ic('arr')}</button>`);
+  const ready=()=>{$('#ld').innerHTML='<b>5</b> ta joy · audio tayyor'};
+  $('#go').onclick=()=>{const b=$('#go');if(b._retry){b._retry=false;b.innerHTML='Boshlash '+ic('arr');prep(t,ready);return}p4runE(t)};
+  prep(t,ready)}
+function p4runE(t){const order=shuf([0,1,2,3,4]),ans=['','','','',''];let p=0;
+  const score=()=>ans.filter((a,q)=>a===t.key[q]).length;
+  LEAVE={h:'Tezkor raund tugamagan',p:'Chiqsangiz, tezkor raund boshidan boshlanadi.'};
+  v4(`${stepper('E')}<div id="pane"></div>`,`<div class="dk-l"><b id="dkn">0</b> to‘g‘ri</div>`);
+  const next=()=>{p++;if(p>=5){LEAVE=null;const d=sget(t.id);d.e={ans:ans.slice(),ok:score(),at:Date.now()};d.done=true;d.at=Date.now();
+      d.r={ok:d.a.ok,of:5,inf:`A ${d.a.ok}/5 · B ${d.b.first}/${d.b.of} · C ${d.c.ok}/5 · D ${d.d.ok}/${d.d.of} · E ${d.e.ok}/5`};sput(t.id,d);p4report(t,true);return}draw()};
+  function draw(){const q=order[p],it=t.items[q],k=t.key[q];let did=false,cur={};p4unzoom();
+    pane(stageCard({n:p+1,of:5,it:{pk:[it.pk]},lab:'Joy'})+`<div class="p4e"><div class="p4ask"><b>${it.n}</b><span>${esc(t.qs[q][1])}</span><small>Qaysi harf?</small></div>`+p4map(t,{tap:true})
+      +`<div class="p4pad" role="group" aria-label="Harflar" style="--n:${t.letters.length}">${[...t.letters].map(L=>`<button type="button" class="p4k" data-v="${L}">${L}</button>`).join('')}</div></div>`);   /* phone: one column; wide screens: the map beside the place and the letters */
+    const fig=$('#pane .p4m');fig.querySelector('.p4z').onclick=()=>p4zoom(t,cur);
+    const pick=v=>{if(did)return;did=true;clearTimers();stopAu();p4unzoom();const sg=$('#stage');if(sg)sg.classList.remove('play');ans[q]=v;const good=v===k;
+      $('#cd').hidden=true;$('#sgt').textContent=good?'To‘g‘ri!':'To‘g‘ri javob: '+k;
+      $$('.p4k').forEach(x=>{x.disabled=true;const L=x.dataset.v;x.classList.add(L===k?'ok':L===v?'no':'dim')});$$('.p4hit').forEach(x=>{x.disabled=true});
+      cur={ring:Object.assign(v&&!good?{[v]:'no'}:{},{[k]:'ok'}),pins:{[k]:[[String(it.n),'ok']]}};fig.querySelector('.p4ov').innerHTML=p4ov(t,cur);
+      $('#dkn').textContent=score();FEEL.play(good?'correct':'wrong');later(next,good?1000:2200)};
+    $$('#pane .p4k,#pane .p4hit').forEach(b=>b.onclick=()=>pick(b.dataset.v));
+    playSpan(t.src,it.ea,it.eb,{txt:'Tinglang',end:()=>{if(!did)countdown(8,()=>pick(''),'Harfni tanlang')}})}
+  draw()}
+
+/* ----- the report of one test ----- */
+/* the script of the talk: the proof of each answer marked, the number of each question where its part starts (a new paragraph) */
+function p4script(t){const T=t.script.join(' '),ev=[],br=new Set();
+  t.items.forEach(it=>{if(it.xs>0&&!br.has(it.xs)){br.add(it.xs);ev.push([it.xs,0,'</p><p>'])}ev.push([it.xa,1,`<b class="qn">${it.n}</b>`]);it.hla.forEach(([a,b])=>{ev.push([a,2,'<mark>']);ev.push([b,-1,'</mark>'])})});
+  ev.sort((x,y)=>x[0]-y[0]||x[1]-y[1]);let h='',p=0;ev.forEach(([at,,tag])=>{h+=esc(T.slice(p,at))+tag;p=at});return '<p>'+h+esc(T.slice(p))+'</p>'}
+function p4report(t,fresh){const d=sget(t.id),a=d.a,e=d.e,nx=DOC.tests[DOC.tests.indexOf(t)+1],up=e.ok-a.ok,st=isStep(t.id);LEAVE=null;
+  const sb=[['A','Test',a.ok,5],['B','Yo‘nalishlar',d.b.first,d.b.of],['C','Dalil yoki tuzoq',d.c.ok,5],['D','Eshitib yozing',d.d.ok,d.d.of],['E','Tezkor raund',e.ok,5]];
+  const cell=(v,k)=>`<td class="c ${v===k?'rt':'wr'}">${v||'—'}</td>`;
+  v4(`<section class="win"><span class="eb">Test ${t.n} · ${esc(t.mock)}</span><h1>${fresh?'Test yakunlandi!':'Bu test bajarilgan'}</h1>
+      <div class="cmp"><div class="cb"><small>Test</small><b>${a.ok}<em>/5</em></b></div>${ic('arr')}<div class="cb"><small>Tezkor raund</small><b>${e.ok}<em>/5</em></b></div></div>
+      ${up>0?`<span class="upb">${ic('up')} +${up} o‘sish</span>`:up===0&&e.ok===5?`<span class="upb">${ic('check')} barqaror a’lo</span>`:''}</section>
+    <section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
+      <p class="sub" style="margin:12px 0 0">B bosqich: birinchi urinishdagi natija. D bosqichda ${d.d.listens} marta tingladingiz.</p></section>
+    <section class="card"><h3>Mening javoblarim</h3><div class="tw"><table><thead><tr><th>#</th><th>Joy</th><th class="c">Javob</th><th class="c">A · Test</th><th class="c">E · Tezkor raund</th></tr></thead><tbody>${t.qs.map(([n,nm],q)=>`<tr><td class="n">${n}</td><td><b>${esc(nm)}</b></td><td class="c">${t.key[q]}</td>${cell(a.ans[q],t.key[q])}${cell(e.ans[q],t.key[q])}</tr>`).join('')}</tbody></table></div></section>
+    <section class="card"><h3>Mening yo‘nalish iboralarim</h3><p class="sub">Bu jadvalni lug‘at daftaringizga ko‘chiring.</p>
+      <div class="tw"><table><thead><tr><th>#</th><th>Ibora</th><th>Ma’nosi</th></tr></thead><tbody>${t.dirs.map(([en,uz],i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(en)}</b></td><td class="u">${esc(uz)}</td></tr>`).join('')}</tbody></table></div></section>
+    <section class="card scr"><h3>Audio matni · ${esc(t.topic)}</h3><p class="sub">Har bir javobning dalili sariq rangda, raqam — savol raqami. <button type="button" class="btn sm" id="pa" style="margin-left:6px">${ic('vol')} Nutqni tinglash</button></p>
+      ${p4script(t)}</section>`,
+    `<button type="button" class="btn" id="ra">${ic('list')}<span>Tahlil</span></button><button type="button" class="btn" id="again">${ic('redo')}<span>Qayta<span class="lg"> ishlash</span></span></button>`+
+    (st?`<button type="button" class="btn pri" id="dn">Bajardim ${ic('check')}</button>`:nx?`<button type="button" class="btn pri" id="nt">Test ${nx.n} ${ic('arr')}</button>`:`<button type="button" class="btn pri" id="hm">Testlar</button>`));
+  dockin.classList.add('three');anim();
+  if(fresh){FEEL.play('celebrate');confetti()}
+  $('#pa').onclick=()=>{if(AUP){stopAu();return}ensureAudio(t).then(()=>playAu(t.src,{len:t.dur}),()=>toast('Audio yuklanmadi. Internetni tekshiring.'))};
+  $('#ra').onclick=()=>p4resA(t,false,true);
+  $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});openTest(t)}}]);
+  const dn=$('#dn');if(dn)dn.onclick=goDone;
+  const b=$('#nt');if(b)b.onclick=()=>go(nx.id);const h=$('#hm');if(h)h.onclick=()=>go('')}
 /* ================= router, keys, start ================= */
 function route(){const t=DOC.tests.find(x=>x.id===(H.x||''));if(t)openTest(t);else hub()}
 addEventListener('hashchange',()=>{const h=hp();if(!PREVIEW&&h.d!==DID){location.reload();return}H=h;if(DOC)route()});

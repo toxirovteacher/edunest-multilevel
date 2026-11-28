@@ -353,6 +353,82 @@ td .rpl{display:block;color:var(--ok);margin-top:2px}
 .scr h4 span{color:var(--ok);margin-left:8px;text-transform:none;letter-spacing:0;font-size:14px}
 td.wr{color:var(--bad);font-weight:800}td.rt{color:var(--ok);font-weight:800}
 @media(max-width:560px){.p3r{flex-wrap:wrap;gap:6px}.p3r>b{width:100%}.p3o li{font-size:15.5px}.p3b{height:46px}}
+/* ===== Listening Part 4 Booster (doc kind lb4): a talk and the map of the paper; five places, the letters of the map ===== */
+.p4p{margin-top:12px}
+.p4in{font-size:14.5px;line-height:1.5;color:var(--slate);margin:6px 0 12px}
+.p4nt{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.45;color:var(--ink2);background:var(--amberbg);border:1px solid var(--amberln);border-radius:12px;padding:8px 11px;margin:0 0 12px}
+.p4nt svg{color:var(--amber);margin-top:1px}
+/* the map of the paper and what is drawn over it */
+.p4m{position:relative;margin:0 auto 14px;max-width:calc(var(--mh,100000px) * var(--ar,1) + 2px);border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.card>.p4m:last-child{margin-bottom:0}
+.p4mi{position:relative}
+.p4mi img{display:block;width:100%;height:auto;-webkit-user-drag:none;pointer-events:none}
+.p4ov{position:absolute;inset:0;pointer-events:none}
+.p4rg{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:3px solid var(--ok);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 0 7px rgba(14,138,79,.2);animation:p4pop .38s var(--ez) both}
+.p4rg.no{border-color:var(--bad);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 0 7px rgba(196,18,29,.16)}
+@keyframes p4pop{from{opacity:0;transform:translate(-50%,-50%) scale(.55)}to{opacity:1;transform:translate(-50%,-50%)}}
+.p4pn{position:absolute;display:flex;gap:3px;transform:translateY(-100%);animation:p4fd .3s ease both}
+.p4pn i{font-style:normal;font-size:11.5px;font-weight:800;line-height:1;color:#fff;background:var(--ink);border-radius:99px;padding:4px 6px;box-shadow:0 2px 6px rgba(20,27,45,.3);font-variant-numeric:tabular-nums}
+.p4pn i.ok{background:var(--ok)}.p4pn i.no{background:var(--bad)}.p4pn i.dup{background:var(--amber)}
+@keyframes p4fd{from{opacity:0}to{opacity:1}}
+.p4hit{position:absolute;aspect-ratio:1;min-width:32px;transform:translate(-50%,-50%);border-radius:50%;border:0;padding:0;background:transparent;transition:background .2s,box-shadow .2s}
+.p4hit:disabled{cursor:default}
+@media(hover:hover){.p4hit:not(:disabled):hover{background:rgba(107,63,224,.14);box-shadow:0 0 0 2px var(--vio)}}
+/* the bar under the map: what it is, and the zoom button (never over the picture) */
+.p4fc{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 6px 6px 12px;border-top:1px solid var(--line);background:var(--mist)}
+.p4fc>span{display:inline-flex;align-items:center;gap:7px;min-width:0;font-size:13px;font-weight:600;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p4fc>span svg{flex:none;width:17px;height:17px}
+.p4z{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px 0 10px;border-radius:11px;border:0;background:var(--ink);color:#fff;font-weight:700;font-size:13.5px;box-shadow:0 6px 14px -8px rgba(0,0,0,.5);transition:background .2s}
+.p4z svg{width:18px;height:18px}
+@media(hover:hover){.p4z:hover{background:var(--ink2)}}
+/* wide screens: the map of the paper stays within the screen, so the map and the five rows can be seen together */
+@media(min-width:700px){.p4p .p4m{--mh:max(300px,calc(100svh - 490px))}}
+/* the answer rows of the paper: one row of letters for each place */
+.p4g{display:grid;gap:10px;padding-top:14px;border-top:1px solid var(--line)}
+.p4r{display:flex;align-items:center;gap:10px}
+.p4n{flex:none;width:30px;height:30px;border-radius:10px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.p4t{flex:none;width:168px;font-size:15.5px;font-weight:600;line-height:1.3}
+.p4l{display:flex;gap:5px;flex:1;min-width:0}
+.p4b{flex:1;min-width:0;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:800;font-size:15px;color:var(--ink);padding:0;transition:background .2s,border-color .2s,color .2s,opacity .2s}
+.p4b.sel{background:var(--ink);border-color:var(--ink);color:#fff}
+.p4b.dup:not(.sel){opacity:.4}
+.p4b.sel.dup{background:var(--amber);border-color:var(--amber)}   /* the same letter given to two places */
+@media(hover:hover){.p4b:not(.sel):hover{border-color:#B7BFD1}}
+/* C: the answer with a button that shows it on the map */
+.p4ans .p4see{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
+.p4ans>div{min-width:0}
+.q3 li.rt b{color:var(--blue)}
+/* E: the place to find, the map and the letter pad (phone: one column; wide screens: the map on the left, the place and the
+   letters on the right, all within the screen) */
+.p4e{margin-top:12px}
+.p4e .p4m{margin-bottom:12px}
+.p4ask{display:flex;align-items:center;gap:12px;margin:0 0 12px;background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:var(--sh)}
+.p4ask b{flex:none;width:34px;height:34px;border-radius:11px;background:var(--vio);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14.5px}
+.p4ask span{flex:1;min-width:0;font-weight:800;font-size:17px;line-height:1.25}
+.p4ask small{flex:none;color:var(--slate);font-size:13px;font-weight:600}
+.p4pad{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+.p4k{height:54px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-weight:800;font-size:18px;color:var(--ink);padding:0;box-shadow:var(--sh);transition:background .2s,border-color .2s,color .2s,opacity .25s}
+.p4k.ok{background:var(--ok);border-color:var(--ok);color:#fff}.p4k.no{background:var(--bad);border-color:var(--bad);color:#fff}.p4k.dim{opacity:.4}
+.p4k:disabled{cursor:default}
+@media(hover:hover){.p4k:not(:disabled):hover{border-color:#B7BFD1}}
+@media(min-width:700px){.p4e{display:grid;grid-template-columns:minmax(0,1fr) 244px;grid-template-rows:auto 1fr;column-gap:16px;align-items:start}
+  .p4e .p4m{grid-column:1;grid-row:1/3;width:100%;margin:0 auto;--mh:max(240px,calc(100svh - 440px))}
+  .p4e .p4ask{grid-column:2;grid-row:1;flex-wrap:wrap;row-gap:2px}.p4e .p4ask small{flex-basis:100%;padding-left:46px}
+  .p4e .p4pad{grid-column:2;grid-row:2;grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* the map, large: a full-screen view that scrolls */
+.p4lock,.p4lock body{overflow:hidden}
+.p4lb{position:fixed;inset:0;z-index:58;display:flex;flex-direction:column;background:rgba(12,16,28,.94);animation:fade .2s both}
+.p4lbh{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px 18px;color:#fff}
+.p4lbh span{display:inline-flex;align-items:center;gap:10px;font-size:15px;min-width:0}
+.p4x{flex:none;width:44px;height:44px;border-radius:14px;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center}
+.p4lbs{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 12px calc(16px + env(safe-area-inset-bottom))}
+.p4lbi{width:min(calc(var(--w) * 1.3),100%);margin:0 auto;border-radius:12px;overflow:hidden;background:#fff}
+@media(max-width:700px){.p4lbi{width:var(--w);max-width:none}}
+/* the script of the talk: the number of each question where its part starts */
+.scr .qn{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 5px;margin-right:5px;border-radius:7px;background:var(--ink);color:#fff;font-size:12px;font-weight:800;vertical-align:1px;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.p4r{flex-wrap:wrap;gap:6px 10px}.p4t{width:auto;flex:1}.p4l{flex-basis:100%}.p4b{height:46px}
+  .p4k{height:50px;font-size:17px;border-radius:12px}.p4pad{gap:5px}.p4ask span{font-size:16px}.p4ans .p4see span{display:none}.p4ans .p4see{width:42px;padding:0;justify-content:center}
+  .p4fc{padding:5px 5px 5px 10px}.p4fc>span{font-size:12.5px;gap:6px}.p4z{height:34px;padding:0 11px 0 9px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.001s!important;animation-delay:0s!important;transition-duration:.001s!important}}
 /* ===== FEEL (26.11.2026): touch feedback styles; only while the engine runs on the page (html.fx) ===== */
 /* no grey tap flash (the press animation is the feedback), no double-tap zoom delay */

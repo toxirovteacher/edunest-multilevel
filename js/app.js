@@ -628,7 +628,7 @@ async function me(h){
   if(P)drawMe();else view().innerHTML='<div class="wrap"><div class="loading" style="margin-top:60px"><div class="spin"></div>Yuklanmoqda…</div></div>';
   if(Date.now()-lastFetch<15000&&P)return;
   try{const j=await cget(meQ());lastFetch=Date.now();
-    if(j&&j.ok){P=qApply(j);keepKey(j.k);store(ST+'p:'+U.id,JSON.stringify(P));if(location.hash.startsWith('#/me'))drawMe();qFlush();bxFlush();rqFlush()}
+    if(j&&j.ok){P=qApply(j);keepKey(j.k);store(ST+'p:'+U.id,JSON.stringify(P));if(location.hash.startsWith('#/me'))drawMe();qFlush();bxFlush();rqFlush();wsmPop()}
     else if(j&&!j.ok){toast(U.guest?'Mehmon muddati tugadi. Qaytadan kiring.':'Qaytadan kiring');logout(true)}}
   catch(e){if(!P)view().innerHTML=`<div class="wrap"><div class="card sec"><h3>Internet aloqasi yo‘q</h3><p class="muted">Aloqani tekshirib, qayta urinib ko‘ring.</p><button class="btn red big" onclick="lastFetch=0;route()">Qayta urinish</button></div></div>`}
 }
@@ -668,6 +668,21 @@ function myRank(p){const rows=p.board||[];const me=rows.find(r=>r.me);if(!me)ret
 const LVS=[[0,'🌱','Yangi boshlovchi'],[50,'📘','Izlanuvchi'],[150,'⚡','Faol o‘quvchi'],[350,'🔥','Bilimdon'],[700,'💎','Usta'],[1200,'👑','Chempion']];
 function stLevel(x){let i=0;while(i<LVS.length-1&&x>=LVS[i+1][0])i++;const c=LVS[i],n=LVS[i+1];
   return{ic:c[1],n:c[2],next:n&&n[2],need:n?n[0]-x:0,pct:n?Math.round((x-c[0])/(n[0]-c[0])*100):100}}
+/* 29/11/2026 Mock test · Writing & Speaking (wsm.html, since 29.11.2026): a single-use mock for the 20 students the teacher named
+   (the same list is in wsm/wsm.html). Multi-Level only. Until their Speaking result is in (doc wsm2911, sec S, on the server or
+   already sent from this device) their home shows a card and, once per visit after fresh data, a pop-up. */
+const WSM_IDS=['50032','10509','63015','50035','95625','50013','63023','50061','63046','63041','63030','63040','57423','63042','63018','32322','95459','63028','50023','50070'];
+const wsmFor=p=>!G3&&!!(p&&p.student)&&p.student.type!=='guest'&&WSM_IDS.indexOf(String(p.student.id))>=0;
+function wsmSt(p){let s=null;try{s=JSON.parse(store(ST+'wsm:wsm2911:'+p.student.id)||'null')}catch(e){}
+  const R=(p.res||[]).filter(r=>r.d==='wsm2911');
+  return R.some(r=>r.x==='S')||(s&&s.out&&s.out.S)?'done':R.some(r=>r.x==='W')||(s&&s.w&&s.w.end)?'half':'new'}
+function wsmCard(p){if(!wsmFor(p)||wsmSt(p)==='done')return '';const h=wsmSt(p)==='half';
+  return `<a class="aicard" href="wsm.html" style="background:radial-gradient(120% 160% at 100% 0%,#E3101F 0%,#7A0A12 55%,#141B2D 100%)"><span class="aicon">📝</span><span class="aitx"><b>29/11/2026 Mock test · Writing &amp; Speaking</b><small>${h?'Writing qabul qilindi. Endi Speaking qismi qoldi (≈12 daqiqa, mikrofon kerak).':'Bir martalik mock test: avval Writing (60 daqiqa), keyin Speaking (≈12 daqiqa). Mikrofon kerak.'}</small></span><em>${h?'Davom ettirish':'Boshlash'}</em></a>`}
+function wsmPop(n){if(ui.wsmPop||!P||!wsmFor(P)||wsmSt(P)==='done'||!location.hash.startsWith('#/me'))return;
+  if(document.querySelector('.modal-bg')){if((n||0)<20)setTimeout(()=>wsmPop((n||0)+1),1500);return}   /* another window first (a gift …) */
+  ui.wsmPop=1;const h=wsmSt(P)==='half';
+  modal(`<h3>📝 29/11/2026 Mock test</h3><p><b>Writing &amp; Speaking</b> · faqat bir marta topshiriladi.</p><p class="muted">${h?'Writing qismi qabul qilindi. Endi Speaking qismini topshiring: ≈12 daqiqa, mikrofon kerak.':'Ustoz siz uchun Writing va Speaking mock testini ochdi: avval Writing (60 daqiqa), keyin Speaking (≈12 daqiqa). Tinch joyda, mikrofon bilan boshlang.'}</p>`,
+    [{t:'Keyinroq'},{t:h?'Davom ettirish':'Boshlash',cls:'red',f:()=>{location.href='wsm.html'}}])}
 function homeHTML(p){
   const s=p.student,rk=myRank(p),T=tracks(p),lv=stLevel(p.xp.T);
   const all=T.reduce((a,t)=>a+t.total,0),dn=T.reduce((a,t)=>a+t.done,0),pc=all?Math.round(dn/all*100):0;
@@ -688,7 +703,7 @@ function homeHTML(p){
     <div class="sth-cta"><em>${!rk?'':rk.me.r===1?(p.xp.T?'🏆 Siz guruhda birinchisiz!':'⚡ Birinchi XP’ni hozir oling'):`🎯 Keyingi o‘ringa ${rk.gap} XP qoldi`}</em>
       ${G3&&nx?`<a class="btn big sth-go" href="${nxHref}">${nx.done?'Davom etish':'Boshlash'} <span>→</span><small>${esc(nx.title)}</small></a>`:''}</div>
   </section>
-  ${G3?'':dashHTML(p,T)}
+  ${wsmCard(p)}${G3?'':dashHTML(p,T)}
   ${s.type!=='guest'&&p.tgBot&&!s.tg?`<button class="tglink" id="tgLink">${TGI}<span><b>Telegram’ni ulang</b><small>Keyingi safar parolsiz, bir bosishda kirasiz</small></span><em>Ulash</em></button>`:''}
   ${!G3&&p.ai?`<a class="aicard" href="mashq.html#ai"><span class="aicon">${AI_SVG}</span><span class="aitx"><b>AI Writing yordamchi</b><small>Xat va esselaringizni AI tekshiradi: ball, daraja, har bir xato o‘zbekcha tushuntirish bilan</small></span><em>Ochish</em></a>
   <a class="aicard sp" href="mashq.html#speak"><span class="aicon">🎙️</span><span class="aitx"><b>AI Speaking yordamchi</b><small>Imtihondagidek gapiring: AI tinglaydi, transkript qiladi va 4 mezon bo‘yicha baholaydi</small></span><em>Ochish</em></a>`:''}

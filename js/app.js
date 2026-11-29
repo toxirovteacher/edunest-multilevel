@@ -401,7 +401,7 @@ async function teacherLogin(){
 }
 function enterApp(){$('#login').classList.add('hide');$('#landing').classList.add('hide');$('#c1page').classList.add('hide');$('#themeFloat').classList.add('hide');$('#app').classList.remove('hide');
   $('#brandSub').textContent=U.role==='teacher'?'Ustoz paneli':(G3?'General English · Level 3':'Multi-Level');$('#homeBtn').classList.toggle('hide',U.role!=='teacher')}
-function logout(silent){if(U&&U.role==='teacher')sstore(ST+'t',null);else{store(ST+'session',null);if(U)store(ST+'p:'+U.id,null)}dropKey();U=null;P=null;TD=null;
+function logout(silent){if(U&&U.role==='teacher')sstore(ST+'t',null);else{store(ST+'session',null);if(U){store(ST+'p:'+U.id,null);store(ST+'aisum:'+U.id,null)}}dropKey();U=null;P=null;TD=null;
   history.replaceState(null,'','#/');if(silent)showLogin('student');else showLanding()}
 $('#logoutBtn').onclick=()=>modal(`<h3>Hisobdan chiqasizmi?</h3>`,[{t:'Yo‘q'},{t:'Ha, chiqish',cls:'red',f:()=>logout()}]);
 $('#homeBtn').onclick=()=>go(U&&U.role==='teacher'?'#/teacher/students':'#/me');
@@ -608,7 +608,7 @@ function tracks(p){
 }
 
 /* ================= STUDENT ================= */
-const STABS=[['home','Topshiriqlar',IC.map],['liga','Reyting',IC.cup],['profil','Profil','<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>']];
+const STABS=[['home','Topshiriqlar',IC.map],...(G3?[]:[['tahlil','Tahlil','<svg viewBox="0 0 24 24"><path d="M4 20v-8M10 20V5M16 20v-5M21.5 20h-19"/></svg>']]),['liga','Reyting',IC.cup],['profil','Profil','<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>']];   /* Multi-Level: + "Tahlil" (28.11.2026) */
 const meQ=()=>({action:'me',id:U.id,t:U.t,v:'ml'});   /* v=ml: the server counts today as a day on the platform (General English 3 too, since 26.11.2026) */
 let lastFetch=0;
 async function me(h){
@@ -617,7 +617,11 @@ async function me(h){
       try{const j=await cget(meQ());if(j&&j.ok){lastFetch=Date.now();P=qApply(j);keepKey(j.k);store(ST+'p:'+U.id,JSON.stringify(P))}}catch(e){}}
     if(!P){go('#/me',true);return}bxOpen(+h[2]);return}
   if(h[1]==='a'&&h[3]==='done'&&h[4]!=null){ui.pendingDone={aid:decodeURIComponent(h[2]),i:+h[4]};history.replaceState(null,'','#/me/a/'+h[2]);h=h.slice(0,3)}
-  const tab=h[1]==='liga'?'liga':h[1]==='profil'?'profil':h[1]==='a'&&h[2]?'map':'home';ui.stab=tab;ui.aid=h[2]&&decodeURIComponent(h[2]);
+  /* #/me/a/<AID>/open/<i> (the home's "Keyingi qadam", 28.11.2026): the map opens with that step's sheet already up */
+  if(h[1]==='a'&&h[3]==='open'&&h[4]!=null){ui.sheetAt={aid:decodeURIComponent(h[2]),i:+h[4],ask:1};history.replaceState(null,'','#/me/a/'+h[2]);h=h.slice(0,3)}
+  const tab=h[1]==='liga'?'liga':h[1]==='profil'?'profil':h[1]==='tahlil'&&!G3?'tahlil':h[1]==='a'&&h[2]?'map':'home';ui.stab=tab;ui.aid=h[2]&&decodeURIComponent(h[2]);
+  ui.tlSkill=tab==='tahlil'?(h[2]||''):'';
+  if(tab!=='map'||!ui.sheetAt||ui.sheetAt.aid!==ui.aid)ui.sheetAt=null;   /* an open step sheet stays open only while its own map is on screen */
   document.body.classList.add('st-mode');setBack(tab==='map'?'#/me':null,'Topshiriqlar');
   if(!P){try{P=JSON.parse(store(ST+'p:'+U.id)||'null')}catch(e){}}
   if(P&&!P.xp)P=null;
@@ -628,15 +632,18 @@ async function me(h){
     else if(j&&!j.ok){toast(U.guest?'Mehmon muddati tugadi. Qaytadan kiring.':'Qaytadan kiring');logout(true)}}
   catch(e){if(!P)view().innerHTML=`<div class="wrap"><div class="card sec"><h3>Internet aloqasi yo‘q</h3><p class="muted">Aloqani tekshirib, qayta urinib ko‘ring.</p><button class="btn red big" onclick="lastFetch=0;route()">Qayta urinish</button></div></div>`}
 }
-function stNav(tab){return `<nav class="stnav ${STABS.length===2?'two':'three'}" aria-label="Bo‘limlar">${STABS.map(([k,l,ic])=>`<a href="#/me${k==='home'?'':'/'+k}" class="${k===tab||(tab==='map'&&k==='home')?'on':''}">${ic}<span>${l}</span></a>`).join('')}</nav>`}
+function stNav(tab){return `<nav class="stnav ${STABS.length===2?'two':STABS.length===3?'three':''}" aria-label="Bo‘limlar">${STABS.map(([k,l,ic])=>`<a href="#/me${k==='home'?'':'/'+k}" class="${k===tab||(tab==='map'&&k==='home')?'on':''}"${k===tab||(tab==='map'&&k==='home')?' aria-current="page"':''}>${ic}<span>${l}</span></a>`).join('')}</nav>`}
 function drawMe(){
   const tab=ui.stab;
   if(tab==='map'){const t=tracks(P).find(x=>x.aid===ui.aid);if(!t){go('#/me',true);return}view().innerHTML=mapHTML(P,t)+stNav(tab);bindMap(P,t);
+    const so=ui.sheetAt;if(so&&so.aid===t.aid){const s=t.steps[so.i];if(s&&!t.booster&&(s.done||so.i===t.cur))openSheet(P,t,so.i);else ui.sheetAt=null}   /* asked by "Keyingi qadam", or open before fresh data re-drew the map */
     const pd=ui.pendingDone;if(pd&&pd.aid===t.aid){ui.pendingDone=null;const st=t.steps[pd.i];
       if(st&&!st.done&&!t.booster&&pd.i===t.cur){const pf=stepProof(st.l);if(!pf.ok)toast(pf.msg);else stepMark(P,t,pd.i,'done',pf.info)}
       else if(st&&st.done&&isExam(st.l)){const inf=resText(examRes(st.l));if(inf&&inf!==st.info){P.info=P.info||{};P.info[t.aid+':'+pd.i]=inf;store(ST+'p:'+U.id,JSON.stringify(P));cpost({action:'mark',id:U.id,t:U.t,aid:t.aid+':'+pd.i,status:'done',info:inf}).catch(()=>{})}}}return}
-  view().innerHTML=`<div class="wrap st anim${tab==='profil'?' stprof':''}">${tab==='liga'?ligaHTML(P):tab==='profil'?profHTML(P):homeHTML(P)}</div>`+stNav(tab);
+  view().innerHTML=`<div class="wrap st anim${tab==='profil'?' stprof':''}${tab==='tahlil'?' sttl':''}">${tab==='liga'?ligaHTML(P):tab==='profil'?profHTML(P):tab==='tahlil'?tahlilHTML(P):homeHTML(P)}</div>`+stNav(tab);
   if(tab==='profil')bindProf();
+  if(tab==='tahlil')bindTahlil();
+  if(tab==='home'&&!G3&&P.ai)aiSumLoad(6*36e5).then(s=>{const g=$('#dskG');if(s&&g&&ui.stab==='home')g.innerHTML=skTiles(P)});   /* Writing / Speaking tiles: AI checks at most every 6 hours */
   giftCheck();
   document.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>{sfx('open');go(c.dataset.go)});
   const tl=$('#tgLink');if(tl)tl.onclick=tgLinkModal;
@@ -679,8 +686,9 @@ function homeHTML(p){
     <div class="sth-lv"><div><span class="sth-lvb">${lv.ic} ${lv.n}</span><small>${lv.next?`Keyingi daraja “${lv.next}” — yana ${lv.need} XP`:'Eng yuqori daraja!'}</small></div>
       <div class="lvbar"><b style="width:${lv.pct}%"></b></div></div>
     <div class="sth-cta"><em>${!rk?'':rk.me.r===1?(p.xp.T?'🏆 Siz guruhda birinchisiz!':'⚡ Birinchi XP’ni hozir oling'):`🎯 Keyingi o‘ringa ${rk.gap} XP qoldi`}</em>
-      ${nx?`<a class="btn big sth-go" href="${nxHref}">${nx.done?'Davom etish':'Boshlash'} <span>→</span><small>${esc(nx.title)}</small></a>`:''}</div>
+      ${G3&&nx?`<a class="btn big sth-go" href="${nxHref}">${nx.done?'Davom etish':'Boshlash'} <span>→</span><small>${esc(nx.title)}</small></a>`:''}</div>
   </section>
+  ${G3?'':dashHTML(p,T)}
   ${s.type!=='guest'&&p.tgBot&&!s.tg?`<button class="tglink" id="tgLink">${TGI}<span><b>Telegram’ni ulang</b><small>Keyingi safar parolsiz, bir bosishda kirasiz</small></span><em>Ulash</em></button>`:''}
   ${!G3&&p.ai?`<a class="aicard" href="mashq.html#ai"><span class="aicon">${AI_SVG}</span><span class="aitx"><b>AI Writing yordamchi</b><small>Xat va esselaringizni AI tekshiradi: ball, daraja, har bir xato o‘zbekcha tushuntirish bilan</small></span><em>Ochish</em></a>
   <a class="aicard sp" href="mashq.html#speak"><span class="aicon">🎙️</span><span class="aitx"><b>AI Speaking yordamchi</b><small>Imtihondagidek gapiring: AI tinglaydi, transkript qiladi va 4 mezon bo‘yicha baholaydi</small></span><em>Ochish</em></a>`:''}
@@ -698,6 +706,161 @@ function listHTML(p,T){
   return `${SECS.map(([k,l])=>[k,l,T.filter(t=>secOf(t)===k)]).filter(g=>g[2].length).map(([k,l,ts])=>`<h2 class="sech">${l}</h2>
   <div class="tgrid">${ts.map(t=>tcardHTML(t,T.indexOf(t))).join('')}</div>`).join('')}`;
 }
+
+/* ================= DASHBOARD + TAHLIL (Multi-Level, 28.11.2026) =================
+   Built only from the student's own data in the `me` answer: res (checked results, newest first), pat (when each step was
+   finished), act (days on the platform), the maps. Writing / Speaking come from the AI checks (`aihist`, read only; the AI pages
+   themselves are unchanged). Nothing is made up: a number shows only when there is data behind it, a trend only with enough results. */
+const TZO=5*36e5;   /* Tashkent = UTC+5 all year: the same days as the server's */
+const tday=ms=>new Date(ms+TZO).toISOString().slice(0,10);
+const SK=[['L','Listening'],['R','Reading'],['W','Writing'],['S','Speaking']];
+const SKN={L:'Listening',R:'Reading',W:'Writing',S:'Speaking',G:'Grammatika',V:'Lug‘at'};
+const SKC={L:'#8B5CF6',R:'#0EA5A4',W:'#1E9A56',S:'#E0457B'};
+const SKI={L:'<svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.6"/></svg>',
+  R:'<svg viewBox="0 0 24 24"><path d="M3 5.5c2.7-1.4 5.7-1.4 9 .6 3.3-2 6.3-2 9-.6v13c-2.7-1.4-5.7-1.4-9 .6-3.3-2-6.3-2-9-.6z"/><path d="M12 6.1v13"/></svg>',
+  W:'<svg viewBox="0 0 24 24"><path d="M4 20h4.5L19.5 9a2.1 2.1 0 0 0-3-3L5.5 17z"/><path d="M14.5 7.5l2.9 2.9"/></svg>',
+  S:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>'};
+/* which skill a checked result belongs to: L R W S, G grammar, V vocabulary ('' = none). The map's title says it ("Listening · …",
+   "Reading Part 3 · …", "Grammatika · …"), else the result's title, else the material id. */
+const SKRX=[[/^\s*listening/i,'L'],[/^\s*reading/i,'R'],[/^\s*writing/i,'W'],[/^\s*speaking/i,'S'],[/^\s*gramm/i,'G'],[/^\s*(lug|vocab)/i,'V']];
+const skByText=s=>{for(const[r,k]of SKRX)if(r.test(s||''))return k;return ''};
+const SKID={lb:'L',lp:'L',lm:'L',ml:'L',nm:'L',lf:'L',rm:'R',rn:'R',rt:'R',rp:'R',wr:'W',wp:'W',sp:'S',gr:'G',iv:'G',vo:'V',ad:'V'};
+function sk4(r,asg){if(r.k==='bx')return 'R';if(r.k==='gr')return 'G';
+  const a=r.a&&(asg||[]).find(x=>x.aid===r.a);return (a&&skByText(a.title))||skByText(r.ti)||SKID[String(r.d||'').slice(0,2)]||''}
+const avgOf=a=>a.length?Math.round(a.reduce((s,x)=>s+x,0)/a.length):null;
+const trTxt=(v,u)=>v>0?'▲ +'+v+u:v<0?'▼ '+v+u:'= 0'+u;
+/* per skill: mocks (ball /75, oldest first), checked exercises, and the exam parts added up over all its mocks */
+function skData(p){const out={};['L','R','W','S','G','V'].forEach(k=>out[k]={mocks:[],ex:[],parts:{}});
+  (p.res||[]).slice().sort((a,b)=>a.at-b.at).forEach(r=>{const o=out[sk4(r,p.assignments)];if(!o||!r.of)return;
+    if(r.k==='exam'&&r.b!=null){o.mocks.push(r);(r.per||[]).forEach(q=>{const m=/(\d+)/.exec(q.l||'');if(!m||!q.of)return;const x=o.parts[m[1]]=o.parts[m[1]]||{ok:0,of:0,n:0};x.ok+=q.ok;x.of+=q.of;x.n++})}
+    else o.ex.push(r)});
+  return out}
+/* one tile: the last mock (ball /75 + level) if there is one, else the average of the last 10 checked exercises */
+function skSum(d){const m=d.mocks,e=d.ex;
+  if(m.length){const l=m[m.length-1],pv=m.length>1?m[m.length-2]:null;return{big:l.b,of:'/75',sub:(l.lv||'B1 dan past')+' · oxirgi mock',pc:Math.round(l.b/75*100),tr:pv?l.b-pv.b:null,tu:' ball',tw:'oldingi mockdan',n:m.length+e.length}}
+  if(e.length){const pc=avgOf(e.slice(-10).map(pctOf));return{big:pc,of:'%',sub:e.length+' ta mashq o‘rtachasi',pc,tr:e.length>=10?avgOf(e.slice(-5).map(pctOf))-avgOf(e.slice(-10,-5).map(pctOf)):null,tu:'%',tw:'oldingi 5 tadan',n:e.length}}
+  return null}
+/* AI Writing / Speaking checks: a short copy (type, score /75, level, time) on this device, refreshed from `aihist` now and then */
+const aiKey=()=>ST+'aisum:'+U.id;
+function aiSum(){try{return JSON.parse(store(aiKey())||'null')}catch(e){return null}}
+function aiSumLoad(maxAge){const c=aiSum();if(c&&Date.now()-c.t<maxAge)return Promise.resolve(c);
+  if(!ui.aiP)ui.aiP=(async()=>{   /* one request at a time: the home and the Tahlil tab wait for the same one */
+    try{const j=await cget({action:'aihist',id:U.id,t:U.t});
+      if(j&&j.ok){const s={t:Date.now(),list:(j.checks||[]).map(x=>({ty:String(x.type||''),sc:+x.score||0,lv:String(x.level||''),at:+x.at||0}))};store(aiKey(),JSON.stringify(s));return s}}
+    catch(e){}finally{ui.aiP=null;ui.aiTried=true}
+    return aiSum()})();
+  return ui.aiP}
+const aiSk=t=>/^S/.test(t)?'S':'W';   /* task types S1.1 … S3 = Speaking; 1.1, 1.2, 2 = Writing */
+function aiSkSum(s,k){const L=((s&&s.list)||[]).filter(x=>aiSk(x.ty)===k&&x.sc>0).sort((a,b)=>a.at-b.at);if(!L.length)return null;
+  const l=L[L.length-1],pv=L.length>1?L[L.length-2]:null;
+  return{big:l.sc,of:'/75',sub:(l.lv?l.lv+' · ':'')+'AI, taxminiy',pc:Math.round(l.sc/75*100),tr:pv?l.sc-pv.sc:null,tu:'',tw:'oldingisidan',n:L.length,L}}
+function skTile(k,s,p){const ai=(k==='W'||k==='S')&&p.ai;
+  return `<a class="dsk-t${s?'':' none'}" href="${s||!ai?'#/me/tahlil/'+k:'mashq.html#'+(k==='W'?'ai':'speak')}" style="--sc:${SKC[k]}">
+    <span class="dsi" aria-hidden="true">${SKI[k]}</span><b class="dsk-n">${SKN[k]}</b>
+    ${s?`<strong>${s.big}<small>${s.of}</small></strong><span class="dsk-s">${esc(s.sub)}</span><span class="dsk-bar" aria-hidden="true"><i style="width:${Math.max(4,Math.min(100,s.pc))}%"></i></span>
+      ${s.tr!=null?`<span class="dsk-tr ${s.tr>0?'up':s.tr<0?'dn':''}">${trTxt(s.tr,s.tu)} <small>${s.tw}</small></span>`:''}`
+      :`<strong class="na">—</strong><span class="dsk-s">${ai?'AI bilan tekshirib ko‘ring':'Hali natija yo‘q'}</span>`}</a>`}
+function skTiles(p){const d=skData(p),ai=aiSum(),S={L:skSum(d.L),R:skSum(d.R),W:aiSkSum(ai,'W'),S:aiSkSum(ai,'S')};return SK.map(([k])=>skTile(k,S[k],p)).join('')}
+/* the map to continue: the unfinished one with the newest activity (a finished step or a checked result), else the first unfinished */
+function lastAct(p,aid){let t=0;const pt=p.pat||{};for(const k in pt)if(k.split(':')[0]===aid&&pt[k]>t)t=pt[k];
+  (p.res||[]).forEach(r=>{if(r.a===aid&&r.at>t)t=r.at});
+  if(aid===BOOSTER_AID)Object.values(((p.booster||{}).tests)||{}).forEach(x=>{const a=x&&x.res&&x.res.at;if(a>t)t=a});
+  return t}
+function nextOf(T,p){const open=T.filter(t=>!t.finished&&t.total);let best=null,bt=0;open.forEach(t=>{const a=lastAct(p,t.aid);if(a>bt){bt=a;best=t}});return best||open[0]||null}
+function lastDone(p){   /* the newest finished thing: a checked result or a finished step */
+  let r=null;(p.res||[]).forEach(x=>{if(x.at&&(!r||x.at>r.at))r=x});
+  const A={};(p.assignments||[]).forEach(a=>A[a.aid]=a);const pt=p.pat||{};let s=null;
+  for(const k in pt){const[aid,i]=k.split(':'),a=A[aid],st=a&&a.steps&&a.steps[+i];if(st&&pt[k]&&(!s||pt[k]>s.at))s={t:st.t||('Bosqich '+(+i+1)),at:pt[k]}}
+  if(r&&(!s||r.at>=s.at))return{t:r.ti||'Mashq',sc:r.k==='exam'&&r.b!=null?r.b+' ball'+(r.lv?' · '+r.lv:''):r.ok+'/'+r.of,at:r.at};
+  return s?{t:s.t,sc:'',at:s.at}:null}
+function nextHTML(p,T){const t=nextOf(T,p),ld=lastDone(p);
+  const last=ld?`<p class="dn-last"><span aria-hidden="true">✓</span> Oxirgi: <b>${esc(ld.t)}</b>${ld.sc?' · '+esc(ld.sc):''} · ${agoUz(ld.at)}</p>`:'';
+  if(!t)return `<section class="card dnext" aria-label="Keyingi qadam"><div class="dn-h"><span class="dn-k">Keyingi qadam</span></div><p class="dn-all">🏆 Barcha topshiriqlarni bajardingiz! Yangilarini ustoz e’lon qiladi.</p>${last}</section>`;
+  const i=t.cur<0?0:t.cur,s=t.steps[i]||{},cv=COVERS[t.cover]||{},sec=(SECS.find(x=>x[0]===secOf(t))||[0,''])[1];
+  const mins=(/(?:audio\s+)?\d+\s*daqiqa/.exec(t.sub||'')||[''])[0];   /* only what the material's own note says (mock tests) */
+  return `<section class="card dnext" aria-label="Keyingi qadam">
+    <div class="dn-h"><span class="dn-k">Keyingi qadam</span>${sec?`<span class="dn-sec">${esc(sec)}</span>`:''}</div>
+    <a class="dn-main" href="${t.booster?'#/me/b/'+(i+1):'#/me/a/'+encodeURIComponent(t.aid)+'/open/'+i}">
+      <span class="dn-cov" style="--c1:${cv.c1||'#141B2D'};--c2:${cv.c2||'#E3101F'}" aria-hidden="true">${esc(cv.l||'')}</span>
+      <span class="dn-tx"><b>${esc(t.title)}</b><small>${t.booster?'Test '+(i+1)+' / '+t.total:(i+1)+'-bosqich / '+t.total+' · '+esc(s.t||'')}</small>
+        <span class="dn-meta"><em>${t.booster?bxp(p,0)+'–'+bxp(p,6)+' XP':'+'+(t.xpEach||0)+' XP'}</em>${mins?`<em>${esc(mins)}</em>`:''}<em>${t.done}/${t.total} bajarildi</em></span></span>
+      <span class="dn-go">${t.done?'Davom etish':'Boshlash'}<i aria-hidden="true">→</i></span></a>
+    ${last}</section>`}
+/* this week (Monday to Sunday, Tashkent days) next to last week: days on the platform, checked results, finished steps, XP from them */
+function weekHTML(p){const a=actOf(p),tn=dnum(a.now),mon=tn-(new Date(a.now+'T12:00:00Z').getUTCDay()+6)%7;
+  const inW=(d,w)=>{const n=dnum(d);return n>=mon-7*w&&n<=mon-7*w+6};
+  const A={};(p.assignments||[]).forEach(x=>A[x.aid]=x);
+  const cnt=w=>{const R=(p.res||[]).filter(r=>r.at&&inW(tday(r.at),w));let st=0,xp=0;const pt=p.pat||{};
+    for(const k in pt){const x=A[k.split(':')[0]];if(x&&pt[k]&&inW(tday(pt[k]),w)){st++;xp+=x.xp||0}}
+    Object.values(((p.booster||{}).tests)||{}).forEach(x=>{if(x&&x.kwt&&x.res&&x.res.at&&inW(tday(x.res.at),w)){st++;xp+=bxp(p,x.res.score)}});
+    return{days:a.days.filter(d=>inW(d,w)).length,ex:R.length,st,xp,min:Math.round(R.reduce((s,r)=>s+(r.sec||0),0)/60)}};
+  const c=cnt(0),l=cnt(1),had=a.days.some(d=>dnum(d)<mon);   /* "last week" only for a student who was here before this week */
+  const cmp=(x,y)=>had?`<small class="${x>y?'up':x<y?'dn':''}">o‘tgan hafta: ${y}</small>`:'';
+  let cells='';for(let i=0;i<7;i++){const n=mon+i,s=dstr(n),on=a.days.includes(s);cells+=`<span class="dw-d${on?' on':''}${n===tn?' td':''}${n>tn?' fu':''}"><i aria-hidden="true">${on?'✓':''}</i><small>${WD[(i+1)%7]}</small></span>`}
+  const nx=GIFTS.find(g=>a.best<g[0]),dd=n=>dstr(n).slice(8,10)+'.'+dstr(n).slice(5,7);
+  return `<section class="card dweek" aria-label="Bu hafta">
+    <div class="dw-h"><h2>Bu hafta</h2><small>${dd(mon)} – ${dd(mon+6)}</small></div>
+    <div class="dw-days" role="img" aria-label="Bu hafta ${c.days} kun platformaga kirdingiz">${cells}</div>
+    <div class="dw-n"><div><b>${c.days}<i>/7</i></b><span>kun faol</span>${cmp(c.days,l.days)}</div><div><b>${c.ex}</b><span>mashq tekshirildi</span>${cmp(c.ex,l.ex)}</div>
+      <div><b>${c.st}</b><span>bosqich bajarildi</span>${cmp(c.st,l.st)}</div><div><b>${c.xp}</b><span>XP topshiriqlardan</span>${cmp(c.xp,l.xp)}</div></div>
+    ${c.min?`<p class="dw-t">Tekshirilgan mashqlarda shu hafta <b>${c.min} daqiqa</b> ishladingiz.</p>`:''}
+    ${nx?`<p class="dw-g">🎁 Keyingi sovg‘a: <b>${nx[0]} kun ketma-ket</b> — yana ${Math.max(1,nx[0]-a.cur)} kun</p>`:''}</section>`}
+function dashHTML(p,T){return nextHTML(p,T)+weekHTML(p)+`<section class="dsk" aria-label="Ko‘nikmalarim"><div class="dsk-h"><h2>Ko‘nikmalarim</h2><a href="#/me/tahlil">Batafsil tahlil <span aria-hidden="true">→</span></a></div><div class="dsk-g" id="dskG">${skTiles(p)}</div></section>`}
+
+/* ---------- the "Tahlil" tab ---------- */
+const PARTN={L:{1:'Qisqa javoblar',2:'Bo‘sh joylar (eslatma)',3:'Gapiruvchilar',4:'Xarita',5:'Uch parcha (test)',6:'Ma’ruza: bo‘sh joylar'},
+  R:{1:'Bo‘sh joylar',2:'Matn va fikrlar',3:'Sarlavhalar',4:'Test va True / False / No info',5:'Bo‘sh joy va test'}};
+/* practice for a weak exam part: the student's own published maps with these banners (first an unfinished one) */
+const PARTMAP={L:{1:['lb1'],2:['lb2','listening'],3:['lb3'],4:['lb4','lp4'],5:['lp5'],6:['lp6']},R:{1:['booster'],2:['rp2'],3:['rp3']}};
+function practiceFor(k,n,T){for(const c of ((PARTMAP[k]||{})[n]||[])){const t=T.find(x=>x.cover===c&&!x.finished)||T.find(x=>x.cover===c);if(t)return t}return null}
+const barHTML=pc=>`<span class="skb"><b class="${pcCls(pc)}" style="width:${Math.max(3,pc)}%"></b></span>`;
+function partsHTML(k,d){const ns=Object.keys(d.parts).sort((a,b)=>a-b);if(!ns.length)return '';const many=d.mocks.length>=2;
+  return `<h3 class="tl-h3">Imtihon qismlari <small>${d.mocks.length} ta mock bo‘yicha</small></h3><div class="tlp">${ns.map(n=>{const x=d.parts[n],pc=Math.round(x.ok/x.of*100),weak=many&&x.n>=2&&pc<60,strong=many&&x.n>=2&&pc>=80;
+    return `<div class="tlp-r${weak?' weak':''}"><span class="tlp-l"><b>Part ${n}${weak?' <i class="tlp-tag w">Zaif joy</i>':strong?' <i class="tlp-tag s">Kuchli</i>':''}</b><small>${esc((PARTN[k]||{})[n]||'')}</small></span>${barHTML(pc)}<em>${pc}%<small>${x.ok}/${x.of}</small></em></div>`}).join('')}</div>
+    ${many?'':'<p class="muted tl-note">Zaif joyni aniqlash uchun kamida 2 ta mock kerak. Hozircha bu bitta mock natijasi.</p>'}`}
+function weakHTML(k,d,T){if(d.mocks.length<2)return '';
+  const w=Object.entries(d.parts).map(([n,x])=>({n,x,pc:Math.round(x.ok/x.of*100)})).filter(o=>o.x.n>=2&&o.pc<60).sort((a,b)=>a.pc-b.pc);
+  if(!w.length)return `<p class="tlw ok"><span aria-hidden="true">✓</span> Zaif qism topilmadi: har bir qismda 60% yoki undan yuqori.</p>`;
+  return w.slice(0,2).map(o=>{const t=practiceFor(k,o.n,T);
+    return `<div class="tlw"><b>Zaif joy: ${SKN[k]} Part ${o.n}${(PARTN[k]||{})[o.n]?' · '+esc(PARTN[k][o.n]):''}</b><small>${o.x.n} ta mockda ${o.x.ok}/${o.x.of} to‘g‘ri (${o.pc}%)</small>
+      ${t?`<a class="btn red" href="#/me/a/${encodeURIComponent(t.aid)}">Mashq qilish: ${esc(t.title)} <span aria-hidden="true">→</span></a>`:''}</div>`}).join('')}
+const tlHead=(k,sub)=>`<div class="tls-h"><span class="dsi" aria-hidden="true">${SKI[k]}</span><div><h2>${SKN[k]}</h2><small>${sub}</small></div></div>`;
+const MOCKC=o=>Object.assign({min:0,max:75,grid:[0,38,75],bands:[[38,'B1'],[51,'B2'],[65,'C1']]},o);
+function tlSkillHTML(k,d,T){const m=d.mocks,e=d.ex,wrap=h=>`<section class="card tls" id="tl-${k}" style="--sc:${SKC[k]}">${h}</section>`;
+  const head=tlHead(k,`${m.length} ta mock · ${e.length} ta tekshirilgan mashq`);
+  if(!m.length&&!e.length){const t=T.find(x=>!x.finished&&(skByText(x.title)===k||(k==='R'&&x.booster)));
+    return wrap(head+`<p class="muted tl-empty">Hali ${SKN[k]} natijasi yo‘q.${t?` <a href="#/me/a/${encodeURIComponent(t.aid)}">Boshlash: ${esc(t.title)} →</a>`:''}</p>`)}
+  let h=head;
+  if(m.length){const l=m[m.length-1],best=Math.max(...m.map(r=>r.b)),pv=m.length>1?m[m.length-2]:null;
+    h+=`<div class="tls-n"><div><b>${l.b}<i>/75</i></b><span>oxirgi mock · ${esc(l.lv||'B1 dan past')}</span></div><div><b>${best}</b><span>eng yaxshi</span></div>
+      ${pv?`<div><b class="${l.b>pv.b?'up':l.b<pv.b?'dn':''}">${l.b>pv.b?'+':''}${l.b-pv.b}</b><span>oldingi mockdan</span></div>`:`<div><b>${m.length}</b><span>mock ishlangan</span></div>`}</div>`;
+    if(m.length>1)h+=`<div class="cwrap" style="--cc:${SKC[k]}">${lineChart(m.map(r=>({l:dmY(r.at),v:r.b,t:r.b+' ball · '+(r.lv||'B1 dan past')})),MOCKC({label:SKN[k]+' mock natijalari'}))}</div>`;
+    h+=partsHTML(k,d)+weakHTML(k,d,T)}
+  if(e.length){const pc=avgOf(e.slice(-10).map(pctOf)),tr=e.length>=10?avgOf(e.slice(-5).map(pctOf))-avgOf(e.slice(-10,-5).map(pctOf)):null;
+    h+=`<div class="tlx"><span><b>Mashqlar</b><small>oxirgi ${Math.min(10,e.length)} tasining o‘rtachasi${tr!=null?' · '+trTxt(tr,'%')+' oldingi 5 tadan':''}</small></span>${barHTML(pc)}<em>${pc}%</em></div>`}
+  return wrap(h)}
+function tlAiHTML(k,p){const s=aiSum(),x=aiSkSum(s,k),wrap=h=>`<section class="card tls" id="tl-${k}" style="--sc:${SKC[k]}">${h}</section>`;
+  const link=p.ai?`<a class="tl-ai" href="mashq.html#${k==='W'?'ai':'speak'}">AI ${SKN[k]} yordamchini ochish <span aria-hidden="true">→</span></a>`:'';
+  if(!s)return wrap(tlHead(k,'AI tekshiruvlari')+`<p class="muted tl-empty">${ui.aiTried?'Ma’lumot yuklanmadi. Internetni tekshirib, sahifani qayta oching.':'Yuklanmoqda…'}</p>`);
+  if(!x)return wrap(tlHead(k,'AI tekshiruvlari')+`<p class="muted tl-empty">Hali AI ${SKN[k]} tekshiruvi yo‘q.</p>${link}`);
+  const L=x.L,l=L[L.length-1],TY=k==='W'?[['1.1','Part 1.1'],['1.2','Part 1.2'],['2','Part 2']]:[['S1.1','Part 1.1'],['S1.2','Part 1.2'],['S2','Part 2'],['S3','Part 3']];
+  const rows=TY.map(([ty,lb])=>{const a=L.filter(c=>c.ty===ty);if(!a.length)return '';const z=a[a.length-1];
+    return `<div class="tlp-r"><span class="tlp-l"><b>${lb}</b><small>${a.length} ta tekshiruv</small></span>${barHTML(Math.round(z.sc/75*100))}<em>${z.sc}/75${z.lv?`<small>${esc(z.lv)}</small>`:''}</em></div>`}).join('');
+  return wrap(tlHead(k,`AI tekshiruvlari · ${L.length} ta${(s.list||[]).length>=20?' (oxirgi 20 tasidan)':''}`)+
+    `<div class="tls-n"><div><b>${l.sc}<i>/75</i></b><span>oxirgi${l.lv?' · '+esc(l.lv):''}</span></div><div><b>${avgOf(L.map(c=>c.sc))}</b><span>o‘rtacha</span></div>
+      ${x.tr!=null?`<div><b class="${x.tr>0?'up':x.tr<0?'dn':''}">${x.tr>0?'+':''}${x.tr}</b><span>oldingisidan</span></div>`:`<div><b>${Math.max(...L.map(c=>c.sc))}</b><span>eng yaxshi</span></div>`}</div>
+    ${L.length>1?`<div class="cwrap" style="--cc:${SKC[k]}">${lineChart(L.slice(-20).map(c=>({l:dmY(c.at),v:c.sc,t:c.sc+'/75'+(c.lv?' · '+c.lv:'')})),MOCKC({label:'AI '+SKN[k]+' natijalari'}))}</div>`:''}
+    ${rows?`<h3 class="tl-h3">Qismlar <small>oxirgi natija</small></h3><div class="tlp">${rows}</div>`:''}
+    <p class="muted tl-note">AI bahosi taxminiy: bu rasmiy imtihon natijasi emas.</p>${link}`)}
+function tahlilHTML(p){const d=skData(p),T=tracks(p);
+  const extra=['G','V'].map(k=>{const e=d[k].ex;if(!e.length)return '';const pc=avgOf(e.slice(-10).map(pctOf));
+    return `<div class="tlx"><span><b>${SKN[k]}</b><small>${e.length} ta tekshirilgan mashq · oxirgi ${Math.min(10,e.length)} tasining o‘rtachasi</small></span>${barHTML(pc)}<em>${pc}%</em></div>`}).join('');
+  return `<h1 class="pgh">Tahlil</h1><p class="muted lgsub">Barcha raqamlar faqat sizning natijalaringizdan hisoblanadi.</p>
+    <nav class="tl-nav" aria-label="Ko‘nikmalar">${SK.map(([k,n])=>`<a href="#/me/tahlil/${k}" style="--sc:${SKC[k]}"><span class="dsi" aria-hidden="true">${SKI[k]}</span>${n}</a>`).join('')}</nav>
+    ${tlSkillHTML('L',d.L,T)}${tlSkillHTML('R',d.R,T)}<div id="tlAi">${tlAiHTML('W',p)}${tlAiHTML('S',p)}</div>
+    ${extra?`<section class="card tls tlq"><div class="tls-h"><div><h2>Qo‘shimcha</h2><small>grammatika va lug‘at mashqlari</small></div></div>${extra}</section>`:''}`}
+function bindTahlil(){const k=ui.tlSkill;if(k){const el=$('#tl-'+k);if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}),60)}
+  aiSumLoad(10*6e4).then(()=>{const b=$('#tlAi');if(b&&ui.stab==='tahlil')b.innerHTML=tlAiHTML('W',P)+tlAiHTML('S',P)})}
 
 /* ================= KNOWLEDGE GLOBE (Multi-Level, 25.11.2026) =================
    Feedback: the long list of sections made students forget what was at the top. Now every kind of task is a place on
@@ -989,7 +1152,8 @@ function actOf(p){const a=(p&&p.act)||{};return{cur:a.cur||0,best:a.best||0,tota
 const pctOf=r=>r&&r.of?Math.round(r.ok/r.of*100):0;
 const pcCls=p=>p>=80?'g':p>=50?'y':'r';
 /* which skill a result belongs to: the map's banner, else the kind of material */
-function skillOf(r,asg){if(r.k==='bx')return 'Booster';if(r.k==='exam')return 'Mock test';
+function skillOf(r,asg){if(!G3)return SKN[sk4(r,asg)]||'Mashqlar';   /* Multi-Level (28.11.2026): the four skills + Grammatika / Lug‘at, the same as "Tahlil" (Booster → Reading, a mock → its own skill) */
+  if(r.k==='bx')return 'Booster';if(r.k==='exam')return 'Mock test';
   /* General English 3 units (g3u5a …): the exercise id says the skill (r1 Reading, v1/vb1 Lug‘at, g1 Grammatika, wg1 = Workbook g1 …) */
   if(/^g3u\d+[a-z]$/.test(r.d||'')){const k=String(r.x||'').replace(/^w(?=[a-z]\d)/,'').charAt(0);return {g:'Grammatika',v:'Lug‘at',p:'Talaffuz',l:'Listening',r:'Reading',x:'Gap tuzish',k:'Writing'}[k]||'Mashqlar'}
   if(r.k==='gr')return 'Grammatika';
@@ -997,13 +1161,13 @@ function skillOf(r,asg){if(r.k==='bx')return 'Booster';if(r.k==='exam')return 'M
   if(c){if(/^(reading|rp3|rp2)$/.test(c))return 'Reading';if(/^(listening|lmock)$/.test(c))return 'Listening';if(c==='vocab')return 'Lug‘at';if(c==='grammar')return 'Grammatika';if(/^(wr1|wr2|writing)$/.test(c))return 'Writing'}
   const d=r.d||'';return /^gr/.test(d)?'Grammatika':/^voc|^v\d/.test(d)?'Lug‘at':/^l/.test(d)?'Listening':/^r/.test(d)?'Reading':'Mashqlar'}
 /* a small line chart (SVG, no library): pts = [{l:label, v:value}] */
-function lineChart(pts,o){o=o||{};const W=640,H=200,pl=34,pr=14,pt=16,pb=28,n=pts.length;if(!n)return '';
+function lineChart(pts,o){o=o||{};const W=640,H=200,pl=34,pr=o.bands&&o.bands.length?46:14,pt=16,pb=28,n=pts.length;if(!n)return '';   /* level lines (B1 / B2 / C1): their labels sit in a right margin, so the score label never covers them (28.11.2026) */
   const min=o.min!=null?o.min:Math.min(...pts.map(p=>p.v)),max=o.max!=null?o.max:Math.max(1,...pts.map(p=>p.v));const sp=max-min||1;
   const X=i=>n===1?(pl+W-pr)/2:pl+i*(W-pl-pr)/(n-1),Y=v=>pt+(H-pt-pb)*(1-(v-min)/sp);
   const line=pts.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ');
   const area=`${line} L${X(n-1).toFixed(1)},${H-pb} L${X(0).toFixed(1)},${H-pb} Z`;const id='lg'+Math.random().toString(36).slice(2,7);
   const grid=(o.grid||[min,min+sp/2,max]).map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" class="cgl"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" class="ctx">${Math.round(v)}${o.unit||''}</text>`).join('');
-  const bands=(o.bands||[]).map(([v,l])=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" class="cbd"/><text x="${W-pr}" y="${Y(v)-4}" text-anchor="end" class="cbl">${l}</text>`).join('');
+  const bands=(o.bands||[]).map(([v,l])=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" class="cbd"/><text x="${W-pr+7}" y="${Y(v)}" dy=".35em" text-anchor="start" class="cbl">${l}</text>`).join('');
   const step=Math.max(1,Math.ceil(n/8));
   const lbl=pts.map((p,i)=>i===n-1||(i%step===0&&n-1-i>=step)?`<text x="${X(i)}" y="${H-8}" text-anchor="middle" class="ctx">${esc(p.l)}</text>`:'').join('');
   const dots=pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.v)}" r="${n>24?2.5:4}" class="cdot"><title>${esc(p.l)}: ${esc(p.t||Math.round(p.v)+(o.unit||''))}</title></circle>`).join('');
@@ -1174,8 +1338,8 @@ function openSheet(p,t,i){
       <div class="shb">${s.l?`<a class="btn ${s.done?'ghost':'red'} big block" href="${esc(stepHref(s.l,t.aid,i))}" ${ownPage(s.l)?'':'target="_blank" rel="noopener"'} id="shOpen">${ex?(s.done||er?'Natijani ko‘rish':'Testni ochish'):'Ochish'}</a>`:''}
         ${s.done||ex||ownPage(s.l)?'':`<button class="btn ${s.l?'ghost':'red'} big block" id="shDone">Bajardim</button>`}</div>`}
   sh.innerHTML=`<div class="grab"></div>${body}<button class="btn ghost block" id="shClose">Yopish</button>`;
-  sh.classList.add('on');sh.setAttribute('aria-hidden','false');bg.classList.remove('hide');
-  const close=()=>{sh.classList.remove('on');sh.setAttribute('aria-hidden','true');bg.classList.add('hide')};
+  sh.classList.add('on');sh.setAttribute('aria-hidden','false');bg.classList.remove('hide');ui.sheetAt={aid:t.aid,i};
+  const close=()=>{ui.sheetAt=null;sh.classList.remove('on');sh.setAttribute('aria-hidden','true');bg.classList.add('hide')};
   bg.onclick=close;$('#shClose').onclick=close;
   const go_=$('#shGo');if(go_)go_.onclick=()=>{sfx('open');close()};
   const op=$('#shOpen');if(op)op.onclick=()=>{sfx('open');stepMark(p,t,i,'opened')};

@@ -531,7 +531,7 @@ function showResult(scroll){
   const {ok,of,res}=DONE;const pc=Math.round(ok/of*100);
   const msg=pc===100?'Mukammal! Hammasi to‘g‘ri.':pc>=67?'Yaxshi natija. Xatolarni ko‘rib chiqing.':pc>=34?'Yomon emas. Qizil belgilangan joylarni qayta o‘qing.':'Matnga qaytib, javob joylarini topishga harakat qiling.';
   const wr=nums().filter(n=>!res[n]);   /* 30.11.2026 (Multi-Level): redo only the wrong ones (the right answers stay), or open all mistakes */
-  $('#res').innerHTML=`<div class="score"><div class="big" style="--p:${pc}"><span>${ok}/${of}</span></div><p><b>${msg}</b>Yashil — to‘g‘ri, qizil — xato. To‘g‘ri javob yonida ko‘rsatilgan.${FAIRXP&&!EX&&H.a&&H.s!=null?'<small class="xpn">XP faqat birinchi tekshiruv natijasiga qarab beriladi (kamida 50% to‘g‘ri bo‘lsa).</small>':''}${MLX&&!EX&&wr.length?`<span class="rw"><button type="button" id="rwb">Faqat xatolarni qayta ishlash (${wr.length})</button>${isStu()?'<a href="#xato">Xatolarim →</a>':''}</span>`:''}</p></div>`;
+  $('#res').innerHTML=`<div class="score"><div class="big" style="--p:${pc}"><span>${ok}/${of}</span></div><p><b>${msg}</b>Yashil — to‘g‘ri, qizil — xato. To‘g‘ri javob yonida ko‘rsatilgan.${FAIRXP&&!EX&&H.a&&H.s!=null?'<small class="xpn">Kilometrlar faqat birinchi tekshiruv natijasiga qarab beriladi (kamida 50% to‘g‘ri bo‘lsa).</small>':''}${MLX&&!EX&&wr.length?`<span class="rw"><button type="button" id="rwb">Faqat xatolarni qayta ishlash (${wr.length})</button>${isStu()?'<a href="#xato">Xatolarim →</a>':''}</span>`:''}</p></div>`;
   const rwb=$('#rwb');if(rwb)rwb.onclick=()=>{wr.forEach(n=>delete ANS[n]);DONE=null;armed=false;T0=Date.now();RETRY=1;save();render();scrollTo(0,0);setTimeout(()=>qFlash(wr[0]),150)};
   document.querySelectorAll('input.gap,select[data-n]').forEach(e=>e.disabled=true);
   nums().forEach(n=>{
@@ -1043,7 +1043,7 @@ function examIntro(){
   EX.view='intro';$('#ttl').textContent=DOC.short;$('#sub').textContent=DOC.title;document.title='EDUNEST · '+DOC.title;$('#foot').hidden=true;$('#jump').hidden=true;examBar();
   $('#main').innerHTML=`<div class="xin"><h2>${esc(DOC.title)}</h2><p class="sub">Haqiqiy imtihon formatida</p>
     <div class="facts"><div><b>${allNums().length}</b><span>savol</span></div><div><b>${DOC.sections.length}</b><span>qism</span></div><div><b>${EX.cfg.mins}</b><span>daqiqa</span></div></div>
-    <ul><li>Barcha qismlar <b>bitta testda</b>: qismlar orasida xohlagancha o‘tishingiz mumkin.</li>${HL.on?'<li>Matnni <b>belgilash</b> (highlight) mumkin: so‘zlarni belgilang va «Highlight»ni bosing (telefonda so‘zni bosib turing, keyin suring).</li>':''}<li>Vaqt boshlangach <b>to‘xtamaydi</b>. Sahifani yopsangiz ham vaqt ketaveradi.</li>${FAIRXP?`<li>Haqiqiy imtihondagidek testni vaqt tugashidan oldin <b>yakunlab bo‘lmaydi</b>: qolgan vaqtda javoblaringizni qayta tekshiring. Vaqt tugaganda test o‘zi yakunlanadi.</li><li>Javoblar <b>vaqt tugaganda</b> tekshiriladi: to‘g‘ri javoblar soni, ball va daraja chiqadi. Sahifani yopib qo‘ysangiz, vaqt tugagach testni qayta oching: natija o‘shanda chiqadi.</li>${H.a?'<li>XP faqat <b>birinchi urinish</b> uchun, to‘g‘ri javoblar soniga qarab beriladi. Testni vaqtingiz bo‘lganda boshlang.</li>':''}`:'<li>Javoblar faqat <b>oxirida</b> tekshiriladi: to‘g‘ri javoblar soni, ball va daraja chiqadi.</li>'}${MLX?'<li>Ishonchingiz komil bo‘lmagan savolning <b>raqamini bosing</b>: u belgilanadi ⚑. Yuqoridagi <b>«Savollar»</b> tugmasi barcha savollarni ko‘rsatadi: qaysi biri bo‘sh, qaysi biri belgilangan.</li>':''}<li>Tugatgach xaritada <b>sertifikat</b> ochiladi.</li></ul>
+    <ul><li>Barcha qismlar <b>bitta testda</b>: qismlar orasida xohlagancha o‘tishingiz mumkin.</li>${HL.on?'<li>Matnni <b>belgilash</b> (highlight) mumkin: so‘zlarni belgilang va «Highlight»ni bosing (telefonda so‘zni bosib turing, keyin suring).</li>':''}<li>Vaqt boshlangach <b>to‘xtamaydi</b>. Sahifani yopsangiz ham vaqt ketaveradi.</li>${FAIRXP?`<li>Haqiqiy imtihondagidek testni vaqt tugashidan oldin <b>yakunlab bo‘lmaydi</b>: qolgan vaqtda javoblaringizni qayta tekshiring. Vaqt tugaganda test o‘zi yakunlanadi.</li><li>Javoblar <b>vaqt tugaganda</b> tekshiriladi: to‘g‘ri javoblar soni, ball va daraja chiqadi. Sahifani yopib qo‘ysangiz, vaqt tugagach testni qayta oching: natija o‘shanda chiqadi.</li>${H.a?'<li>Kilometrlar faqat <b>birinchi urinish</b> uchun, to‘g‘ri javoblar soniga qarab beriladi. Testni vaqtingiz bo‘lganda boshlang.</li>':''}`:'<li>Javoblar faqat <b>oxirida</b> tekshiriladi: to‘g‘ri javoblar soni, ball va daraja chiqadi.</li>'}${MLX?'<li>Ishonchingiz komil bo‘lmagan savolning <b>raqamini bosing</b>: u belgilanadi ⚑. Yuqoridagi <b>«Savollar»</b> tugmasi barcha savollarni ko‘rsatadi: qaysi biri bo‘sh, qaysi biri belgilangan.</li>':''}<li>Tugatgach xaritada <b>sertifikat</b> ochiladi.</li></ul>
     <button class="xbtn" id="xgo">Testni boshlash</button></div>`;
   $('#xgo').onclick=()=>{HL.clear(ST+'hl:'+UID+':'+H.d+':x:');EX.t0=Date.now();ANS={};EX.f={};EX.w={};save();examGo(0);scrollTo(0,0)};
 }
@@ -1143,12 +1143,12 @@ function examResult(){
   $('#main').innerHTML=`<div class="xin xres"><h2>${r.auto?(FAIRXP?'Vaqt tugadi: test yakunlandi':'Vaqt tugadi'):'Test yakunlandi'}</h2><p class="sub">${esc(DOC.title)} · sarflangan vaqt ${mmss(r.secs)}</p>
     <div class="tiles"><div><b>${r.ok}/${r.of}</b><span>to‘g‘ri javob</span></div><div><b>${r.ball}</b><span>ball (75 dan)</span></div><div class="lv"><b>${r.lv||'—'}</b><span>${r.lv?'daraja':'B1 dan past'}</span></div></div>
     <table>${r.per.map(p=>`<tr><td>${esc(p.l)} · ${esc(p.t)}</td><td>${p.ok} / ${p.of}</td></tr>`).join('')}</table>
-    <p class="lg">Ball jadvali: B1 38–50 · B2 51–64 · C1 65–75</p>${FAIRXP&&H.a?'<p class="lg">XP faqat birinchi urinish uchun beriladi, to‘g‘ri javoblar soniga qarab. Qayta topshirsangiz XP o‘zgarmaydi.</p>':''}
+    <p class="lg">Ball jadvali: B1 38–50 · B2 51–64 · C1 65–75</p>${FAIRXP&&H.a?'<p class="lg">Kilometrlar faqat birinchi urinish uchun beriladi, to‘g‘ri javoblar soniga qarab. Qayta topshirsangiz kilometrlar o‘zgarmaydi.</p>':''}
     <button class="xbtn" id="dn">${H.a&&H.s!=null?'Bajardim — sertifikatni olish':'Xaritaga qaytish'}</button>
     <button class="xbtn alt" id="xrev">Javoblarni ko‘rib chiqish</button>
     <button class="xbtn txt" id="xre">Qayta topshirish</button></div>`;
   $('#dn').onclick=goDone;$('#xrev').onclick=()=>{examGo(0);scrollTo(0,0)};
-  $('#xre').onclick=()=>ask('Qayta topshirasizmi?','Hozirgi javoblaringiz va natijangiz o‘chadi, vaqt boshidan boshlanadi.'+(FAIRXP&&H.a?' XP o‘zgarmaydi: XP faqat birinchi urinish uchun beriladi.':''),'Bekor qilish','Qayta boshlash',()=>{HL.clear(ST+'hl:'+UID+':'+H.d+':x:');ANS={};DONE=null;EX.t0=0;EX.part=0;EX.r=null;save();examIntro();scrollTo(0,0)});
+  $('#xre').onclick=()=>ask('Qayta topshirasizmi?','Hozirgi javoblaringiz va natijangiz o‘chadi, vaqt boshidan boshlanadi.'+(FAIRXP&&H.a?' Kilometrlar o‘zgarmaydi: ular faqat birinchi urinish uchun beriladi.':''),'Bekor qilish','Qayta boshlash',()=>{HL.clear(ST+'hl:'+UID+':'+H.d+':x:');ANS={};DONE=null;EX.t0=0;EX.part=0;EX.r=null;save();examIntro();scrollTo(0,0)});
 }
 /* ---------- the new mock result (Multi-Level, 30.11.2026): score ring + level, the level scale, what the level means, the parts ---------- */
 const LVC={C1:'#7CE3A9',B2:'#8EC5FF',B1:'#FFD34D'};
@@ -1185,14 +1185,14 @@ function examResult2(r){
     <section class="x2-box"><h3>Darajangiz</h3>${scale}<p class="x2-nx">${nx?`${esc(nx[1])} uchun yana <b>${nx[0]-r.ball} ball</b> kerak${need>r.ok?` (taxminan yana ${need-r.ok} ta to‘g‘ri javob)`:''}.`:'Bu testdagi eng yuqori daraja. Barakalla!'}</p></section>
     <section class="x2-box x2-m"><h3>Natijangiz nimani anglatadi?</h3>${mean}<small>Qisqa tavsif CEFR (Umumevropa til ko‘nikmalari ramkasi) asosida. Bu test natijasi rasmiy sertifikat emas.</small></section>
     <section class="x2-box"><h3>Qismlar bo‘yicha</h3>${pr}${wk&&wk.pc<.6?`<p class="x2-weak">Eng ko‘p xato: <b>${esc(wk.p.l)}</b> (${wk.p.ok} / ${wk.p.of}). Qatorni bosing: shu qismdagi javoblaringiz va to‘g‘ri javoblar ochiladi.</p>`:''}</section>
-    ${FAIRXP&&H.a?'<p class="lg">XP faqat birinchi urinish uchun beriladi, to‘g‘ri javoblar soniga qarab. Qayta topshirsangiz XP o‘zgarmaydi.</p>':''}
+    ${FAIRXP&&H.a?'<p class="lg">Kilometrlar faqat birinchi urinish uchun beriladi, to‘g‘ri javoblar soniga qarab. Qayta topshirsangiz kilometrlar o‘zgarmaydi.</p>':''}
     <button class="xbtn" id="dn">${H.a&&H.s!=null?'Bajardim — sertifikatni olish':'Xaritaga qaytish'}</button>
     <button class="xbtn alt" id="xrev">Javoblarni ko‘rib chiqish</button>
     ${wrong&&isStu()?`<a class="xbtn alt" href="#xato&m=${encodeURIComponent(H.d)}">Xatolarim: shu testdagi ${wrong} ta xato</a>`:''}
     <button class="xbtn txt" id="xre">Qayta topshirish</button></div>`;
   $('#dn').onclick=goDone;$('#xrev').onclick=()=>{examGo(0);scrollTo(0,0)};
   document.querySelectorAll('.x2-pr').forEach(b=>b.onclick=()=>{examGo(+b.dataset.p);scrollTo(0,0)});
-  $('#xre').onclick=()=>ask('Qayta topshirasizmi?','Hozirgi javoblaringiz va natijangiz o‘chadi, vaqt boshidan boshlanadi.'+(FAIRXP&&H.a?' XP o‘zgarmaydi: XP faqat birinchi urinish uchun beriladi.':''),'Bekor qilish','Qayta boshlash',()=>{HL.clear(ST+'hl:'+UID+':'+H.d+':x:');ANS={};DONE=null;EX.t0=0;EX.part=0;EX.r=null;EX.f={};EX.w={};save();examIntro();scrollTo(0,0)});
+  $('#xre').onclick=()=>ask('Qayta topshirasizmi?','Hozirgi javoblaringiz va natijangiz o‘chadi, vaqt boshidan boshlanadi.'+(FAIRXP&&H.a?' Kilometrlar o‘zgarmaydi: ular faqat birinchi urinish uchun beriladi.':''),'Bekor qilish','Qayta boshlash',()=>{HL.clear(ST+'hl:'+UID+':'+H.d+':x:');ANS={};DONE=null;EX.t0=0;EX.part=0;EX.r=null;EX.f={};EX.w={};save();examIntro();scrollTo(0,0)});
 }
 
 /* ---------- Xatolarim (Multi-Level, 30.11.2026): mashq.html#xato ----------

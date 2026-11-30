@@ -151,6 +151,9 @@ const FEEL=(()=>{
 const CLOUD_URL = "https://tuffyskazbkbezsghgtk.supabase.co/functions/v1/api";
 const BOOSTER_URL = "https://toxirovteacher.github.io/edunest-multilevel/booster.html";
 const G3 = /*G3*/false;
+/* the unit a student sees (30.11.2026, the owner's choice "Whole student site"): Multi-Level calls XP kilometres, because the
+   Reyting is a race now (1 XP = 1 km, the same numbers everywhere); General English 3 and the teacher panel keep XP */
+const XU=G3?'XP':'km';
 const GROUPS = G3?["DOLPHINS","PENGUINS"]:["SHARKS","FARMERS","GUEST"];
 const SITE_GROUPS = ["DOLPHINS","PENGUINS"];
 const mineG=g=>G3?SITE_GROUPS.includes(String(g).toUpperCase()):!SITE_GROUPS.includes(String(g).toUpperCase());
@@ -552,7 +555,9 @@ function xpGuess(p,l,xp,info){const r=(p&&p.rules)||{},m=/^(?:mashq|grammar|lb)\
   let ok=0,of=0;if(f){ok=f.ok;of=f.of}else String(info||'').replace(/(\d+)\s*\/\s*(\d+)/g,(_,a,b)=>{ok+=+a;of+=+b;return ''});
   if(!(of>0))return [xp,null,null];ok=Math.min(ok,of);const ps=((r.pass||[])[ex?1:0])||(ex?[3,10]:[1,2]);
   return [ps[1]*ok>=ps[0]*of?Math.round(xp*ok/of):0,ok,of]}
-function xpAdd(p,n){p.xp.A+=n;p.xp.an++;p.xp.T+=n;const me=(p.board||[]).find(r=>r.me);if(me)me.t=p.xp.T}
+function xpAdd(p,n){p.xp.A+=n;p.xp.an++;p.xp.T+=n;meBoard(p)}
+/* the student's own row in the ranking follows the new total; this week's XP (api v8) grows by the same amount (30.11.2026) */
+function meBoard(p){const me=(p.board||[]).find(r=>r.me);if(!me)return;const d=(p.xp.T||0)-(me.t||0);me.t=p.xp.T;if(typeof me.w==='number'&&d>0)me.w+=d}
 /* a "done" the server already took but the data on screen may not show yet (a "me" that was read before the mark): kept 15 minutes */
 const rcKey=()=>ST+'rc:'+U.id;
 function rcGet(){try{return JSON.parse(store(rcKey())||'[]')||[]}catch(e){return []}}
@@ -602,7 +607,7 @@ const resText=r=>r?`${r.ok}/${r.of} · ${r.ball} ball · ${r.lv||'B1 dan past'}`
 /* a mock that is running on this device and has no result yet (30.11.2026): {t0, m}; mashq saves the minutes (m) since 30.11.2026 */
 function examRun(l){if(!isExam(l)||!U||!U.id)return null;try{const x=JSON.parse(store(ST+'mashq:'+U.id+':'+examDoc(l)+':exam')||'null');return x&&x.t0&&!x.r?{t0:+x.t0,m:+x.m||0}:null}catch(e){return null}}
 function examSheet(p,t,run,left){
-  const xp=`Natija sahifasida “Bajardim”ni bossangiz sertifikat va to‘g‘ri javoblarga qarab ${t.xpEach} XP gacha olasiz (faqat birinchi urinish, kamida ${passPc(p,1)} to‘g‘ri bo‘lsa).`;
+  const xp=`Natija sahifasida “Bajardim”ni bossangiz sertifikat va to‘g‘ri javoblarga qarab ${t.xpEach} ${XU} gacha olasiz (faqat birinchi urinish, kamida ${passPc(p,1)} to‘g‘ri bo‘lsa).`;
   if(!run)return `Barcha qismlar bitta testda. Vaqt to‘xtamaydi va test vaqt tugaganda yakunlanadi. ${xp}`;
   if(left!=null&&left<=0)return `Vaqt tugadi. Natijani ko‘rish uchun testni oching. ${xp}`;
   return `Test davom etmoqda${left!=null?`: ${Math.ceil(left/60000)} daqiqa qoldi`:''}. Vaqt tugaganda test o‘zi yakunlanadi va natija chiqadi. ${xp}`}
@@ -660,30 +665,36 @@ async function me(h){
 function stNav(tab){return `<nav class="stnav ${STABS.length===2?'two':STABS.length===3?'three':''}" aria-label="Bo‘limlar">${STABS.map(([k,l,ic])=>`<a href="#/me${k==='home'?'':'/'+k}" class="${k===tab||(tab==='map'&&k==='home')?'on':''}"${k===tab||(tab==='map'&&k==='home')?' aria-current="page"':''}>${ic}<span>${l}</span></a>`).join('')}</nav>`}
 /* the gift XP this student's server rules give (api v7: Multi-Level 10/30/70/150/300; General English 3 keeps 5/10/15/20/30) */
 function rulesSync(p){const g=p&&p.rules&&p.rules.gifts;if(Array.isArray(g))g.forEach(x=>{const f=GIFTS.find(y=>y[0]===x[0]);if(f)f[1]=x[1]})}
-/* once: the new XP rules, on the home page (Multi-Level, 30.11.2026), until the student closes it */
-function xpNewCard(p){if(!fairOn(p)||!U||store(ST+'xpv7:'+U.id))return '';
-  return `<section class="card xpnew" aria-label="XP qoidalari yangilandi"><b>⚖️ XP qoidalari yangilandi</b>
-    <p>Endi XP faqat <b>to‘g‘ri javoblar</b> uchun beriladi va faqat <b>birinchi urinish</b> hisoblanadi: mashq va grammatikada kamida ${passPc(p,0)}, mock testda kamida ${passPc(p,1)} to‘g‘ri bo‘lishi kerak. Mock testni vaqt tugamaguncha yakunlab bo‘lmaydi.</p>
-    <p>Eski natijalaringiz ham shu qoida bilan qayta hisoblandi. Ketma-ket kirish sovg‘alari kattalashdi: ${GIFTS.slice(0,3).map(g=>g[0]+' kun +'+g[1]+' XP').join(', ')}.</p>
-    <div class="xpn-b"><a class="btn ghost" href="#/me/liga" id="xpnMore">Batafsil</a><button class="btn red" id="xpnOk" type="button">Tushunarli</button></div></section>`}
+/* once: the race and the kilometres (Multi-Level, 30.11.2026), on the home page until the student closes it. It also carries the
+   fair rules of the card it replaces ("XP qoidalari yangilandi", key xpv7): closing it sets both keys */
+function xpNewCard(p){if(!fairOn(p)||!U||store(ST+'km1:'+U.id))return '';
+  return `<section class="card xpnew" aria-label="Reyting endi poyga"><b>🏁 Reyting endi — poyga!</b>
+    <p><b>XP endi kilometr (km)</b> deb ataladi: 1 XP = 1 km, raqamlaringiz o‘zgarmadi. Har dushanba yangi <b>Hafta poygasi</b> boshlanadi: kim bir haftada ko‘proq km yugursa, o‘sha oldinda.</p>
+    <p>Kilometrlar faqat <b>to‘g‘ri javoblar</b> uchun beriladi va faqat <b>birinchi urinish</b> hisoblanadi: mashq va grammatikada kamida ${passPc(p,0)}, mock testda kamida ${passPc(p,1)} to‘g‘ri bo‘lishi kerak. Mock testni vaqt tugamaguncha yakunlab bo‘lmaydi.</p>
+    <div class="xpn-b"><a class="btn ghost" href="#/me/liga" id="xpnMore">Poygani ko‘rish</a><button class="btn red" id="xpnOk" type="button">Tushunarli</button></div></section>`}
 function drawMe(){
   const tab=ui.stab;rulesSync(P);
+  if(tab!=='liga'){ui.lgX=null;ui.lgHtml=null}   /* the race: back on the Reyting, the runners run from the start line again */
   if(tab==='map'){const t=tracks(P).find(x=>x.aid===ui.aid);if(!t){go('#/me',true);return}view().innerHTML=mapHTML(P,t)+stNav(tab);bindMap(P,t);
     const so=ui.sheetAt;if(so&&so.aid===t.aid){const s=t.steps[so.i];if(s&&!t.booster&&(s.done||so.i===t.cur))openSheet(P,t,so.i);else ui.sheetAt=null}   /* asked by "Keyingi qadam", or open before fresh data re-drew the map */
     const pd=ui.pendingDone;if(pd&&pd.aid===t.aid){ui.pendingDone=null;const st=t.steps[pd.i];
       if(st&&!st.done&&!t.booster&&pd.i===t.cur){const pf=stepProof(st.l);if(!pf.ok)toast(pf.msg);else stepMark(P,t,pd.i,'done',pf.info)}
       else if(st&&st.done&&isExam(st.l)){const inf=resText(examRes(st.l));if(inf&&inf!==st.info){P.info=P.info||{};P.info[t.aid+':'+pd.i]=inf;store(ST+'p:'+U.id,JSON.stringify(P));cpost({action:'mark',id:U.id,t:U.t,aid:t.aid+':'+pd.i,status:'done',info:inf}).catch(()=>{})}}}return}
-  view().innerHTML=`<div class="wrap st anim${tab==='profil'?' stprof':''}${tab==='tahlil'?' sttl':''}">${tab==='liga'?ligaHTML(P):tab==='profil'?profHTML(P):tab==='tahlil'?tahlilHTML(P):homeHTML(P)}</div>`+stNav(tab);
+  const html=`<div class="wrap st anim${tab==='profil'?' stprof':''}${tab==='tahlil'?' sttl':''}">${tab==='liga'?ligaHTML(P):tab==='profil'?profHTML(P):tab==='tahlil'?tahlilHTML(P):homeHTML(P)}</div>`+stNav(tab);
+  const same=tab==='liga'&&!G3&&ui.lgHtml===html&&!!$('.lgrc');   /* Reyting (Multi-Level): fresh data with the same numbers keeps the page (the race does not restart) */
+  if(!same)view().innerHTML=html;ui.lgHtml=tab==='liga'?html:null;
+  if(tab==='liga'&&!same)lgRun();
   if(tab==='profil')bindProf();
   if(tab==='tahlil')bindTahlil();
   if(tab==='home'&&!G3&&P.ai)aiSumLoad(6*36e5).then(s=>{const g=$('#dskG');if(s&&g&&ui.stab==='home')g.innerHTML=skTiles(P)});   /* Writing / Speaking tiles: AI checks at most every 6 hours */
-  const xo=$('#xpnOk');if(xo){const seen=()=>store(ST+'xpv7:'+U.id,'1');xo.onclick=()=>{sfx('tap');seen();const c=xo.closest('.xpnew');if(c)c.remove()};const xm=$('#xpnMore');if(xm)xm.addEventListener('click',seen)}
+  const xo=$('#xpnOk');if(xo){const seen=()=>{store(ST+'km1:'+U.id,'1');store(ST+'xpv7:'+U.id,'1')};xo.onclick=()=>{sfx('tap');seen();const c=xo.closest('.xpnew');if(c)c.remove()};const xm=$('#xpnMore');if(xm)xm.addEventListener('click',seen)}
   giftCheck();
   document.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>{sfx('open');go(c.dataset.go)});
   const tl=$('#tgLink');if(tl)tl.onclick=tgLinkModal;
   document.querySelectorAll('[data-hv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'hv:'+U.id,b.dataset.hv);drawMe()});
+  document.querySelectorAll('[data-lgv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'lgv:'+U.id,b.dataset.lgv);drawMe()});   /* Reyting: "Bu hafta" / "Umumiy" */
   if(tab==='home')globeInit();
-  if(tab==='home'){tgNudge();bxAnim();const c=$('[data-count]'),k=ST+'xpseen:'+U.id,from=+store(k)||0,to=c?+c.dataset.count:0;
+  if(tab==='home'){tgNudge();bxAnim();fitCov();if(document.fonts)document.fonts.ready.then(fitCov);const c=$('[data-count]'),k=ST+'xpseen:'+U.id,from=+store(k)||0,to=c?+c.dataset.count:0;
     if(c&&to>from&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const t0=performance.now(),f=n=>{const q=Math.min(1,(n-t0)/1100);c.textContent=Math.round(from+(to-from)*(1-Math.pow(1-q,3)));if(q<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
     store(k,String(to))}
 }
@@ -730,11 +741,11 @@ function homeHTML(p){
       <div class="sth-ring" title="Umumiy progress">${bxRing(dn,all||1,'#fff')}<div><b>${pc}%</b><small>bajarildi</small></div></div></div>
     <div class="sth-stats">
       <a href="#/me/liga"><b>${rk?rk.me.r:'–'}<i>-o‘rin</i></b><span>${s.type==='guest'?'Mehmonlar':esc(s.group)}${rk?' · '+rk.n+' kishi':''}</span></a>
-      <div><b data-count="${p.xp.T}">${p.xp.T}</b><span>XP jami</span></div>
+      <div><b data-count="${p.xp.T}">${p.xp.T}</b><span>${XU} jami</span></div>
       <div><b>${dn}<i>/${all}</i></b><span>bosqich</span></div></div>
-    <div class="sth-lv"><div><span class="sth-lvb">${lv.ic} ${lv.n}</span><small>${lv.next?`Keyingi daraja “${lv.next}” — yana ${lv.need} XP`:'Eng yuqori daraja!'}</small></div>
+    <div class="sth-lv"><div><span class="sth-lvb">${lv.ic} ${lv.n}</span><small>${lv.next?`Keyingi daraja “${lv.next}” — yana ${lv.need} ${XU}`:'Eng yuqori daraja!'}</small></div>
       <div class="lvbar"><b style="width:${lv.pct}%"></b></div></div>
-    <div class="sth-cta"><em>${!rk?'':rk.me.r===1?(p.xp.T?'🏆 Siz guruhda birinchisiz!':'⚡ Birinchi XP’ni hozir oling'):`🎯 Keyingi o‘ringa ${rk.gap} XP qoldi`}</em>
+    <div class="sth-cta"><em>${!rk?'':rk.me.r===1?(p.xp.T?'🏆 Siz guruhda birinchisiz!':G3?'⚡ Birinchi XP’ni hozir oling':'⚡ Birinchi kilometrni hozir bosib o‘ting'):`🎯 Keyingi o‘ringa ${rk.gap} ${XU} qoldi`}</em>
       ${G3&&nx?`<a class="btn big sth-go" href="${nxHref}">${nx.done?'Davom etish':'Boshlash'} <span>→</span><small>${esc(nx.title)}</small></a>`:''}</div>
   </section>
   ${wsmCard(p)}${xpNewCard(p)}${G3?'':dashHTML(p,T)}
@@ -830,11 +841,15 @@ function nextHTML(p,T){const t=nextOf(T,p),ld=lastDone(p);
   return `<section class="card dnext" aria-label="Keyingi qadam">
     <div class="dn-h"><span class="dn-k">Keyingi qadam</span>${sec?`<span class="dn-sec">${esc(sec)}</span>`:''}</div>
     <a class="dn-main" href="${t.booster?'#/me/b/'+(i+1):'#/me/a/'+encodeURIComponent(t.aid)+'/open/'+i}">
-      <span class="dn-cov" style="--c1:${cv.c1||'#141B2D'};--c2:${cv.c2||'#E3101F'}" aria-hidden="true">${esc(cv.l||'')}</span>
+      <span class="dn-cov" style="--c1:${cv.c1||'#141B2D'};--c2:${cv.c2||'#E3101F'}" aria-hidden="true"><span>${esc(cv.l||'')}</span></span>
       <span class="dn-tx"><b>${esc(t.title)}</b><small>${t.booster?'Test '+(i+1)+' / '+t.total:(i+1)+'-bosqich / '+t.total+' · '+esc(s.t||'')}</small>
-        <span class="dn-meta"><em>${fairOn(p)?(t.booster?bxp(p,6):(t.xpEach||0))+' XP gacha':t.booster?bxp(p,0)+'–'+bxp(p,6)+' XP':'+'+(t.xpEach||0)+' XP'}</em>${mins?`<em>${esc(mins)}</em>`:''}<em>${t.done}/${t.total} bajarildi</em></span></span>
+        <span class="dn-meta"><em>${fairOn(p)?(t.booster?bxp(p,6):(t.xpEach||0))+' '+XU+' gacha':t.booster?bxp(p,0)+'–'+bxp(p,6)+' '+XU:'+'+(t.xpEach||0)+' '+XU}</em>${mins?`<em>${esc(mins)}</em>`:''}<em>${t.done}/${t.total} bajarildi</em></span></span>
       <span class="dn-go">${t.done?'Davom etish':'Boshlash'}<i aria-hidden="true">→</i></span></a>
     ${last}</section>`}
+/* the "Keyingi qadam" square (30.11.2026): a long word ("Grammar", "Listening") gets a smaller font until the whole word fits (it was cut: "Grammai") */
+function fitCov(){document.querySelectorAll('.dn-cov>span').forEach(t=>{const e=t.parentNode,cs=getComputedStyle(e),w=e.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  t.style.fontSize='';let f=parseFloat(getComputedStyle(t).fontSize)||11;while(f>7&&t.offsetWidth>w+.5){f-=.5;t.style.fontSize=f+'px'}})}
+addEventListener('resize',()=>{clearTimeout(ui.fc);ui.fc=setTimeout(fitCov,150)},{passive:true});
 /* this week (Monday to Sunday, Tashkent days) next to last week: days on the platform, checked results, finished steps, XP from them */
 function weekHTML(p){const a=actOf(p),tn=dnum(a.now),mon=tn-(new Date(a.now+'T12:00:00Z').getUTCDay()+6)%7;
   const inW=(d,w)=>{const n=dnum(d);return n>=mon-7*w&&n<=mon-7*w+6};
@@ -847,13 +862,17 @@ function weekHTML(p){const a=actOf(p),tn=dnum(a.now),mon=tn-(new Date(a.now+'T12
   const cmp=(x,y)=>had?`<small class="${x>y?'up':x<y?'dn':''}">o‘tgan hafta: ${y}</small>`:'';
   let cells='';for(let i=0;i<7;i++){const n=mon+i,s=dstr(n),on=a.days.includes(s);cells+=`<span class="dw-d${on?' on':''}${n===tn?' td':''}${n>tn?' fu':''}"><i aria-hidden="true">${on?'✓':''}</i><small>${WD[(i+1)%7]}</small></span>`}
   const nx=GIFTS.find(g=>a.best<g[0]),dd=n=>dstr(n).slice(8,10)+'.'+dstr(n).slice(5,7);
+  /* the race (Multi-Level, 30.11.2026): this week's place from the server's board (api v8); nothing when the server sends no weekly
+     numbers, and nothing on General English 3 (the api sends them to both sites, but its Reyting has no race) */
+  const rme=!G3&&lgWeek(p)?lgRank(p.board||[],'w').find(r=>r.me):null;
+  const race=rme?`<a class="dw-r" href="#/me/liga"><span>🏁 Hafta poygasi: ${rme.p?`<b>${rme.p}-o‘rin</b> · ${(p.board||[]).length} kishi ichida`:'<b>start chizig‘idasiz</b> — birinchi kilometrni bosib o‘ting'}</span><i aria-hidden="true">→</i></a>`:'';
   return `<section class="card dweek" aria-label="Bu hafta">
     <div class="dw-h"><h2>Bu hafta</h2><small>${dd(mon)} – ${dd(mon+6)}</small></div>
     <div class="dw-days" role="img" aria-label="Bu hafta ${c.days} kun platformaga kirdingiz">${cells}</div>
     <div class="dw-n"><div><b>${c.days}<i>/7</i></b><span>kun faol</span>${cmp(c.days,l.days)}</div><div><b>${c.ex}</b><span>mashq tekshirildi</span>${cmp(c.ex,l.ex)}</div>
-      <div><b>${c.st}</b><span>bosqich bajarildi</span>${cmp(c.st,l.st)}</div><div><b>${c.xp}</b><span>XP topshiriqlardan</span>${cmp(c.xp,l.xp)}</div></div>
+      <div><b>${c.st}</b><span>bosqich bajarildi</span>${cmp(c.st,l.st)}</div><div><b>${c.xp}</b><span>${XU} topshiriqlardan</span>${cmp(c.xp,l.xp)}</div></div>
     ${c.min?`<p class="dw-t">Tekshirilgan mashqlarda shu hafta <b>${c.min} daqiqa</b> ishladingiz.</p>`:''}
-    ${nx?`<p class="dw-g">🎁 Keyingi sovg‘a: <b>${nx[0]} kun ketma-ket</b> — yana ${Math.max(1,nx[0]-a.cur)} kun</p>`:''}</section>`}
+    ${nx?`<p class="dw-g">🎁 Keyingi sovg‘a: <b>${nx[0]} kun ketma-ket</b> — yana ${Math.max(1,nx[0]-a.cur)} kun</p>`:''}${race}</section>`}
 /* "Xatolarim" (30.11.2026, Multi-Level): every wrong answer in one place (mashq.html#xato). The numbers are from the student's last
    visit of that page (it keeps a short summary on this phone); before the first visit the card only says what the page is. */
 const XICON='<svg viewBox="0 0 24 24"><path d="M6 3.5h10.5A2.5 2.5 0 0 1 19 6v14.5H7.5A2.5 2.5 0 0 1 5 18V4.5a1 1 0 0 1 1-1z"/><path d="M5 18a2.5 2.5 0 0 1 2.5-2.5H19"/><path d="M9.5 7.5l4 4M13.5 7.5l-4 4"/></svg>';
@@ -1178,22 +1197,103 @@ function podium(rows){
   return `<div class="pod">${order.map(r=>`<div class="pd p${Math.min(r.r,3)} ${r.me?'me':''}">${avHTML(r.a,r.n,lvIdx(r.t),'pdm')}<b>${esc(r.n)}</b><span>${r.t} XP</span><i>${r.r}</i></div>`).join('')}</div>`;
 }
 function ligaHTML(p){
+  if(!G3)return liga2HTML(p);   /* Multi-Level: Reyting 2.0 (30.11.2026); General English 3 keeps this page */
   const rows=p.board||[];
   return `<h1 class="pgh">Reyting</h1>
   <p class="muted lgsub">${esc(p.student.type==='guest'?'Mehmonlar':p.student.group)} guruhi. ${fairOn(p)?'XP faqat to‘g‘ri javoblar uchun beriladi.':'XP '+(G3?'topshiriqlar':'Booster testlari va topshiriqlar')+' uchun beriladi.'}</p>
   ${podium(rows)}
   <div class="card lglist">${rows.map(r=>`<div class="lgr ${r.me?'me':''}"><span class="lgn">${r.r}</span>${avHTML(r.a,r.n,lvIdx(r.t),'xs')}<b>${esc(r.n)}${r.me?' <small>(siz)</small>':''}</b><span></span><span class="lgt">${r.t}<small> XP</small></span></div>`).join('')||'<div class="empty">Hali hech kim XP olmagan.</div>'}</div>
-  ${fairOn(p)?xpRulesHTML(p):`<div class="card xprule"><b>XP qanday olinadi</b><p class="${G3?'hide':''}">Booster testini A–E bilan tugatsangiz: ${(p.rules&&p.rules.base)||10} XP va har bir to‘g‘ri javob uchun yana ${(p.rules&&p.rules.perOk)||2} XP.</p><p>Ustoz topshirig‘ining har bir bosqichini “Bajardim” desangiz: o‘sha topshiriq uchun belgilangan XP.</p><p>Platformaga ketma-ket kirgan kunlar uchun sovg‘a: ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} XP — har biri faqat bir marta.</p></div>`}`;
+  ${fairOn(p)?xpRulesHTML(p):xpOldHTML(p)}`;
 }
+function xpOldHTML(p){return `<div class="card xprule"><b>${G3?'XP qanday olinadi':'Kilometrlar qanday yig‘iladi'}</b><p class="${G3?'hide':''}">Booster testini A–E bilan tugatsangiz: ${(p.rules&&p.rules.base)||10} ${XU} va har bir to‘g‘ri javob uchun yana ${(p.rules&&p.rules.perOk)||2} ${XU}.</p><p>Ustoz topshirig‘ining har bir bosqichini “Bajardim” desangiz: o‘sha topshiriq uchun belgilangan ${XU}.</p><p>Platformaga ketma-ket kirgan kunlar uchun sovg‘a: ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} ${XU} — har biri faqat bir marta.</p></div>`}
+/* ================= REYTING (Multi-Level, 30.11.2026): the race =================
+   "Hafta poygasi" (this week, a red running track) and "Umumiy marafon" (all time, a blue one), the "Siz" card on a race number,
+   last week's winners and everyone in a list. api v8 adds to each board row w = XP this week, l = XP last week, s = days in a row,
+   and profile.wk = this week's Monday (Tashkent). An older answer has none of them: then the page shows "Umumiy" only.
+   Every number here comes from the server's board; the page shows XP as kilometres (1 XP = 1 km). */
+const tashDay=()=>new Date(Date.now()+5*36e5).toISOString().slice(0,10);   /* today in Tashkent (UTC+5) by this device's clock */
+function lgWeek(p){const rows=p.board||[];if(!p.wk||!rows.length||!rows.every(r=>typeof r.w==='number'&&typeof r.l==='number'))return null;
+  const m=dnum(p.wk),t=dnum(tashDay());if(!(m>0)||t>m+6)return null;   /* saved data from a week that has ended: wait for fresh data */
+  return{m,left:Math.min(7,Math.max(1,m+7-t))}}
+/* sorted by XP (this week: w, all time: t), then by name; equal XP = the same place; this week, 0 XP = no place yet */
+function lgRank(rows,k){const R=rows.map(r=>Object.assign({},r,{v:+r[k]||0})).sort((a,b)=>b.v-a.v||String(a.n).localeCompare(String(b.n)));
+  R.forEach((r,i)=>{r.p=k==='w'&&!r.v?0:i&&R[i-1].v===r.v?R[i-1].p:i+1});return R}
+const dmD=n=>dstr(n).slice(8,10)+'.'+dstr(n).slice(5,7);
+/* the time left in this week's race: days; on its last day (Sunday) hours, as the week ends on Monday 00:00 in Tashkent */
+function lgLeft(w){if(w.left>1)return 'marraga '+w.left+' kun';const ms=(w.m+7)*864e5-5*36e5-Date.now();
+  return ms<36e5?'marragacha 1 soatdan kam':'marragacha '+Math.ceil(ms/36e5)+' soat'}
+/* who runs on the track: the first five (more when that reaches the student: up to the one just behind them); a student further
+   down sees the first three, "⋮" (null) and their own lane between the runner just ahead and the one just behind. This week only
+   those with km run; a student with 0 km this week waits at the start line in the last lane */
+function lgLanes(R,wk){const me=R.find(r=>r.me),C=wk?R.filter(r=>r.v>0):R.slice(),i=me?C.indexOf(me):-1;
+  if(i>=0&&i<=5)return C.slice(0,Math.max(5,i+2));
+  if(i>5)return [...C.slice(0,3),null,...C.slice(i-1,i+2)];
+  const L=C.slice(0,5);if(me){if(C.length>5)L.push(null);L.push(me)}return L}
+/* the marathon's level lines (all time): a level's km on the same scale as the runners, only where it fits between start and finish */
+function lgMarks(mx){const M=[];let last=-1;LVS.forEach((l,i)=>{const x=l[0]/mx;if(i&&x>=.08&&x<=.9&&x-last>=.2){M.push([i,x]);last=x}});return M}
+/* the race (his "make something unique", 30.11.2026): each runner (the avatar) is as far from the start line as their km, the leader
+   at the finish. The lanes keep --x:0 here (the same data = the same HTML); lgRun() moves them to data-x */
+function lgTrack(R,k,w,tabs){const wk=k==='w',L=lgLanes(R,wk),mx=Math.max(1,...R.map(r=>r.v)),any=R.some(r=>r.v>0),M=wk||!any?[]:lgMarks(mx);
+  const lane=r=>{if(!r)return '<div class="lgln lggap" aria-hidden="true"><span class="lgln-n">⋮</span></div>';const x=Math.min(1,r.v/mx);
+    return `<div class="lgln${r.me?' me':''}${r.p&&r.p<=3&&r.v>0?' m'+r.p:''}" role="listitem" style="--x:0" data-x="${x.toFixed(4)}" data-key="${k}:${esc(r.n)}">
+      <span class="lgln-n">${r.p||'–'}</span><span class="lgtrl" aria-hidden="true"></span><span class="lgrn">${avHTML(r.a,r.n,lvIdx(r.t),'xs')}</span>
+      <span class="lgtg ${x>.5?'l':'r'}"><b>${r.me?'<em>Siz</em>':esc(r.n)}</b><i>${wk&&r.v?'+':''}${r.v} km</i></span></div>`};
+  return `<section class="lgrc ${wk?'week':'all'}" aria-label="${wk?'Hafta poygasi':'Umumiy marafon'}">
+    <div class="lgrc-h"><div class="lgrc-t"><b>${wk?'Hafta poygasi':'Umumiy marafon'}</b><small>${wk?`${dmD(w.m)} – ${dmD(w.m+6)} · ${lgLeft(w)}`:'Boshidan beri bosib o‘tilgan masofa'}</small></div>${tabs}</div>
+    ${wk&&!any?'<p class="lgrc-new">🏁 Yangi hafta — yangi poyga! Hamma start chizig‘ida: birinchi kilometr sizniki bo‘lsin.</p>':''}
+    <div class="lgtr${M.length?' cp':''}" role="list">${M.map(([i,x])=>`<span class="lgcp" style="--x:${x.toFixed(4)}" aria-hidden="true"><i class="lvp l${i}">${LVS[i][0]}</i></span>`).join('')}${L.map(lane).join('')}</div>
+    ${M.length?`<p class="lgcp-k">Chiziqlar — darajalar: ${M.map(([i])=>`<span><i class="lvp l${i}">${LVS[i][0]} km</i> ${esc(LVS[i][2])}</span>`).join(' ')}</p>`:''}</section>`}
+/* the runners run to their places: from the start line, or from where they stood when fresh data moves them (ui.lgX, cleared when
+   the student leaves the Reyting). Only when the race is drawn anew; with "reduce motion" they stand in place at once */
+function lgRun(){const L=[...document.querySelectorAll('.lgln[data-x]')],tr=$('.lgtr');if(!L.length||!tr)return;const X=ui.lgX||(ui.lgX={});
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* each runner's start: where it stood before, else the start line; one already in its place shows its name at once (.in) */
+  tr.classList.add('nt');L.forEach(e=>{const k=e.dataset.key,f=still?e.dataset.x:X[k]!=null?X[k]:'0';e.style.setProperty('--x',f);if(+f===+e.dataset.x)e.classList.add('in')});
+  void tr.offsetWidth;tr.classList.remove('nt');L.forEach(e=>{X[e.dataset.key]=e.dataset.x});
+  /* the others run, one after another; the name and km appear when the runner arrives */
+  requestAnimationFrame(()=>requestAnimationFrame(()=>L.filter(e=>!e.classList.contains('in')).forEach((e,i)=>setTimeout(()=>{
+    e.style.setProperty('--x',e.dataset.x);e.classList.add('run');setTimeout(()=>e.classList.add('in'),1150);setTimeout(()=>e.classList.remove('run'),1300)},i*80))))}
+/* a change of the student's place since their last visit on this phone: the place is kept per view (lgpos:, this week by its Monday);
+   the first draw after the page loads keeps the earlier place as the base, so fresh data and redraws compare with that visit */
+function lgMove(k,w,me){if(!U||!me.p)return '';const key=ST+'lgpos:'+U.id+':'+k,wk=k==='w'?w.m:0,B=ui.lgBase||(ui.lgBase={});
+  if(!(k in B)){let o=null;try{o=JSON.parse(store(key)||'null')}catch(e){}B[k]=o&&o.w===wk?+o.p||0:0}
+  store(key,JSON.stringify({w:wk,p:me.p}));const d=B[k]?B[k]-me.p:0;
+  return d?`<small class="lgmv ${d>0?'up':'dn'}">${d>0?'▲ '+d+' o‘ringa ko‘tarildingiz':'▼ '+(-d)+' o‘ringa tushdingiz'} — oxirgi kirganingizdan beri</small>`:''}
+function lgMe(R,k,p,w){const me=R.find(r=>r.me);if(!me)return '';const wk=k==='w';
+  const t=nextOf(tracks(p),p),i=t?(t.cur<0?0:t.cur):0,go=t?(t.booster?'#/me/b/'+(i+1):'#/me/a/'+encodeURIComponent(t.aid)+'/open/'+i):'';   /* = the home's "Keyingi qadam" */
+  const up=R.filter(r=>r.v>me.v),tg=up.length?up[up.length-1]:null;   /* R is sorted: the last one above is the nearest */
+  let msg,bar='';   /* equal km share a place (as on the board), so his km minus mine reaches it: the same gap as the home's "Keyingi o‘ringa" (myRank) */
+  if(!me.v&&wk)msg='Bu hafta hali yugurmadingiz. Bitta topshiriqni bajaring — poygaga qo‘shilasiz!';
+  else if(tg){msg=`🎯 ${tg.p}-o‘ringa chiqish uchun yana <b>${tg.v-me.v} km</b> kerak`;
+    bar=`<div class="lgme-bar" role="img" aria-label="${me.v} / ${tg.v} km"><i style="width:${Math.max(3,Math.min(100,Math.round(me.v/tg.v*100)))}%"></i></div>`}
+  else{const tie=R.filter(r=>!r.me&&r.v===me.v).length,nx=R.find(r=>!r.me&&r.v<me.v&&r.v>0);
+    msg=!me.v?'⚡ Hali hech kim yugurmagan — birinchi bo‘ling!':tie?`🏆 1-o‘rinni yana ${tie} kishi bilan baham ko‘ryapsiz. Yana 1 km — va yolg‘iz birinchisiz!`
+      :`🏆 Siz ${wk?'bu hafta':'guruhda'} 1-o‘rindasiz!${nx?` ${esc(nx.n)} sizdan <b>${me.v-nx.v} km</b> ortda.`:''}`}
+  return `<section class="card lgme" aria-label="Sizning o‘rningiz"><div class="lgme-pl">${me.p?`<b>${me.p}</b><small>-o‘rin</small>`:'<b>–</b><small>o‘rin yo‘q</small>'}</div>
+    <div class="lgme-tx"><span class="lgme-k">${wk?'Bu hafta':'Jami'}: <b>${me.v} km</b> · <span>${R.length} kishi ichida</span>${me.s?` · <span>🔥 ${me.s} kun ketma-ket</span>`:''}</span><p>${msg}</p>${bar}${lgMove(k,w,me)}</div>
+    ${go?`<a class="btn red lgme-go" href="${go}">${t.done?'Davom etish':'Boshlash'} <span aria-hidden="true">→</span></a>`:''}</section>`}
+function lgLast(R,w){const L=R.filter(r=>r.l>0).sort((a,b)=>b.l-a.l||String(a.n).localeCompare(String(b.n))).slice(0,3);if(!L.length)return '';
+  L.forEach((r,i)=>{r.lp=i&&L[i-1].l===r.l?L[i-1].lp:i+1});const mw=L.find(r=>r.me);
+  return `<section class="card lglast" aria-label="O‘tgan hafta g‘oliblari"><div class="lglast-h"><b>🏅 O‘tgan hafta g‘oliblari</b><small>${dmD(w.m-7)} – ${dmD(w.m-1)}</small></div>
+    <div class="lglast-g">${L.map(r=>`<div class="lgl${r.me?' me':''}"><span class="lgl-rb m${r.lp}" aria-hidden="true"></span><span class="lgl-md m${r.lp}">${r.lp}</span>${avHTML(r.a,r.n,lvIdx(r.t),'sm')}<b>${esc(r.n)}${r.me?' <em>Siz</em>':''}</b><span>+${r.l} km</span></div>`).join('')}</div>
+    ${mw?`<p class="lglast-me">🎉 Tabriklaymiz! O‘tgan hafta ${mw.lp}-o‘rinni egalladingiz.</p>`:''}</section>`}
+function lgList(R,k){const wk=k==='w';
+  return `<div class="card lglist lg2"><div class="lg2-h"><b>Barcha ishtirokchilar</b><small>${R.length} kishi</small></div>${R.map((r,i)=>`<div class="lgr${r.me?' me':''}" style="--i:${Math.min(i,24)}"><span class="lgn${r.p&&r.p<=3&&r.v>0?' m'+r.p:''}">${r.p||'–'}</span>${avHTML(r.a,r.n,lvIdx(r.t),'sm')}<span class="lgw"><b>${esc(r.n)}${r.me?' <em>Siz</em>':''}</b><small><i class="lvp l${lvIdx(r.t)}">${LVS[lvIdx(r.t)][2]}</i>${r.s?` <span class="lgs">🔥 ${r.s} kun</span>`:''}</small></span><span class="lgt">${wk&&r.v?'+':''}${r.v}<small> km</small></span></div>`).join('')||'<div class="empty">Hali hech kim yugurmagan.</div>'}</div>`}
+function liga2HTML(p){const w=lgWeek(p),k=w&&store(ST+'lgv:'+(U&&U.id))!=='t'?'w':'t',R=lgRank(p.board||[],k);
+  const tabs=w?`<div class="seg lgseg" role="tablist" aria-label="Reyting davri">${[['w','Bu hafta'],['t','Umumiy']].map(([v,l])=>`<button type="button" role="tab" data-lgv="${v}" class="${k===v?'on':''}" aria-selected="${k===v}">${l}</button>`).join('')}</div>`:'';
+  return `<h1 class="pgh">Reyting</h1>
+  <p class="muted lgsub">${esc(p.student.type==='guest'?'Mehmonlar':p.student.group)} guruhi. ${fairOn(p)?'Kilometrlar faqat to‘g‘ri javoblar uchun beriladi.':'Kilometrlar Booster testlari va topshiriqlar uchun beriladi.'}${w?' Har dushanba yangi haftalik poyga boshlanadi.':''}</p>
+  ${lgTrack(R,k,w,tabs)}${lgMe(R,k,p,w)}${k==='w'?lgLast(R,w):''}${lgList(R,k)}
+  ${fairOn(p)?xpRulesHTML(p):xpOldHTML(p)}`}
 /* the fair XP rules (Multi-Level, api v7, 30.11.2026): the same numbers as fair.ts on the server */
 function xpRulesHTML(p){const r=p.rules||{};
-  return `<div class="card xprule" id="xpRules"><b>XP qanday olinadi</b>
-    <p>XP faqat <b>to‘g‘ri javoblar</b> uchun beriladi va faqat <b>birinchi urinish</b> hisoblanadi. Qayta ishlash — mashq qilish uchun, u XP’ni o‘zgartirmaydi.</p>
-    <p><b>Mashq, grammatika, Listening booster:</b> bosqich XP × to‘g‘ri javoblar ulushi. ${passPc(p,0)} dan kam bo‘lsa — 0 XP. Masalan, 10 XP’lik mashqda 8/10 → 8 XP, 4/10 → 0 XP.</p>
-    <p><b>Mock test:</b> 75 XP × to‘g‘ri javoblar ulushi, kamida ${passPc(p,1)}. Masalan, 21/35 → 45 XP, 10/35 → 0 XP. Mock test vaqti tugamaguncha yakunlanmaydi.</p>
-    <p><b>Reading Part 1 Booster:</b> o‘qishda 6 tadan kamida ${r.bpass||3} ta to‘g‘ri bo‘lsa ${bxp(p,r.bpass||3)}–${bxp(p,6)} XP, kam bo‘lsa 0 XP.</p>
-    <p><b>Dars, so‘zlar va yozish bosqichlari:</b> o‘qib yoki yozib “Bajardim” desangiz — belgilangan XP.</p>
-    <p><b>Ketma-ket kirgan kunlar uchun sovg‘a:</b> ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} XP — har biri faqat bir marta.</p>
+  return `<div class="card xprule" id="xpRules"><b>Kilometrlar qanday yig‘iladi</b>
+    <p>Kilometrlar (km) faqat <b>to‘g‘ri javoblar</b> uchun beriladi va faqat <b>birinchi urinish</b> hisoblanadi. Qayta ishlash — mashq qilish uchun, u kilometrlarni o‘zgartirmaydi. Oldin ular XP deb atalardi: 1 XP = 1 km.</p>
+    <p><b>Mashq, grammatika, Listening booster:</b> bosqich kilometri × to‘g‘ri javoblar ulushi. ${passPc(p,0)} dan kam bo‘lsa — 0 km. Masalan, 10 kilometrlik mashqda 8/10 → 8 km, 4/10 → 0 km.</p>
+    <p><b>Mock test:</b> 75 km × to‘g‘ri javoblar ulushi, kamida ${passPc(p,1)}. Masalan, 21/35 → 45 km, 10/35 → 0 km. Mock test vaqti tugamaguncha yakunlanmaydi.</p>
+    <p><b>Reading Part 1 Booster:</b> o‘qishda 6 tadan kamida ${r.bpass||3} ta to‘g‘ri bo‘lsa ${bxp(p,r.bpass||3)}–${bxp(p,6)} km, kam bo‘lsa 0 km.</p>
+    <p><b>Dars, so‘zlar va yozish bosqichlari:</b> o‘qib yoki yozib “Bajardim” desangiz — belgilangan km.</p>
+    <p><b>Ketma-ket kirgan kunlar uchun sovg‘a:</b> ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} km — har biri faqat bir marta.</p>
     <p class="muted">30-noyabrdan oldingi natijalar ham shu qoida bilan qayta hisoblangan.</p></div>`}
 
 /* ================= PROFILE (Multi-Level, 25.11.2026): avatar + frame, days in a row, gifts, graphs ================= */
@@ -1269,18 +1369,18 @@ function profHTML(p){
     <button class="pfav" id="pfAv" aria-label="Rasmni almashtirish">${avHTML(p.av,s.name,li,'xl')}<span class="pfed">✎</span></button>
     <div class="pfn"><h1>${esc(s.name)}</h1><div class="st-meta">${s.type==='guest'?'<span>Mehmon</span>':`<span>ID ${esc(s.id)}</span><span>${esc(s.group)}</span>`}</div>
       <div class="pfb"><span class="pflv">${lv.ic} ${esc(lv.n)}</span><span class="pffr">${esc(FRAMES[li])}</span></div></div>
-    <div class="pfx"><b>${x.T}</b><small>XP</small></div>
+    <div class="pfx"><b>${x.T}</b><small>${XU}</small></div>
   </section>
   <section class="card pfs">
     <div class="pfsh"><div class="flame ${a.cur?'on':''}">🔥<b>${a.cur}</b></div>
       <div><h2>${a.cur?a.cur+' kun ketma-ket':'Seriya hali yo‘q'}</h2><p class="muted">${a.today?'Bugun kirdingiz ✓ Ertaga ham kiring — seriya uzilmasin!':a.cur?'Bugun ham kiring — seriya uzilmasin!':'Har kuni platformaga kiring: 3 kunda birinchi sovg‘a!'}</p>
         <div class="pfst2"><span>🏅 Eng uzun: <b>${a.best} kun</b></span><span>📅 Jami: <b>${a.total} kun</b></span></div></div></div>
     ${weekStrip(a)}
-    ${nx?`<div class="pfnx"><div><b>🎁 Keyingi sovg‘a: ${nx[0]} kun ketma-ket</b><small>${AVS[nx[2]][0]} ${esc(AVS[nx[2]][2])} avatari + ${nx[1]} XP · yana ${Math.max(1,nx[0]-a.cur)} kun</small></div><div class="lvbar"><b style="width:${Math.min(100,Math.round(a.cur/nx[0]*100))}%"></b></div></div>`:'<div class="pfnx"><b>🏆 Barcha sovg‘alarni oldingiz! Siz haqiqiy chempionsiz.</b></div>'}
+    ${nx?`<div class="pfnx"><div><b>🎁 Keyingi sovg‘a: ${nx[0]} kun ketma-ket</b><small>${AVS[nx[2]][0]} ${esc(AVS[nx[2]][2])} avatari + ${nx[1]} ${XU} · yana ${Math.max(1,nx[0]-a.cur)} kun</small></div><div class="lvbar"><b style="width:${Math.min(100,Math.round(a.cur/nx[0]*100))}%"></b></div></div>`:'<div class="pfnx"><b>🏆 Barcha sovg‘alarni oldingiz! Siz haqiqiy chempionsiz.</b></div>'}
   </section>
   <h2 class="sech">Sovg‘alar</h2>
-  <div class="gifts">${GIFTS.map(g=>{const got=a.best>=g[0],av=AVS[g[2]];return `<div class="gift ${got?'got':''}"><div class="gbx">${got?av[0]:'🎁'}</div><b>${g[0]} kun</b><small>${got?esc(av[2])+' · +'+g[1]+' XP':'+'+g[1]+' XP · avatar'}</small><span class="gtag">${got?'✓ Olindi':a.cur?Math.min(a.cur,g[0])+'/'+g[0]:'🔒'}</span></div>`}).join('')}</div>
-  <p class="muted gnote">Sovg‘a XP har bir sovg‘a uchun faqat bir marta beriladi — hammaga adolatli.</p>
+  <div class="gifts">${GIFTS.map(g=>{const got=a.best>=g[0],av=AVS[g[2]];return `<div class="gift ${got?'got':''}"><div class="gbx">${got?av[0]:'🎁'}</div><b>${g[0]} kun</b><small>${got?esc(av[2])+' · +'+g[1]+' '+XU:'+'+g[1]+' '+XU+' · avatar'}</small><span class="gtag">${got?'✓ Olindi':a.cur?Math.min(a.cur,g[0])+'/'+g[0]:'🔒'}</span></div>`}).join('')}</div>
+  <p class="muted gnote">${G3?'Sovg‘a XP':'Sovg‘a kilometrlari'} har bir sovg‘a uchun faqat bir marta beriladi — hammaga adolatli.</p>
   <h2 class="sech">Natijalarim</h2>
   <div class="pft">
     <div class="card"><b>${rk?rk.me.r+'<small>-o‘rin</small>':'–'}</b><span>${s.type==='guest'?'mehmonlar':esc(s.group)} guruhida</span></div>
@@ -1290,13 +1390,13 @@ function profHTML(p){
   </div>
   <div class="card pfc"><h3>Mashqlardagi natijalar <small>oxirgi ${acc.length} ta, foizda</small></h3>
     ${acc.length?`<div class="cwrap" style="--cc:#E3101F">${lineChart(acc,{min:0,max:100,unit:'%',grid:[0,50,100],label:'Mashqlardagi natijalar'})}</div>`:'<p class="muted empty">Mashq bajarib, “Javoblarni tekshirish”ni bossangiz, natijangiz shu yerda chiziq bo‘lib chiqadi.</p>'}</div>
-  <div class="card pfc"><h3>XP o‘sishi</h3>${xl.length>1?`<div class="cwrap" style="--cc:#2457D6">${lineChart(xl,{min:0,label:'XP o‘sishi'})}</div>`:'<p class="muted empty">XP to‘plaganingiz sari bu chiziq yuqoriga ko‘tariladi.</p>'}</div>
+  <div class="card pfc"><h3>${G3?'XP o‘sishi':'Bosib o‘tilgan masofa'}</h3>${xl.length>1?`<div class="cwrap" style="--cc:#2457D6">${lineChart(xl,{min:0,label:G3?'XP o‘sishi':'Bosib o‘tilgan masofa'})}</div>`:`<p class="muted empty">${G3?'XP to‘plaganingiz':'Kilometr yig‘ganingiz'} sari bu chiziq yuqoriga ko‘tariladi.</p>`}</div>
   ${ex.length?`<div class="card pfc"><h3>Mock testlar <small>ball, 75 dan</small></h3><div class="cwrap" style="--cc:#159947">${lineChart(ex,{min:0,max:75,grid:[0,38,75],bands:[[38,'B1'],[51,'B2'],[65,'C1']],label:'Mock testlar'})}</div></div>`:''}
   ${skills.length?`<div class="card pfc"><h3>Ko‘nikmalar <small>o‘rtacha foiz</small></h3><div class="skl">${skills.map(([k,v,n])=>`<div class="skr"><span>${esc(k)}<small>${n} ta</small></span><div class="skb"><b class="${pcCls(v)}" style="width:${Math.max(3,v)}%"></b></div><em>${v}%</em></div>`).join('')}</div></div>`:''}
   <div class="card pfc"><h3>Faollik kalendari <small>oxirgi 12 hafta</small></h3>${heatHTML(a.days,a.now,12)}</div>
   <h2 class="sech">Ramkalar — qanday almashadi?</h2>
-  <div class="card frl"><p class="muted">Ramkangiz XP darajangizga qarab <b>o‘zi almashadi</b>. XP — ${G3?'':'Booster testlari, '}topshiriq bosqichlari va kunlik seriya sovg‘alari uchun beriladi.</p>
-    <div class="frs">${LVS.map((l,i)=>`<div class="fr ${i===li?'on':i<li?'pass':''}">${avHTML(p.av,s.name,i,'md')}<b>${l[1]} ${esc(l[2])}</b><small>${l[0]} XP${i===li?' · siz shu yerdasiz':i<li?' · ✓':' · yana '+(l[0]-x.T)+' XP'}</small><span>${esc(FRAMES[i])}</span></div>`).join('')}</div></div>
+  <div class="card frl"><p class="muted">Ramkangiz ${G3?'XP darajangizga':'kilometrlaringizga'} qarab <b>o‘zi almashadi</b>. ${G3?'XP':'Kilometrlar'} — ${G3?'':'Booster testlari, '}topshiriq bosqichlari va kunlik seriya sovg‘alari uchun beriladi.</p>
+    <div class="frs">${LVS.map((l,i)=>`<div class="fr ${i===li?'on':i<li?'pass':''}">${avHTML(p.av,s.name,i,'md')}<b>${l[1]} ${esc(l[2])}</b><small>${l[0]} ${XU}${i===li?' · siz shu yerdasiz':i<li?' · ✓':' · yana '+(l[0]-x.T)+' '+XU}</small><span>${esc(FRAMES[i])}</span></div>`).join('')}</div></div>
   ${R.length?`<h2 class="sech">So‘nggi natijalar</h2><div class="card rlist">${R.slice(-10).reverse().map(r=>`<div class="rrow"><span class="rsc ${pcCls(pctOf(r))}">${r.k==='exam'&&r.b!=null?r.b:r.ok+'/'+r.of}</span><span class="rtx"><b>${esc(r.ti||'Mashq')}</b><small>${dmY(r.at)} ${hm(r.at)}${r.sec?' · '+durUz(r.sec):''}${r.k==='exam'&&r.lv?' · '+esc(r.lv):''}</small></span><em>${pctOf(r)}%</em></div>`).join('')}</div>`:''}
   ${fxHTML()}`;
 }
@@ -1326,7 +1426,7 @@ function giftCheck(){if(!P||!P.act||!U)return;const k=ST+'gifts:'+U.id;let seen=
   d.innerHTML=`<div class="giftc"><small>🔥 ${g[0]} kun ketma-ket!</small><h3>Sizga sovg‘a bor!</h3><button class="gbox" id="gOpen" aria-label="Sovg‘ani ochish">🎁</button><p class="muted">Qutini bosing</p></div>`;
   document.body.appendChild(d);sfx('open');
   $('#gOpen').onclick=()=>{sfx('grand');confetti();d.querySelector('.giftc').innerHTML=`<small>🏅 “${esc(g[3])}” nishoni</small><h3>${esc(av[2])} avatari ochildi!</h3>
-    <div class="gwin"><span class="avi em" style="background:${av[1]}">${av[0]}</span></div><p class="gxp">+${gx} XP</p><p class="muted">Bu sovg‘a faqat bir marta beriladi. Keyingisi: ${(GIFTS.find(x=>x[0]>g[0])||[0])[0]?((GIFTS.find(x=>x[0]>g[0]))[0]+' kun ketma-ket'):'barchasi olindi!'}</p>
+    <div class="gwin"><span class="avi em" style="background:${av[1]}">${av[0]}</span></div><p class="gxp">+${gx} ${XU}</p><p class="muted">Bu sovg‘a faqat bir marta beriladi. Keyingisi: ${(GIFTS.find(x=>x[0]>g[0])||[0])[0]?((GIFTS.find(x=>x[0]>g[0]))[0]+' kun ketma-ket'):'barchasi olindi!'}</p>
     <div class="gbtn"><button class="btn red big" id="gSet">Avatarni qo‘yish</button><button class="btn ghost big" id="gOk">Ajoyib!</button></div>`;
     $('#gOk').onclick=()=>d.remove();
     $('#gSet').onclick=async()=>{d.remove();P.av=g[2];store(ST+'p:'+U.id,JSON.stringify(P));drawMe();try{const j=await cpost({action:'setAv',id:U.id,t:U.t,av:g[2]});if(!j||!j.ok)throw 0;toast('Yangi avatar qo‘yildi')}catch(e){toast('Saqlanmadi')}}}}
@@ -1342,7 +1442,7 @@ function mapHTML(p,t){
   const earned=t.steps.reduce((s,x)=>s+(x.done?x.xp||0:0),0);
   return `<div class="mapwrap">
     <div class="maphead">
-      <div><h1>${esc(t.title)}</h1><p>${t.done}/${t.total} bosqich · ${earned} XP</p></div>${sndBtn()}
+      <div><h1>${esc(t.title)}</h1><p>${t.done}/${t.total} bosqich · ${earned} ${XU}</p></div>${sndBtn()}
     </div>
     <div class="mapprog"><b style="width:${t.done/t.total*100}%"></b></div>
     <div class="map" id="map" aria-label="Yo‘l xaritasi"></div>
@@ -1369,10 +1469,20 @@ function layoutMap(p,t){
   box.style.height=(endY+110)+'px';box.style.width=W+'px';box.innerHTML=html;
   const bx=box.getBoundingClientRect();box.querySelectorAll('.mlbl').forEach(l=>{const r=l.getBoundingClientRect();const dx=r.left<bx.left+2?bx.left+2-r.left:r.right>bx.right-2?bx.right-2-r.right:0;if(dx)l.style.transform=`translateX(calc(-50% + ${Math.round(dx)}px))`});
 }
+/* "+XP" once per step (30.11.2026, Multi-Level): the steps already celebrated on this device, kept per map. The old key kept only
+   the NUMBER of finished steps, so when older data showed one step fewer for a moment, the same "+XP" popped up again later */
+function celGet(sid,aid){let c=null;try{c=JSON.parse(store(ST+'cel:'+sid+':'+aid)||'null')}catch(e){}
+  if(Array.isArray(c))return c;const raw=store(ST+'seen:'+sid+':'+aid);if(raw==null)return null;
+  const a=[];for(let i=0;i<(+raw||0);i++)a.push(i);return a}   /* first time after the update: the old number = the first steps */
+function celPut(sid,aid,a){store(ST+'cel:'+sid+':'+aid,JSON.stringify([...new Set(a)].sort((x,y)=>x-y)))}
 function bindMap(p,t){
   bindSnd();layoutMap(p,t);
   ui.onResize=()=>layoutMap(p,t);
-  const key=ST+'seen:'+p.student.id+':'+t.aid;const raw=store(key);const seen=raw==null?null:+raw;const fresh=seen!=null&&t.done>seen;store(key,String(t.done));
+  const sid=p.student.id,key=ST+'seen:'+sid+':'+t.aid;let nwI=[];
+  if(G3){const raw=store(key),seen=raw==null?null:+raw;if(seen!=null)for(let i=seen;i<t.done;i++)nwI.push(i)}   /* General English 3: as before */
+  else{const cel=celGet(sid,t.aid),dn=[],cn=ui.celNow&&ui.celNow.aid===t.aid&&t.steps[ui.celNow.i]&&t.steps[ui.celNow.i].done?ui.celNow.i:-1;   /* cn: the step the student has just marked done (always shows its "+XP" or 0 XP reason, once) */
+    t.steps.forEach((s,i)=>{if(s.done)dn.push(i)});nwI=dn.filter(i=>i===cn||(cel&&cel.indexOf(i)<0));if(cn>=0)ui.celNow=null;celPut(sid,t.aid,(cel||[]).concat(dn))}
+  store(key,String(t.done));const fresh=nwI.length>0;
   $('#map').onclick=e=>{const b=e.target.closest('.mnode');if(!b)return;
     if(b.dataset.goal){if(t.finished){sfx('grand');certificate(p,t)}else{sfx('lock');toast('Avval barcha bosqichlarni tugating')}return}
     const i=+b.dataset.i,s=t.steps[i];
@@ -1380,32 +1490,32 @@ function bindMap(p,t){
     sfx('tap');openSheet(p,t,i)};
   const cur=$('#map .mnode.cur')||$('#map .mnode.goal');
   if(cur)setTimeout(()=>cur.scrollIntoView({block:'center',behavior:fresh?'smooth':'auto'}),fresh?500:50);
-  if(fresh){const nw=t.steps.slice(seen,t.done),gained=nw.reduce((s,x)=>s+(x.xp||0),0),why=xpWhy(p,t,nw,gained);
+  if(fresh){const nw=nwI.map(i=>t.steps[i]),gained=nw.reduce((s,x)=>s+(x.xp||0),0),why=xpWhy(p,t,nw,gained);
     setTimeout(()=>{t.finished?sfx('grand'):sfx('win');confetti();xpPop(gained,t.finished,why)},350);
-    const last=document.querySelector(`#map .mnode[data-i="${t.done-1}"]`);if(last)last.classList.add('pop')}
+    const last=document.querySelector(`#map .mnode[data-i="${nwI[nwI.length-1]}"]`);if(last)last.classList.add('pop')}
 }
 /* our own pages open in the same tab and get the map + step, so their "Bajardim" can come back here */
 const ownPage=l=>/^(viewer|mashq|grammar|lb)\.html/.test(l||'');
 const grLesson=l=>/^(?:grammar|mashq)\.html#d=gr\d[a-z0-9-]*&x=n\d/.test(l||'');   /* the grammar lesson: read to the end, nothing to check */
 const lbStep=l=>/^lb\.html#d=lb\d/.test(l||'');   /* one test of a Listening booster (28.11.2026): five stages A–E, "Bajardim" is on its report page */
 function stepHref(l,aid,i){return ownPage(l)?`${l}&a=${encodeURIComponent(aid)}&s=${i}`:l}
-function xpPop(n,fin,why){const d=document.createElement('div');d.className='xppop';d.innerHTML=`<b>${n?'+'+n:0} XP</b><span>${fin?'Hammasi tugadi! Sertifikat tayyor':'Keyingi bosqich ochildi'}</span>${why?`<small>${esc(why)}</small>`:''}`;document.body.appendChild(d);setTimeout(()=>d.remove(),why?3400:2600)}
+function xpPop(n,fin,why){const d=document.createElement('div');d.className='xppop';d.innerHTML=`<b>${n?'+'+n:0} ${XU}</b><span>${fin?'Hammasi tugadi! Sertifikat tayyor':'Keyingi bosqich ochildi'}</span>${why?`<small>${esc(why)}</small>`:''}`;document.body.appendChild(d);setTimeout(()=>d.remove(),why?3400:2600)}
 /* why a finished step gave 0 XP (fair rules only): too few right answers in the first attempt, or this material's XP was already given in another step */
 function xpWhy(p,t,nw,gained){if(gained||!fairOn(p)||!nw.length)return '';
   if(t.booster)return `O‘qishda to‘g‘ri javoblar ${p.rules.bpass||3} tadan kam edi`;
   if(!nw.every(s=>s.xs&&s.xs[2]>0))return '';   /* a step without a checked score (or a 0 XP step): no reason to give */
   const pass=s=>{const x=s.xs,ps=(p.rules.pass||[[1,2],[3,10]])[isExam(s.l)?1:0];return ps[1]*x[1]>=ps[0]*x[2]};
-  return nw.every(pass)?'Bu material uchun XP avval berilgan':'Birinchi urinishda to‘g‘ri javoblar kam edi'}
+  return nw.every(pass)?(G3?'Bu material uchun XP avval berilgan':'Bu material uchun kilometrlar avval berilgan'):'Birinchi urinishda to‘g‘ri javoblar kam edi'}
 function openSheet(p,t,i){
   const s=t.steps[i];const sh=$('#sheet'),bg=$('#sheetBg');
   let body;
   if(t.booster){const n=i+1;
     body=`<div class="shk">${n}-test · ${s.pack}-to‘plam</div><h3>Reading Part 1, Test ${n}</h3>
-      <p class="muted">${s.done?`Bajarilgan: o‘qish ${s.score}/6, ${s.xp} XP. Xohlasangiz qayta ishlashingiz mumkin${fairOn(p)?' (XP o‘zgarmaydi)':''}.`:fairOn(p)?`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. O‘qishda 6 tadan kamida ${p.rules.bpass||3} ta to‘g‘ri bo‘lsa ${bxp(p,p.rules.bpass||3)}–${bxp(p,6)} XP olasiz (faqat birinchi urinish).`:`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. Tugatsangiz ${bxp(p,0)}–${bxp(p,6)} XP olasiz.`}</p>
+      <p class="muted">${s.done?`Bajarilgan: o‘qish ${s.score}/6, ${s.xp} ${XU}. Xohlasangiz qayta ishlashingiz mumkin${fairOn(p)?(G3?' (XP o‘zgarmaydi)':' (kilometrlar o‘zgarmaydi)'):''}.`:fairOn(p)?`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. O‘qishda 6 tadan kamida ${p.rules.bpass||3} ta to‘g‘ri bo‘lsa ${bxp(p,p.rules.bpass||3)}–${bxp(p,6)} ${XU} olasiz (faqat birinchi urinish).`:`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. Tugatsangiz ${bxp(p,0)}–${bxp(p,6)} ${XU} olasiz.`}</p>
       <div class="shb"><a class="btn red big block" href="#/me/b/${n}" id="shGo">${s.done?'Qayta ishlash':'Boshlash'}</a></div>`}
   else{const ex=isExam(s.l),er=ex?examRes(s.l):null,inf=er?resText(er):s.info,run=ex&&!s.done&&!er&&fairOn(p)?examRun(s.l):null,left=run&&run.m?run.t0+run.m*60000-Date.now():null;
     body=`<div class="shk">${ex?'Mock test · bitta o‘tirishda':`${i+1}-bosqich / ${t.total}`}</div><h3>${esc(s.t)}</h3>
-      <p class="muted">${s.done?(fairOn(p)?`Bu bosqich bajarilgan: ${s.xp} XP${s.xs&&s.xs[2]?` (birinchi urinish: ${s.xs[1]}/${s.xs[2]} to‘g‘ri)`:''}.`:'Bu bosqich bajarilgan.')+(inf?' Natija: '+esc(inf)+'.':''):ex?(fairOn(p)?examSheet(p,t,run,left):`Barcha qismlar bitta testda, vaqt to‘xtamaydi. Testni yakunlab, natija sahifasida “Bajardim”ni bossangiz ${t.xpEach} XP va sertifikat olasiz.`):grLesson(s.l)?`Darsni oching va oxirigacha o‘qing: oxirida “Bajardim” tugmasi chiqadi. ${t.xpEach} XP olasiz.`:lbStep(s.l)?`Testni oching va 5 ta bosqichni (A–E) oxirigacha bajaring: hisobot sahifasida “Bajardim” tugmasi chiqadi. ${fairOn(p)?`A bosqichidagi birinchi urinish natijasiga qarab ${t.xpEach} XP gacha olasiz (kamida ${passPc(p,0)}).`:t.xpEach+' XP olasiz.'}`:ownPage(s.l)?`Mashqni oching va oxirigacha bajaring: javoblar tekshirilgach “Bajardim” tugmasi chiqadi. ${fairOn(p)?`${t.xpEach} XP gacha olasiz: mashqda XP birinchi tekshiruvdagi to‘g‘ri javoblarga qarab beriladi (kamida ${passPc(p,0)}).`:t.xpEach+' XP olasiz.'}`:`Topshiriqni bajaring va “Bajardim” ni bosing. ${t.xpEach} XP olasiz.`}</p>
+      <p class="muted">${s.done?(fairOn(p)?`Bu bosqich bajarilgan: ${s.xp} ${XU}${s.xs&&s.xs[2]?` (birinchi urinish: ${s.xs[1]}/${s.xs[2]} to‘g‘ri)`:''}.`:'Bu bosqich bajarilgan.')+(inf?' Natija: '+esc(inf)+'.':''):ex?(fairOn(p)?examSheet(p,t,run,left):`Barcha qismlar bitta testda, vaqt to‘xtamaydi. Testni yakunlab, natija sahifasida “Bajardim”ni bossangiz ${t.xpEach} ${XU} va sertifikat olasiz.`):grLesson(s.l)?`Darsni oching va oxirigacha o‘qing: oxirida “Bajardim” tugmasi chiqadi. ${t.xpEach} ${XU} olasiz.`:lbStep(s.l)?`Testni oching va 5 ta bosqichni (A–E) oxirigacha bajaring: hisobot sahifasida “Bajardim” tugmasi chiqadi. ${fairOn(p)?`A bosqichidagi birinchi urinish natijasiga qarab ${t.xpEach} ${XU} gacha olasiz (kamida ${passPc(p,0)}).`:t.xpEach+' '+XU+' olasiz.'}`:ownPage(s.l)?`Mashqni oching va oxirigacha bajaring: javoblar tekshirilgach “Bajardim” tugmasi chiqadi. ${fairOn(p)?`${t.xpEach} ${XU} gacha olasiz: mashqda ${G3?'XP':'kilometrlar'} birinchi tekshiruvdagi to‘g‘ri javoblarga qarab beriladi (kamida ${passPc(p,0)}).`:t.xpEach+' '+XU+' olasiz.'}`:`Topshiriqni bajaring va “Bajardim” ni bosing. ${t.xpEach} ${XU} olasiz.`}</p>
       <div class="shb">${s.l?`<a class="btn ${s.done?'ghost':'red'} big block" href="${esc(stepHref(s.l,t.aid,i))}" ${ownPage(s.l)?'':'target="_blank" rel="noopener"'} id="shOpen">${ex?(s.done||er||(left!=null&&left<=0)?'Natijani ko‘rish':run?'Testga qaytish':'Testni ochish'):'Ochish'}</a>`:''}
         ${s.done||ex||ownPage(s.l)?'':`<button class="btn ${s.l?'ghost':'red'} big block" id="shDone">Bajardim</button>`}</div>`}
   sh.innerHTML=`<div class="grab"></div>${body}<button class="btn ghost block" id="shClose">Yopish</button>`;
@@ -1424,7 +1534,7 @@ async function stepMark(p,t,i,status,info0){
   if(status!=='done'){P.progress=P.progress||{};P.progress[aid]=status;store(ST+'p:'+U.id,JSON.stringify(P));try{await cpost(body)}catch(e){}return}
   /* "done" (30.11.2026): the step turns done when the server has answered (at most 4 s), so the "+XP" is the step's real XP
      (api v7: the first attempt's right answers). No answer (offline, an older server): this device's estimate, and the mark waits in the queue */
-  ui.marking=ui.marking||{};if(ui.marking[aid])return;ui.marking[aid]=1;
+  ui.marking=ui.marking||{};if(ui.marking[aid])return;ui.marking[aid]=1;ui.celNow={aid:t.aid,i};
   const slow=setTimeout(()=>toast('Saqlanmoqda…'),800);
   let j=null;try{j=await Promise.race([cpost(body),new Promise((_,no)=>setTimeout(()=>no(0),4000))]);if(!j||!j.ok)j=null}catch(e){j=null}
   clearTimeout(slow);delete ui.marking[aid];
@@ -1432,7 +1542,7 @@ async function stepMark(p,t,i,status,info0){
   const e=j&&j.xs&&j.xp?j.xs:xpGuess(P,t.steps[i].l,t.xpEach,info);
   P.progress=P.progress||{};P.progress[aid]='done';if(info){P.info=P.info||{};P.info[aid]=info}
   P.xs=P.xs||{};P.xs[aid]=e;
-  if(j&&j.xs&&j.xp){P.xp=Object.assign(P.xp||{},j.xp);const me=(P.board||[]).find(r=>r.me);if(me)me.t=P.xp.T}else xpAdd(P,e[0]);
+  if(j&&j.xs&&j.xp){P.xp=Object.assign(P.xp||{},j.xp);meBoard(P)}else xpAdd(P,e[0]);
   rcPut(rcGet().filter(r=>r.aid!==aid).concat([{aid,info,e,at:Date.now()}]));
   store(ST+'p:'+U.id,JSON.stringify(P));
   if(j)lastFetch=0;else qPush(body);
@@ -1485,7 +1595,7 @@ async function certificate(p,t){
   x.fillStyle='#141B2D';x.font=F(800,58);x.fillText(`“${t.title}”`,W/2,950);
   const ex=!t.booster&&t.total===1&&isExam(t.steps[0].l);const inf=ex?(resText(examRes(t.steps[0].l))||t.steps[0].info||''):'';const ip=inf.split(' · ');
   x.fillStyle='#5A6378';x.font=F(500,44);x.fillText(ex?'sinov imtihonini to‘liq topshirgani uchun beriladi.':'dasturini to‘liq tugatgani uchun beriladi.',W/2,1020);
-  const stats=t.booster?[`${BOOSTER_TESTS} test`,`O‘qish aniqligi ${st.acc||0}%`,`${t.steps.reduce((a,b)=>a+(b.xp||0),0)} XP`]:ex&&ip.length===3?[`To‘g‘ri javoblar: ${ip[0]}`,ip[1],/^[ABC]\d$/.test(ip[2])?ip[2]+' daraja':ip[2]]:[`${t.total} bosqich`,`${t.steps.reduce((a,b)=>a+(b.done?b.xp||0:0),0)} XP`];   /* the XP these steps really gave (fair XP, 30.11.2026) */
+  const stats=t.booster?[`${BOOSTER_TESTS} test`,`O‘qish aniqligi ${st.acc||0}%`,`${t.steps.reduce((a,b)=>a+(b.xp||0),0)} ${XU}`]:ex&&ip.length===3?[`To‘g‘ri javoblar: ${ip[0]}`,ip[1],/^[ABC]\d$/.test(ip[2])?ip[2]+' daraja':ip[2]]:[`${t.total} bosqich`,`${t.steps.reduce((a,b)=>a+(b.done?b.xp||0:0),0)} ${XU}`];   /* the XP these steps really gave (fair XP, 30.11.2026) */
   x.fillStyle='#141B2D';x.font=F(700,40);x.fillText(stats.join('   ·   '),W/2,1105);
   x.textAlign='left';x.fillStyle='#141B2D';x.font=F(800,44);x.fillText("A'zamjon Toxirov",150,1250);
   x.fillStyle='#5A6378';x.font=F(500,34);x.fillText('C1 o‘qituvchi, EDUNEST Academy',150,1298);
@@ -1940,7 +2050,7 @@ function bxApply(p){let q=null;try{q=JSON.parse(store(bxQ())||'null')}catch(e){}
   const b=p.booster=p.booster||{};b.tests=b.tests||{};
   Object.keys(q.tests).forEach(k=>{const n=q.tests[k],o=b.tests[k],was=!!(o&&o.kwt&&o.res);
     if(!o||(n.res&&!o.res)||(n.kwt&&!o.kwt)){b.tests[k]=Object.assign({},o||{},n);if(!was&&n.kwt&&n.res){const x=bxp(p,n.res.score);p.xp.B+=x;p.xp.bn++;p.xp.T+=x}}});
-  const m=(p.board||[]).find(r=>r.me);if(m)m.t=p.xp.T}
+  meBoard(p)}
 async function bxFlush(){if(!store(bxQ())||!P)return;const S=bxS();
   const data=Object.assign({},S,{key:U.id,name:P.student.name,group:P.student.group,updated:Date.now()});
   try{const j=await cpost({action:'save',app:'booster',key:U.id,data});if(j&&j.ok)store(bxQ(),null)}catch(e){}}
@@ -2094,13 +2204,15 @@ function bxE(t,acc){const e=t.extra.e;
 /* ---------- finish: save, XP, then the final page ---------- */
 function bxDone(t,acc){const S=bxS(),d=S.tests[t.id]=S.tests[t.id]||{};const first=!d.kwt;
   if(first){d.kwt={tFirst:acc.b||0,tTotal:(t.table||[]).length||8,hFirst:0,hTotal:0,at:Date.now()};if(t.extra)d.kwt.extra={c:acc.c||0,cT:6,d:acc.d||0,dT:t.extra.d.length,e:acc.e||0,eT:6};
-    let gained=0;if(d.res){gained=bxp(P,d.res.score);P.xp.B+=gained;P.xp.bn++;P.xp.T+=gained;const m=(P.board||[]).find(r=>r.me);if(m)m.t=P.xp.T}
-    bxSave();bxFinal(t,true,gained)}else bxFinal(t,false)}
+    let gained=0;if(d.res){gained=bxp(P,d.res.score);P.xp.B+=gained;P.xp.bn++;P.xp.T+=gained;meBoard(P)}
+    bxSave();
+    if(!G3&&d.res){const c=celGet(P.student.id,BOOSTER_AID);if(c)celPut(P.student.id,BOOSTER_AID,c.concat([t.id-1]))}   /* its "+XP" shows on this page: the map does not show it again */
+    bxFinal(t,true,gained)}else bxFinal(t,false)}
 function bxFinal(t,fresh,gained){
   const d=bxS().tests[t.id]||{},r=d.res,k=d.kwt||{},x=k.extra;ui.bxVis=null;const nx=t.id<BOOSTER_TESTS?t.id+1:null;
   view().innerHTML=`<div class="wrap bx anim">
     <div class="bx-win ${fresh?'fresh':''}"><div class="bx-trophy">🏆</div><div><small>Test ${t.id} · ${esc(t.title)}</small><h1>${fresh?'Test yakunlandi!':'Bu test bajarilgan'}</h1>
-      <p>${r?`O‘qish: <b>${r.score}/6</b> · vaqt ${bxFmt(r.time)}`:''}${gained?` · <b class="xp">+${gained} XP</b>`:''}</p></div></div>
+      <p>${r?`O‘qish: <b>${r.score}/6</b> · vaqt ${bxFmt(r.time)}`:''}${gained?` · <b class="xp">+${gained} ${XU}</b>`:''}</p></div></div>
     <div class="bx-sum"><div><b>${k.tFirst||0}/${k.tTotal||8}</b><span>B · Kalit so‘zlar (1-urinish)</span></div>${x?`<div><b>${x.c}/${x.cT}</b><span>C · Bo‘sh joy turi</span></div><div><b>${x.d}/${x.dT}</b><span>D · Juftliklar</span></div><div><b>${x.e}/${x.eT}</b><span>E · Qisqa mazmun</span></div>`:''}</div>
     <div class="card sec"><h3>Mening kalit so‘zlar jadvalim</h3><p class="muted">Bu jadvalni lug‘at daftaringizga ko‘chiring.</p>
       <div class="bx-tw"><table class="bx-tbl"><thead><tr><th>#</th><th>Matnda</th><th>Ma’nosi yaqin</th><th>O‘zbekcha</th></tr></thead><tbody>${(t.table||[]).map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="u">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></div>

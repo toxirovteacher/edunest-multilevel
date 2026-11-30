@@ -725,6 +725,328 @@ function stkFx(){const S=$('#lpStack');if(!S||G3||S.dataset.fx)return;S.dataset.
     C[i].style.setProperty('--k',Math.max(0,Math.min(1,1-(b.top-a.top)/(C[i].offsetHeight||1))).toFixed(3))}};
   addEventListener('resize',T,{passive:true});if(window.ResizeObserver)new ResizeObserver(T).observe(S);T();
   addEventListener('scroll',()=>{if(!q&&!$('#landing').classList.contains('hide')){q=1;requestAnimationFrame(f)}},{passive:true});f()}
+/* ================= LOGIN CARDS "Kirish kartasi" (Multi-Level only, since 30.11.2026) =================
+   His request (30.11.2026): "we need to add something like this feature to our Multi level platform only, not to G3 and IELTS",
+   with the MAMUROBOD handoff (handoff-login-cards, finished and tested there on 29.11.2026). A personal card to hand to a student:
+   A4 portrait, 4 cards per sheet (88 x 128 mm, 3 mm bleed, thin crop marks in the outer margin only). On the card: EDUNEST, the
+   name, group and teacher, the ID in big digits and a QR code that opens <site>#/kirish/<ID> = the sign-in page with the ID filled
+   in, which goes straight on to the password step (or "create a password" the first time). Everything is drawn as SVG, so it prints
+   the same with "Background graphics" off, and the page has no margins, so no date, title or URL is printed. The card shows only the
+   name, group, teacher and ID: no phone, no password, no guest code; the ID alone lets nobody in (password, 5 tries, then locked).
+   Kept from the handoff (its "traps"): text set at 10x size inside scale(.1) and measured on a canvas at 10 px per mm; solid colours
+   for text (gradients only on shapes); the print rules work only while body has the class lc-print; fonts loaded before measuring.
+   The QR generator is MAMUROBOD's own (byte mode, versions 1-40, levels L/M/Q/H, best mask, ISO/IEC 18004; tested there with the
+   ZXing decoder), copied unchanged apart from its namespace. build.py puts this file in at its placeholder in body.html; General
+   English 3 gets `const LC=null;` instead, so it has no cards and no #/kirish link. */
+const LC=(()=>{
+'use strict';
+/* ---------- QR code (MAMUROBOD qr.js, unchanged) ---------- */
+const ECL = { L: [0, 1], M: [1, 0], Q: [2, 3], H: [3, 2] };   // [table row, format bits]
+const ECC_PER_BLOCK = [
+  [-1, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+  [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
+  [-1, 13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30, 28, 30, 30, 30, 30, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+  [-1, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28, 30, 24, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30]];
+const BLOCKS = [
+  [-1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25],
+  [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49],
+  [-1, 1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29, 34, 34, 35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68],
+  [-1, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81]];
+
+const rawModules = (v) => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
+const dataCodewords = (v, e) => Math.floor(rawModules(v) / 8) - ECC_PER_BLOCK[e][v] * BLOCKS[e][v];
+const gfMul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+function rsDivisor(deg) {
+  const r = new Array(deg).fill(0); r[deg - 1] = 1; let root = 1;
+  for (let i = 0; i < deg; i++) { for (let j = 0; j < deg; j++) { r[j] = gfMul(r[j], root); if (j + 1 < deg) r[j] ^= r[j + 1]; } root = gfMul(root, 2); }
+  return r;
+}
+function rsRemainder(data, div) {
+  const r = div.map(() => 0);
+  for (const b of data) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => { r[i] ^= gfMul(c, f); }); }
+  return r;
+}
+
+function encode(text, level = 'M', minVer = 1) {
+  const bytes = [...new TextEncoder().encode(String(text))];
+  let e = ECL[level][0], ver = 0;
+  for (let v = minVer; v <= 40; v++) { const cap = dataCodewords(v, e) * 8; if (4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= cap) { ver = v; break; } }
+  if (!ver) throw new Error('QR: matn juda uzun');
+  for (const up of ['M', 'Q', 'H']) { const k = ECL[up][0]; if (k > e && 4 + (ver < 10 ? 8 : 16) + bytes.length * 8 <= dataCodewords(ver, k) * 8) e = k; }   // stronger error correction when it fits
+  const fmtBits = Object.values(ECL).find((x) => x[0] === e)[1];
+  // bit stream
+  const bits = []; const put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+  put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach((b) => put(b, 8));
+  const cap = dataCodewords(ver, e) * 8;
+  put(0, Math.min(4, cap - bits.length)); put(0, (8 - bits.length % 8) % 8);
+  for (let pad = 0xEC; bits.length < cap; pad ^= 0xEC ^ 0x11) put(pad, 8);
+  const data = []; for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((a, b) => (a << 1) | b, 0));
+  // blocks + error correction, interleaved
+  const nb = BLOCKS[e][ver], el = ECC_PER_BLOCK[e][ver], raw = Math.floor(rawModules(ver) / 8);
+  const nShort = nb - raw % nb, shortLen = Math.floor(raw / nb), div = rsDivisor(el);
+  const blocks = [];
+  for (let i = 0, k = 0; i < nb; i++) {
+    const dat = data.slice(k, k + shortLen - el + (i < nShort ? 0 : 1)); k += dat.length;
+    const ecc = rsRemainder(dat, div); if (i < nShort) dat.push(0); blocks.push(dat.concat(ecc));
+  }
+  const cw = [];
+  for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== shortLen - el || j >= nShort) cw.push(b[i]); });
+  // matrix
+  const size = ver * 4 + 17;
+  const mod = Array.from({ length: size }, () => new Array(size).fill(false));
+  const fn = Array.from({ length: size }, () => new Array(size).fill(false));
+  const set = (x, y, d) => { mod[y][x] = d; fn[y][x] = true; };
+  for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy; if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4); } };
+  finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+  const align = []; if (ver > 1) { const n = Math.floor(ver / 7) + 2, step = ver === 32 ? 26 : Math.ceil((ver * 4 + 4) / (n * 2 - 2)) * 2; align.push(6); for (let p = size - 7; align.length < n; p -= step) align.splice(1, 0, p); }
+  align.forEach((ay, i) => align.forEach((ax, j) => { if ((i === 0 && j === 0) || (i === 0 && j === align.length - 1) || (i === align.length - 1 && j === 0)) return;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }));
+  const format = (mask) => {
+    const d = (fmtBits << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+    const b = ((d << 10) | r) ^ 0x5412, bit = (i) => ((b >>> i) & 1) === 1;
+    for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+    set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i));
+    set(8, size - 8, true);
+  };
+  format(0);
+  if (ver >= 7) { let r = ver; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25); const b = (ver << 12) | r;
+    for (let i = 0; i < 18; i++) { const d = ((b >>> i) & 1) === 1, a = size - 11 + i % 3, c = Math.floor(i / 3); set(a, c, d); set(c, a, d); } }
+  // data, zig-zag from the bottom right
+  let i = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) {
+      const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
+      if (!fn[y][x] && i < cw.length * 8) { mod[y][x] = ((cw[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; }
+    }
+  }
+  const MASKS = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x) => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+    (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => (x * y) % 2 + (x * y) % 3 === 0,
+    (x, y) => ((x * y) % 2 + (x * y) % 3) % 2 === 0, (x, y) => ((x + y) % 2 + (x * y) % 3) % 2 === 0];
+  const applyMask = (k) => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fn[y][x] && MASKS[k](x, y)) mod[y][x] = !mod[y][x]; };
+  const penalty = () => {
+    let p = 0, dark = 0;
+    const line = (get) => { for (let a = 0; a < size; a++) { let run = 1; for (let b = 1; b <= size; b++) { if (b < size && get(a, b) === get(a, b - 1)) run++; else { if (run >= 5) p += run - 2; run = 1; } }
+      for (let b = 0; b + 10 < size; b++) { let s = ''; for (let c = 0; c < 11; c++) s += get(a, b + c) ? '1' : '0'; if (s === '10111010000' || s === '00001011101') p += 40; } } };
+    line((a, b) => mod[a][b]); line((a, b) => mod[b][a]);
+    for (let y = 0; y + 1 < size; y++) for (let x = 0; x + 1 < size; x++) { const c = mod[y][x]; if (c === mod[y][x + 1] && c === mod[y + 1][x] && c === mod[y + 1][x + 1]) p += 3; }
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (mod[y][x]) dark++;
+    return p + Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+  };
+  let best = 0, bestP = Infinity;
+  for (let k = 0; k < 8; k++) { applyMask(k); format(k); const p = penalty(); if (p < bestP) { bestP = p; best = k; } applyMask(k); }
+  applyMask(best); format(best);
+  return { size, version: ver, level: Object.keys(ECL).find((k) => ECL[k][0] === e), mask: best, dark: (x, y) => mod[y][x] };
+}
+
+/* SVG path for the dark modules, merging runs in each row */
+function qrPath(q, ox = 0, oy = 0, cell = 1) {
+  let d = '';
+  for (let y = 0; y < q.size; y++) {
+    for (let x = 0; x < q.size; x++) {
+      if (!q.dark(x, y)) continue;
+      let w = 1; while (x + w < q.size && q.dark(x + w, y)) w++;
+      d += `M${+(ox + x * cell).toFixed(3)} ${+(oy + y * cell).toFixed(3)}h${+(w * cell).toFixed(3)}v${+cell.toFixed(3)}h${-(w * cell).toFixed(3)}z`;
+      x += w - 1;
+    }
+  }
+  return d;
+}
+
+/* ---------- the card (MAMUROBOD cards.js, in EDUNEST's colours, logo, fonts and words) ---------- */
+const C = { W: 88, H: 128, B: 3, G: 6, PW: 210, PH: 297, P: 6 };
+C.X0 = (C.PW - (2 * C.W + C.G)) / 2; C.Y0 = (C.PH - (2 * C.H + C.G)) / 2;
+const STEPS = ['Telefon kamerasini QR kodga tuting yoki pastdagi saytni oching.',
+  'ID raqamingiz bilan kiring va o‘zingiz uchun 4–8 xonali parol yarating.',
+  'Har kuni topshiriqlarni bajaring va km to‘plang: Reading, Listening, Writing, Speaking.'];
+const NOTE = 'Parolingizni hech kimga aytmang. Unutsangiz, ustozga ayting.';
+const TEACHER = "A'zamjon Toxirov";   // as the site writes his name
+const COL = { navy: '#141B2D', ink: '#1C2437', soft: '#B9C4E2', pink: '#FF8A92', rose: '#FF4D58', paper: '#F3F5FA', note: '#4A5470', lock: '#5A6480' };
+const n2 = (v) => +v.toFixed(2);
+/* Chrome lays SVG text out at its literal size, so millimetre text (2-7 units) gets pixel-rounded glyph widths.
+   Text is therefore set at 10x size and scaled back down: spacing stays smooth and matches the canvas measurements. */
+const TXT = (x, y, mm, attrs, body) => `<text transform="translate(${n2(x)} ${n2(y)}) scale(.1)" font-size="${n2(mm * 10)}" ${attrs}>${body}</text>`;
+const SANS = 'Onest, system-ui, sans-serif', SERIF = "'Source Serif 4', Georgia, serif", BRAND = 'Oswald, Onest, sans-serif';
+const GO = (w, fill, extra = '') => `font-family="${SANS}" font-weight="${w}" fill="${fill}"${extra ? ' ' + extra : ''}`;
+let cv = null;
+const textW = (t, font) => { cv = cv || document.createElement('canvas').getContext('2d'); cv.font = font; return cv.measureText(t).width / 10; };   // fonts set at 10 px per mm
+const sans = (w) => (mm) => `${w} ${mm * 10}px Onest, system-ui, sans-serif`;
+const serif = (w) => (mm) => `${w} ${mm * 10}px "Source Serif 4", Georgia, serif`;
+function wrap(text, font, maxW) {
+  const lines = []; let cur = '';
+  for (const w of String(text).trim().split(/\s+/).filter(Boolean)) { const t = cur ? cur + ' ' + w : w; if (!cur || textW(t, font) <= maxW) cur = t; else { lines.push(cur); cur = w; } }
+  if (cur) lines.push(cur); return lines;
+}
+function fit(text, fontOf, maxMm, minMm, maxW, maxLines) {
+  for (let s = maxMm; s > minMm + 1e-6; s = Math.round((s - 0.1) * 100) / 100) {
+    const f = fontOf(s), lines = wrap(text, f, maxW);
+    if (lines.length <= maxLines && lines.every((l) => textW(l, f) <= maxW)) return { size: s, lines };
+  }
+  const f = fontOf(minMm); let lines = wrap(text, f, maxW);
+  if (lines.length > maxLines) lines = lines.slice(0, maxLines - 1).concat(lines.slice(maxLines - 1).join(' '));
+  lines = lines.map((l) => { if (textW(l, f) <= maxW) return l; while (l.length > 1 && textW(l + '…', f) > maxW) l = l.slice(0, -1); return l.trimEnd() + '…'; });
+  return { size: minMm, lines };
+}
+
+/* guilloche: interlaced sine rings and waves, as on banknotes and diplomas */
+const trace = (f, n) => { let d = ''; for (let i = 0; i <= n; i++) { const [x, y] = f(i / n); d += (i ? 'L' : 'M') + n2(x) + ' ' + n2(y); } return d; };
+const ring = (cx, cy, r, amp, lobes, strands) => { let d = ''; for (let j = 0; j < strands; j++) { const ph = (j / strands) * (Math.PI * 2 / lobes);
+  d += trace((t) => { const a = t * Math.PI * 2, rr = r + amp * Math.sin(lobes * (a + ph)); return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)]; }, 300); } return d; };
+const waves = (x0, x1, y, amp, len, strands) => { let d = ''; for (let j = 0; j < strands; j++) { const ph = (j / strands) * Math.PI;
+  d += trace((t) => { const x = x0 + (x1 - x0) * t; return [x, y + amp * Math.sin((x / len) * Math.PI * 2 + ph)]; }, 140); } return d; };
+let ART = null;
+const art = () => ART || (ART = { rose: ring(71, 25, 21, 3.1, 16, 8) + ring(71, 25, 12.6, 2.1, 11, 6), band: waves(-3, C.W + 3, 78, 1.5, 21, 5) });
+
+function defs(u) {
+  const a = art();
+  return `<defs>
+<linearGradient id="g${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF6A73"/><stop offset=".45" stop-color="#E3101F"/><stop offset=".75" stop-color="#B80C18"/><stop offset="1" stop-color="#F23542"/></linearGradient>
+<radialGradient id="d${u}" cx=".86" cy=".1" r="1.08"><stop offset="0" stop-color="#2E4178"/><stop offset=".52" stop-color="#172241"/><stop offset="1" stop-color="#0B1022"/></radialGradient>
+<clipPath id="c${u}"><rect x="${-C.B}" y="${-C.B}" width="${C.W + 2 * C.B}" height="${C.H + 2 * C.B}"/></clipPath>
+<clipPath id="k${u}"><rect x="${-C.B}" y="${-C.B}" width="${C.W + 2 * C.B}" height="${78 + C.B}"/></clipPath>
+<path id="r${u}" d="${a.rose}"/><path id="w${u}" d="${a.band}"/>
+</defs>`;
+}
+
+/* one card, drawn in its own trim coordinates (0..88 x 0..128 mm; the bleed reaches 3 mm further) */
+function card(s, o, u) {
+  const { W, H, B, P } = C;
+  const nm = fit(s.name, serif(600), 7.4, 4.4, W - 2 * P, 2);
+  const b1 = 24.3 + nm.size * 0.82, lh = nm.size * 1.12;
+  const metaText = [s.group, o.teacher ? 'Ustoz: ' + o.teacher : null].filter(Boolean).join(' · ');
+  const meta = metaText ? fit(metaText, sans(500), 2.5, 2.5, W - 2 * P, 1) : null;
+  const metaY = b1 + (nm.lines.length - 1) * lh + 5.2;
+  const q = encode(o.base + '#/kirish/' + s.id, 'M');
+  const T = 29, qx = W - P - T, qy = 46.5, quiet = 3, cell = T / (q.size + 2 * quiet);
+  const colW = qx - P - 3; let idMm = 10.4; while (idMm > 6 && textW(s.id, sans(800)(idMm)) + 4 * 0.9 > colW) idMm -= 0.2;
+  // steps
+  let y = 92.4; const tx = 12.8, tw = W - P - tx, sf = sans(500)(2.45);
+  const steps = STEPS.map((t, i) => {
+    const lines = wrap(t, sf, tw).slice(0, 2); const top = y;
+    const out = `<circle cx="8.3" cy="${n2(top - 0.85)}" r="2.15" fill="url(#g${u})"/>${TXT(8.3, top, 2.3, GO(800, '#FFFFFF', 'text-anchor="middle"'), i + 1)}`
+      + lines.map((l, k) => TXT(tx, top + k * 3.25, 2.45, GO(500, COL.ink), esc(l))).join('');
+    y += lines.length * 3.25 + 1.6; return out;
+  }).join('');
+  const noteY = Math.max(y + 1.6, 115.6);
+  return `<g clip-path="url(#c${u})">
+<rect x="${-B}" y="${-B}" width="${W + 2 * B}" height="${H + 2 * B}" fill="${COL.paper}"/>
+<rect x="${-B}" y="${-B}" width="${W + 2 * B}" height="${78 + B}" fill="url(#d${u})"/>
+<g clip-path="url(#k${u})" fill="none" stroke="${COL.rose}" stroke-width=".13" opacity=".3"><use href="#r${u}"/></g>
+<circle cx="71" cy="25" r="5.2" fill="none" stroke="${COL.rose}" stroke-width=".13" opacity=".4"/>
+<use href="#w${u}" fill="none" stroke="url(#g${u})" stroke-width=".2"/>
+<rect x="${P}" y="5.6" width="10.2" height="10.2" rx="2.4" fill="#FFFFFF"/>
+<svg x="${n2(P + 0.6)}" y="6.2" width="9" height="9" viewBox="22 -2 217 217"><image href="${esc(o.logo)}" width="264" height="340"/></svg>
+${TXT(P + 12.6, 10.7, 4.3, `font-family="${BRAND}" font-weight="700" fill="#FFFFFF" letter-spacing="1.6"`, 'EDUNEST')}
+${TXT(P + 12.6, 14.6, 2.45, GO(600, COL.pink, 'letter-spacing=".4"'), 'Multi-Level')}
+${TXT(P, 22.4, 2.45, GO(600, COL.pink, 'letter-spacing=".8"'), 'Shaxsiy kirish kartasi')}
+${nm.lines.map((l, k) => TXT(P, b1 + k * lh, nm.size, `font-family="${SERIF}" font-weight="600" fill="#FFFFFF"`, esc(l))).join('')}
+${meta ? TXT(P, metaY, 2.5, GO(500, COL.soft), esc(meta.lines[0])) : ''}
+${TXT(P, 53.6, 2.45, GO(600, COL.pink), 'ID raqamingiz')}
+${TXT(P - 0.3, 66, idMm, GO(800, '#FFFFFF', 'letter-spacing="9"'), esc(s.id))}
+${TXT(P, 72.2, 2.3, GO(500, COL.soft), 'Kirishda shu raqamni yozasiz')}
+<rect x="${qx}" y="${qy}" width="${T}" height="${T}" rx="2.2" fill="#FFFFFF"/>
+<rect x="${n2(qx - 0.9)}" y="${n2(qy - 0.9)}" width="${T + 1.8}" height="${T + 1.8}" rx="2.8" fill="none" stroke="url(#g${u})" stroke-width=".35"/>
+<path fill="${COL.navy}" d="${qrPath(q, qx + quiet * cell, qy + quiet * cell, cell)}"/>
+${TXT(P, 86.2, 2.8, GO(700, COL.navy), 'Qanday boshlash')}
+${steps}
+<g transform="translate(${P + 0.2} ${n2(noteY - 2.15)})" fill="none" stroke="${COL.lock}" stroke-width=".32" stroke-linecap="round"><rect x=".2" y="1" width="2.4" height="1.9" rx=".35"/><path d="M.75 1V.55a.65.65 0 0 1 1.3 0V1"/></g>
+${TXT(P + 4, noteY, 2.2, GO(500, COL.note), esc(NOTE))}
+<rect x="${-B}" y="121" width="${W + 2 * B}" height="${7 + B}" fill="${COL.navy}"/>
+<rect x="${-B}" y="121" width="${W + 2 * B}" height=".35" fill="url(#g${u})"/>
+${TXT(W / 2, 125.75, 2.5, GO(600, '#FFFFFF', 'text-anchor="middle" letter-spacing=".5"'), esc(o.short))}
+</g>`;
+}
+
+function marks(n) {
+  const out = [], gap = C.B + 1.2, len = 4.5;
+  for (let i = 0; i < n; i++) {
+    const col = i % 2, row = i >> 1, x = C.X0 + col * (C.W + C.G), y = C.Y0 + row * (C.H + C.G);
+    for (const xx of [x, x + C.W]) out.push(row === 0 ? [xx, y - gap - len, xx, y - gap] : [xx, y + C.H + gap, xx, y + C.H + gap + len]);
+    for (const yy of [y, y + C.H]) out.push(col === 0 ? [x - gap - len, yy, x - gap, yy] : [x + C.W + gap, yy, x + C.W + gap + len, yy]);
+  }
+  return out.map(([a, b, c, d]) => `<line x1="${n2(a)}" y1="${n2(b)}" x2="${n2(c)}" y2="${n2(d)}"/>`).join('');
+}
+function sheetSVG(list, o, u, print) {
+  const size = print ? 'width="210mm" height="297mm"' : 'width="100%"';
+  return `<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="0 0 ${C.PW} ${C.PH}" role="img" aria-label="Kirish kartalari varag‘i">${defs(u)}<rect width="${C.PW}" height="${C.PH}" fill="#FFFFFF"/>
+${list.map((s, i) => `<g transform="translate(${n2(C.X0 + (i % 2) * (C.W + C.G))} ${n2(C.Y0 + (i >> 1) * (C.H + C.G))})">${card(s, o, u)}</g>`).join('')}
+<g stroke="#1A1A1A" stroke-width=".2">${marks(list.length)}</g></svg>`;
+}
+const cardSVG = (s, o, u) => `<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 ${C.W} ${C.H}" role="img" aria-label="Kirish kartasi: ${esc(s.name)}">${defs(u)}${card(s, o, u)}</svg>`;
+
+function options() {
+  const base = location.origin + location.pathname.replace(/index\.html$/, '');
+  return { base, short: base.replace(/^https?:\/\//, '').replace(/\/$/, ''), teacher: TEACHER, logo: LOGO };
+}
+/* the fonts (with the letters the cards use, so every needed part of the font loads) and the logo, before anything is measured */
+const ready = (list) => { const text = list.map((s) => s.name + ' ' + s.group + ' ' + s.id).join(' ') + ' ' + STEPS.join(' ') + NOTE + TEACHER + ' EDUNEST Multi-Level ID raqamingiz Qanday boshlash Shaxsiy kirish kartasi';
+  return Promise.all(['600 20px "Source Serif 4"', '500 20px Onest', '600 20px Onest', '700 20px Onest', '800 20px Onest', '700 20px Oswald']
+    .map((f) => (document.fonts && document.fonts.load ? document.fonts.load(f, text) : Promise.resolve()).catch(() => {}))
+    .concat(new Promise((r) => { const i = new Image(); i.onload = i.onerror = () => r(); i.src = LOGO; }))); };
+
+/* printing: only the sheets, A4 with no page margins (so the browser prints no date, title or URL); undone after printing */
+const box = () => { let b = document.getElementById('lcPrintBox'); if (!b) { b = document.createElement('div'); b.id = 'lcPrintBox'; document.body.append(b); } return b; };
+const unprint = () => { const s = document.getElementById('lcPage'); if (s) s.remove(); document.body.classList.remove('lc-print'); };
+function doPrint() {
+  let st = document.getElementById('lcPage');
+  if (!st) { st = document.createElement('style'); st.id = 'lcPage'; st.textContent = '@page { size: A4 portrait; margin: 0; }'; document.head.append(st); }
+  document.body.classList.add('lc-print');
+  const done = () => { window.removeEventListener('afterprint', done); unprint(); };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => window.print(), 60);
+}
+
+/* list: [{ id, name, group }] -> the preview (one card + the first A4 sheet), then "Chop etish" */
+async function printCards(list) {
+  list = (list || []).filter((s) => s && s.id && s.name).map((s) => ({ id: String(s.id), name: String(s.name), group: String(s.group || '') }));
+  if (!list.length) { toast('Ro‘yxat bo‘sh'); return; }
+  unprint(); await ready(list);
+  const o = options(), sheets = [], tag = Date.now().toString(36);
+  for (let i = 0; i < list.length; i += 4) sheets.push(list.slice(i, i + 4));
+  box().innerHTML = sheets.map((c, k) => `<div class="lsheet">${sheetSVG(c, o, `${tag}s${k}`, true)}</div>`).join('');
+  modal(`<h3>🪪 Kirish kartalari</h3>
+    <p class="muted" style="margin-top:4px">${list.length > 1 ? `${list.length} ta karta · ${sheets.length} ta A4 varaq, har birida 4 tadan.` : '1 ta karta · A4 varaqning chap yuqori burchagiga chiqadi.'}</p>
+    <div class="lcprev"><figure><div class="lcone">${cardSVG(list[0], o, tag + 'c')}</div><figcaption>${esc(list.length > 1 ? 'Namuna: ' + list[0].name : list[0].name)}</figcaption></figure>
+      <figure><div class="lcpage">${sheetSVG(sheets[0], o, tag + 'p', false)}</div><figcaption>${sheets.length > 1 ? `1-varaq (${sheets.length} tadan)` : 'A4 varaq'}</figcaption></figure></div>
+    <ul class="lctips"><li>Qog‘oz: A4, yaltiroq (glossy) fotoqog‘oz.</li><li>Chop etish oynasida masshtab 100% (Actual size) bo‘lsin.</li>
+      <li>Kartalarni chetdagi ingichka chiziqlar bo‘ylab qirqing — ortiqcha qog‘ozda hech qanday yozuv yo‘q.</li></ul>`,
+    [{ t: 'Yopish' }, { t: '🖨️ Chop etish', cls: 'red', keep: 1, f: () => { doPrint(); return false; } }]);
+  const m = document.querySelector('.modal-bg .modal'); if (m) m.classList.add('lcmodal');
+}
+
+/* #/kirish/<ID> (the card's QR code): the sign-in page with the ID filled in, then straight to the password step (the same request
+   as pressing "Davom etish"). Someone else signed in on this phone (a student or the Ustoz panel): ask before switching. */
+function kirish() {
+  if (!location.hash.startsWith('#/kirish/')) return false;
+  const id = String(decodeURIComponent(location.hash.split('/')[2] || '')).replace(/\D/g, '').slice(0, 12);
+  const signIn = () => { if (id) store(ST + 'lastId', id); history.replaceState(null, '', '#/login'); showLogin('student'); if (id) studentLogin(); };
+  if (!U) { signIn(); return true; }
+  const home = U.role === 'teacher' ? '#/teacher' : '#/me';
+  if (!id || (U.role === 'student' && String(U.id) === id)) { go(home, true); return true; }
+  let saved = null; try { saved = JSON.parse(store(ST + 'p:' + U.id) || 'null'); } catch (e) {}   // the profile this phone saved at sign-in
+  const nm = (x) => (x && x.student && x.student.name) || '';
+  const who = U.role === 'teacher' ? '<b>Ustoz paneli</b>' : `<b>${esc(nm(P) || nm(saved) || 'ID ' + U.id)}</b> hisobi`;
+  modal(`<h3>Boshqa hisobga kirasizmi?</h3><p class="muted" style="margin-top:6px">Bu telefonda hozir ${who} ochiq. Kartadagi ID (${esc(id)}) bilan kirish uchun avval undan chiqiladi.</p>`,
+    [{ t: 'Yo‘q, qolaman', f: () => go(home, true) }, { t: 'Ha, chiqib kirish', cls: 'red', f: () => { store(ST + 'lastId', id); logout(true); history.replaceState(null, '', '#/login'); studentLogin(); } }]);
+  const bg = document.querySelector('.modal-bg'); if (bg) bg.onclick = (e) => { if (e.target === bg) { closeModals(); go(home, true); } };
+  return true;
+}
+
+/* the Ustoz panel's buttons: "Kirish kartalari" on the students list (the students the list shows, after the group chip and the
+   search), the same in the bar of ticked students, and "Kirish kartasi" on a student's page */
+const BTN = { list: '<button class="btn ghost" id="lcList">🪪 Kirish kartalari</button>',
+  bulk: '<button class="btn ghost" id="lcBulk" style="color:#fff">🪪 Kirish kartalari</button>',
+  one: '<button class="btn ghost" id="lcOne">🪪 Kirish kartasi</button>' };
+function sync(list) { const b = document.getElementById('lcList'); if (!b) return;
+  b.textContent = `🪪 Kirish kartalari (${list.length})`; b.disabled = !list.length; b.onclick = () => printCards(list); }
+
+return { print: printCards, route: kirish, btn: (k) => BTN[k] || '', sync, parts: { C, encode, qrPath, card, sheetSVG, cardSVG, options, STEPS, NOTE } };
+})();
+
 /* ================= ROUTER ================= */
 function go(h,replace){if(location.hash===h){route();return}if(replace){history.replaceState(null,'',h);route()}else location.hash=h}
 addEventListener('hashchange',route);
@@ -733,6 +1055,7 @@ const view=()=>$('#view');
 function route(){
   closeModals();scrollTo(0,0);
   if(location.hash.startsWith('#/c1')&&!G3){showC1();return}
+  if(LC&&LC.route())return;   /* the login card's QR link (Multi-Level only; LC is null in General English 3) */
   if(!U){if(location.hash.startsWith('#/login'))showLogin();else showLanding();return}
   const h=location.hash.replace(/^#\/?/,'').split('/');
   if(U.role==='teacher'){
@@ -837,7 +1160,7 @@ function xpGuess(p,l,xp,info){const r=(p&&p.rules)||{},m=/^(?:mashq|grammar|lb)\
   if(r.none===0&&r.fast&&f&&f.sec!=null&&f.sec<r.fast*of&&!fastFree(p,l))return [0,ok,of,'f'];
   const ps=((r.pass||[])[ex?1:0])||(ex?[3,10]:[1,2]);
   return [ps[1]*ok>=ps[0]*of?Math.round(xp*ok/of):0,ok,of]}
-function xpAdd(p,n){p.xp.A+=n;p.xp.an++;p.xp.T+=n;meBoard(p)}
+function xpAdd(p,n){p.xp.A+=n;p.xp.an++;const q=Math.min(Math.max(0,n),+p.xp.Q||0);if(q)p.xp.Q-=q;p.xp.T+=n-q;meBoard(p)}   /* v11: new km pay the qarz first */
 /* the student's own row in the ranking follows the new total; this week's XP (api v8) grows by the same amount (30.11.2026) */
 function meBoard(p){const me=(p.board||[]).find(r=>r.me);if(!me)return;const d=(p.xp.T||0)-(me.t||0);me.t=p.xp.T;if(typeof me.w==='number'&&d>0)me.w+=d}
 /* a "done" the server already took but the data on screen may not show yet (a "me" that was read before the mark): kept 15 minutes */
@@ -980,6 +1303,7 @@ function drawMe(){
   if(tab==='liga'&&ui.toRules){ui.toRules=0;const x=$('#xpRules');if(x)setTimeout(()=>x.scrollIntoView({block:'start',behavior:'smooth'}),350)}   /* "Qoidalarni ko‘rish" (the km2 card) */
   const xo=$('#xpnOk');if(xo){const seen=()=>{store(ST+'km1:'+U.id,'1');store(ST+'xpv7:'+U.id,'1');if(xo.dataset.k)store(ST+xo.dataset.k+':'+U.id,'1')};xo.onclick=()=>{sfx('tap');seen();const c=xo.closest('.xpnew');if(c)c.remove()};
     const xm=$('#xpnMore');if(xm)xm.addEventListener('click',()=>{seen();if(xm.dataset.rules)ui.toRules=1})}
+  document.querySelectorAll('[data-hwr]').forEach(a=>a.addEventListener('click',()=>{ui.toRules=1}));   /* "Vazifalar" card: "Qoidalar" opens the rules card */
   giftCheck();
   document.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>{sfx('open');go(c.dataset.go)});
   const tl=$('#tgLink');if(tl)tl.onclick=tgLinkModal;
@@ -1033,14 +1357,14 @@ function homeHTML(p){
       <div class="sth-ring" title="Umumiy progress">${bxRing(dn,all||1,'#fff')}<div><b>${pc}%</b><small>bajarildi</small></div></div></div>
     <div class="sth-stats">
       <a href="#/me/liga"><b>${rk?rk.me.r:'–'}<i>-o‘rin</i></b><span>${s.type==='guest'?'Mehmonlar':esc(s.group)}${rk?' · '+rk.n+' kishi':''}</span></a>
-      <div><b data-count="${p.xp.T}">${p.xp.T}</b><span>${XU} jami</span></div>
+      <div><b data-count="${p.xp.T}">${p.xp.T}</b><span>${XU} jami</span>${qarzOf(p)?`<em class="sth-q">qarz ${qarzOf(p)}</em>`:''}</div>
       <div><b>${dn}<i>/${all}</i></b><span>bosqich</span></div></div>
     <div class="sth-lv"><div><span class="sth-lvb">${lv.ic} ${lv.n}</span><small>${lv.next?`Keyingi daraja “${lv.next}” — yana ${lv.need} ${XU}`:'Eng yuqori daraja!'}</small></div>
       <div class="lvbar"><b style="width:${lv.pct}%"></b></div></div>
     <div class="sth-cta"><em>${!rk?'':rk.me.r===1?(p.xp.T?'🏆 Siz guruhda birinchisiz!':G3?'⚡ Birinchi XP’ni hozir oling':'⚡ Birinchi kilometrni hozir bosib o‘ting'):`🎯 Keyingi o‘ringa ${rk.gap} ${XU} qoldi`}</em>
       ${G3&&nx?`<a class="btn big sth-go" href="${nxHref}">${nx.done?'Davom etish':'Boshlash'} <span>→</span><small>${esc(nx.title)}</small></a>`:''}</div>
   </section>
-  ${wsmCard(p)}${xpNewCard(p)}${G3?'':dashHTML(p,T)}
+  ${wsmCard(p)}${xpNewCard(p)}${G3?'':todoHTML(p,T)+dashHTML(p,T)}
   ${s.type!=='guest'&&p.tgBot&&!s.tg?`<button class="tglink" id="tgLink">${TGI}<span><b>Telegram’ni ulang</b><small>Keyingi safar parolsiz, bir bosishda kirasiz</small></span><em>Ulash</em></button>`:''}
   ${!G3&&p.ai?`<a class="aicard" href="mashq.html#ai"><span class="aicon">${AI_SVG}</span><span class="aitx"><b>AI Writing yordamchi</b><small>Xat va esselaringizni AI tekshiradi: ball, daraja, har bir xato o‘zbekcha tushuntirish bilan</small></span><em>Ochish</em></a>
   <a class="aicard sp" href="mashq.html#speak"><span class="aicon">🎙️</span><span class="aitx"><b>AI Speaking yordamchi</b><small>Imtihondagidek gapiring: AI tinglaydi, transkript qiladi va 4 mezon bo‘yicha baholaydi</small></span><em>Ochish</em></a>`:''}
@@ -1171,6 +1495,42 @@ const XICON='<svg viewBox="0 0 24 24"><path d="M6 3.5h10.5A2.5 2.5 0 0 1 19 6v14
 function xatoCard(){if(G3||!U||U.role!=='student')return '';let s=null;try{s=JSON.parse(store(ST+'xato:s:'+U.id)||'null')}catch(e){}
   const n=s?+s.due||0:null,rep=s?+s.rep||0:0;
   return `<a class="card dxato" href="mashq.html#xato"><span class="dx-ic" aria-hidden="true">${XICON}</span><span class="dx-t"><b>Xatolarim</b><small>${n==null?'Mashq, grammatika va mocklardagi xatolaringiz bir joyda: savol, javobingiz va to‘g‘ri javob':n?`${n} ta xato takrorlashni kutmoqda${rep?' · '+rep+' tasi takroriy':''}`:'Hamma xatolar tuzatilgan 👏'}</small></span><span class="dx-go"><span>${n?'Ishlash':'Ochish'}</span><i aria-hidden="true">→</i></span></a>`}
+/* ===== "Vazifalar" (api v11, 30.11.2026 evening, Multi-Level): his homework with a deadline, his "like we made a plan of homework it will
+   be displayed as tasks". profile.todo = this student's tasks (todo.ts todoOf): a map task (steps of one of his maps; the site sees them)
+   or a written task (he ticks it). On time: the usual km; not done: minus rules.hw[0] x the task's km; done within rules.hw[1] days after
+   the deadline: half of that comes back. km never go below 0: the rest is "qarz" (xp.Q), and new km pay it first. An older server sends
+   no rules.hw: nothing here shows ===== */
+const hwOn=p=>!G3&&!!(p&&p.rules&&p.rules.hw);
+const hwPen=p=>((((p&&p.rules)||{}).hw)||[2,3])[0],hwBack=p=>((((p&&p.rules)||{}).hw)||[2,3])[1];
+const tkTime=t=>{const s=new Date(t+TZO).toISOString();return s.slice(8,10)+'.'+s.slice(5,7)+', '+s.slice(11,16)};   /* Tashkent: "02.12, 18:00" */
+function leftTx(t){const m=Math.floor((t-Date.now())/60000);if(m<1)return 'muddat tugadi';if(m<60)return m+' daqiqa qoldi';const h=Math.floor(m/60);return h<48?h+' soat qoldi':Math.floor(h/24)+' kun qoldi'}
+const qarzOf=p=>G3?0:Math.max(0,+(((p&&p.xp)||{}).Q)||0);
+const kmTx=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+' '+XU;
+/* a map task on this student's map: steps done / all, and the step to open (the map opens its steps in order) */
+function tkMap(x,T){const t=T.find(y=>y.aid===x.a);if(!t)return null;const idx=(x.s&&x.s.length?x.s:t.steps.map((_,i)=>i)).filter(i=>i<t.steps.length);
+  const nx=idx.find(i=>!t.steps[i].done);return{dn:idx.filter(i=>t.steps[i].done).length,all:idx.length,go:nx==null?null:(t.cur<0?nx:Math.min(nx,t.cur))}}
+function tkRow(p,x,T){const pen=hwPen(p)*(+x.km||0),half=Math.round(pen/2),mp=x.k==='map'?tkMap(x,T):null;
+  const go=mp&&mp.go!=null?'#/me/a/'+encodeURIComponent(x.a)+'/open/'+mp.go:'';
+  let ic='',cls='',main='',sub='',cta='';
+  if(x.st==='open'){const ms=x.due-Date.now();cls=ms<6*36e5?'hot':ms<24*36e5?'warm':'soon';ic='⏰';main=leftTx(x.due);
+    sub='Muddat: '+tkTime(x.due)+(x.k==='map'?(mp?' · '+mp.dn+'/'+mp.all+' bosqich':'')+(x.km?' · '+x.km+' '+XU+' gacha':''):' · yozma vazifa'+(x.km?' · '+kmTx(+x.km):''))+(pen?' · bajarilmasa '+kmTx(-pen):'');
+    if(go)cta='Bajarish'}
+  else if(x.st==='ok'){cls='ok';ic='✓';main='O‘z vaqtida bajarildi';sub=x.k==='free'?(x.h?kmTx(x.h):'Ustoz tasdiqladi'):'Bosqichlar o‘z kilometrini berdi'}
+  else if(x.st==='late'){cls='late';ic='⏱';main=x.k==='free'?'Kechikib topshirildi':'Kechikib bajarildi';
+    sub=x.k==='free'?'0 '+XU:x.b?'Jarimaning yarmi qaytdi (jami '+kmTx(x.h)+')':hwBack(p)+' kundan keyin: jarima qoldi ('+kmTx(x.h)+')'}
+  else if(x.st==='miss'){cls='miss';ic='✗';main='Bajarilmadi: '+kmTx(x.h);
+    if(x.k==='map'&&x.b&&half){sub='Hali kech emas: '+leftTx(x.due+hwBack(p)*864e5).replace(' qoldi','')+' ichida bajarsangiz, '+kmTx(half)+' qaytadi';if(go)cta='Hozir bajarish'}
+    else sub=x.k==='map'?'Jarima qoldi':'Ustoz belgiladi'}
+  else if(x.st==='wait'){cls='wait';ic='⌛';main='Ustoz tekshirmoqda';sub='Muddat tugadi: '+tkTime(x.due)}
+  else if(x.st==='ex'){cls='ex';ic='🤝';main='Uzrli';sub=XU+' berilmaydi ham, olinmaydi ham'}
+  else return '';
+  const a=!!(go&&cta),tag=a?'a':'div';
+  return `<${tag} class="tkx ${cls}"${a?` href="${go}"`:''}><span class="tkx-i" aria-hidden="true">${ic}</span><span class="tkx-t"><b>${esc(x.t||'Vazifa')}</b><em>${esc(main)}</em><small>${esc(sub)}</small>${x.n&&x.st==='open'?`<small class="tkx-n">${esc(x.n)}</small>`:''}</span>${cta?`<span class="tkx-go">${cta}<i aria-hidden="true">→</i></span>`:''}</${tag}>`}
+function todoHTML(p,T){if(!hwOn(p))return '';const L=p.todo||[],q=qarzOf(p);if(!L.length&&!q)return '';const open=L.filter(x=>x.st==='open').length;
+  return `<section class="card dtodo" aria-label="Vazifalar"><div class="dt-h"><h2>📋 Vazifalar</h2><small>${open?open+' ta faol':'faol vazifa yo‘q'}</small></div>
+    ${L.length?`<div class="dt-l">${L.map(x=>tkRow(p,x,T)).join('')}</div>`:''}
+    ${q?`<p class="dt-q"><b>Qarz: ${q} ${XU}</b> — yangi kilometrlar avval qarzni to‘laydi. Vazifalarni vaqtida bajaring!</p>`:''}
+    <p class="dt-r">Muddatida bajarsangiz — odatdagi ${XU}. Bajarilmasa — ${hwPen(p)} baravar jarima, ${hwBack(p)} kun ichida bajarsangiz yarmi qaytadi. <a href="#/me/liga" data-hwr>Qoidalar</a></p></section>`}
 function dashHTML(p,T){return nextHTML(p,T)+xatoCard()+weekHTML(p)+`<section class="dsk" aria-label="Ko‘nikmalarim"><div class="dsk-h"><h2>Ko‘nikmalarim</h2><a href="#/me/tahlil">Batafsil tahlil <span aria-hidden="true">→</span></a></div><div class="dsk-g" id="dskG">${skTiles(p)}</div></section>`}
 
 /* ---------- the "Tahlil" tab ---------- */
@@ -1588,6 +1948,8 @@ function xpRulesHTML(p){const r=p.rules||{};
     <p><b>Yozish topshirig‘i:</b> km birinchi AI tekshiruvi bahosiga qarab: bosqich kilometri × AI bahosi / ${aiOf(p)}, kamida ${aiPass(p)}/${aiOf(p)}. AI tekshiruvisiz — 0 km.</p>
     <p><b>Juda tez ishlash:</b> birinchi urinishda savoliga ${r.fast||3} soniyadan kam vaqt ketsa — 0 km ${r.fx?'(mashq, grammatika va Reading Part 1 Booster). Listening mashqlari, Listening booster va mock testlarda bu qoida yo‘q.':'(mashq, mock test va Booster).'}</p>`
     :`<p><b>Dars, so‘zlar va yozish bosqichlari:</b> o‘qib yoki yozib “Bajardim” desangiz — belgilangan km.</p>`}
+    ${hwOn(p)?`<p><b>Vazifalar:</b> ustoz muddat bilan beradi. Muddatida bajarsangiz — odatdagi km (xarita bosqichlari o‘z km’ini beradi, yozma vazifada — ustoz belgilagan km). Bajarilmasa — vazifa km’ining ${hwPen(p)} baravari ayriladi; muddatdan keyin ${hwBack(p)} kun ichida bajarsangiz, jarimaning yarmi qaytadi. Ustoz uzrli deb belgilasa — km berilmaydi ham, olinmaydi ham.</p>
+    <p><b>Qarz:</b> km 0 dan pastga tushmaydi: qolgani “qarz” bo‘ladi va yangi km avval qarzni to‘laydi. Hafta poygasi har dushanba yangidan boshlanadi.</p>`:''}
     <p><b>Ketma-ket kirgan kunlar uchun sovg‘a:</b> ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} km — har biri faqat bir marta.</p>
     <p class="muted">30-noyabrdan oldingi natijalar ham shu qoida bilan qayta hisoblangan.</p></div>`}
 
@@ -1664,7 +2026,7 @@ function profHTML(p){
     <button class="pfav" id="pfAv" aria-label="Rasmni almashtirish">${avHTML(p.av,s.name,li,'xl')}<span class="pfed">✎</span></button>
     <div class="pfn"><h1>${esc(s.name)}</h1><div class="st-meta">${s.type==='guest'?'<span>Mehmon</span>':`<span>ID ${esc(s.id)}</span><span>${esc(s.group)}</span>`}</div>
       <div class="pfb"><span class="pflv">${lv.ic} ${esc(lv.n)}</span><span class="pffr">${esc(FRAMES[li])}</span></div></div>
-    <div class="pfx"><b>${x.T}</b><small>${XU}</small></div>
+    <div class="pfx"><b>${x.T}</b><small>${XU}${qarzOf(p)?' · qarz '+qarzOf(p):''}</small></div>
   </section>
   <section class="card pfs">
     <div class="pfsh"><div class="flame ${a.cur?'on':''}">🔥<b>${a.cur}</b></div>
@@ -1933,12 +2295,14 @@ function tRows(){
     const ac=actT(s.id),rs=rsT(s.id);
     return{s,done:+b.done||0,last:Math.max(b.last||0,ac.last||0,rs.last||0),sdone,stot,xp:xpOf(s.id).T,rank:rk[s.id],ac,rs}});
 }
-const TTABS=[['students','O‘quvchilar'],['act','Faollik'],['assign','Topshiriqlar'],['league','Reyting'],...(G3?[]:[['ai','AI Writing'],['guests','Mehmonlar']]),['settings','Sozlamalar']];
+const TTABS=[['students','O‘quvchilar'],['act','Faollik'],['assign','Topshiriqlar'],...(G3?[]:[['tasks','Vazifalar']]),['league','Reyting'],...(G3?[]:[['ai','AI Writing'],['guests','Mehmonlar']]),['settings','Sozlamalar']];
 async function teacherHome(tab){
   document.body.classList.remove('st-mode');
   tab=TTABS.some(t=>t[0]===tab)?tab:'students';ui.ttab=tab;setBack(null);
   if(!TD)view().innerHTML='<div class="wrap"><div class="loading" style="margin-top:60px"><div class="spin"></div>Yuklanmoqda…</div></div>';
   try{await loadT()}catch(e){view().innerHTML=`<div class="wrap"><div class="card sec"><h3>Ma’lumot yuklanmadi</h3><p class="muted">${esc(e.message)}</p><button class="btn red big" onclick="TD=null;route()">Qayta urinish</button></div></div>`;return}
+  const tabs=TTABS.filter(([k])=>k!=='tasks'||TD.todo);   /* "Vazifalar" only once the server has homework tasks (api v11 + its tables) */
+  if(!tabs.some(t=>t[0]===tab)){tab='students';ui.ttab=tab}
   const rows=tRows();const st=rows.filter(r=>r.s.type!=='guest'),gu=rows.filter(r=>r.s.type==='guest');
   const week=Date.now()-7*864e5;
   view().innerHTML=`<div class="wrap anim tab-${tab}">
@@ -1949,12 +2313,12 @@ async function teacherHome(tab){
       <div class="card kpi"><div class="l">Bugun kirganlar</div><div class="v">${st.filter(r=>r.ac.today).length}</div><div class="muted ks">shu hafta ${st.filter(r=>r.ac.d7>0).length} o‘quvchi</div></div>
       <div class="card kpi"><div class="l">Jami ${XU}</div><div class="v">${rows.reduce((s,r)=>s+r.xp,0)}</div><div class="muted ks">hamma o‘quvchilar</div></div>
     </div>
-    <div class="ttabs">${TTABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-t="${k}">${l}${k==='guests'?` <b>${gu.length}</b>`:k==='assign'?` <b>${TD.assignments.filter(a=>!a.hidden).length+(G3?0:1)}</b>`:''}</button>`).join('')}
+    <div class="ttabs">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" data-t="${k}">${l}${k==='guests'?` <b>${gu.length}</b>`:k==='assign'?` <b>${TD.assignments.filter(a=>!a.hidden).length+(G3?0:1)}</b>`:k==='tasks'&&TD.todo?` <b>${(TD.tasks||[]).filter(t=>!t.hidden&&t.due>Date.now()).length}</b>`:''}</button>`).join('')}
       <div style="flex:1"></div><button class="btn ghost" id="tRef">Yangilash</button></div>
     <div id="tBody"></div></div>`;
   document.querySelectorAll('.ttabs [data-t]').forEach(b=>b.onclick=()=>go('#/teacher/'+b.dataset.t));
   $('#tRef').onclick=()=>{TD=null;teacherHome(tab)};
-  if(tab==='assign')tAssign();else if(tab==='league')tLeague();else if(tab==='settings')tSettings();else if(tab==='ai')tAI();else if(tab==='act')tAct();else tList(tab==='guests'?gu:st,tab==='guests');
+  if(tab==='assign')tAssign();else if(tab==='tasks')tTasks();else if(tab==='league')tLeague();else if(tab==='settings')tSettings();else if(tab==='ai')tAI();else if(tab==='act')tAct();else tList(tab==='guests'?gu:st,tab==='guests');
 }
 /* ---------- AI Writing (Gemini): settings + every check students made ---------- */
 const AI_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z"/></svg>';
@@ -2014,8 +2378,9 @@ function tList(rows,guests){
     .map(([k,l,n,c])=>`<button class="rs-chip ${c} ${f.g===k?'on':''}" data-fg="${esc(k)}">${esc(l)} <b>${n}</b></button>`).join('');
   const bulk=()=>{const n=sel.size,box=$('#rsBulk');if(!box)return;if(!n){box.innerHTML='';box.hidden=true;return}box.hidden=false;
     box.innerHTML=`<b>${n} ta tanlandi</b><select id="rsTo" aria-label="Qaysi guruhga">${tGroups().map(g=>`<option>${esc(g)}</option>`).join('')}<option value="+">+ Yangi guruh…</option></select>
-      <button class="btn red" id="rsMove">Ko‘chirish</button><button class="btn ghost" id="rsDel" style="color:#fff">O‘chirish</button><button class="btn ghost" id="rsClr" style="color:#fff">Bekor</button>`;
+      <button class="btn red" id="rsMove">Ko‘chirish</button>${LC&&!guests?LC.btn('bulk'):''}<button class="btn ghost" id="rsDel" style="color:#fff">O‘chirish</button><button class="btn ghost" id="rsClr" style="color:#fff">Bekor</button>`;
     $('#rsClr').onclick=()=>{sel.clear();draw()};
+    const lb=$('#lcBulk');if(lb)lb.onclick=()=>LC.print(TD.roster.filter(s=>sel.has(s.id)));
     $('#rsMove').onclick=async()=>{let g=$('#rsTo').value;if(g==='+'){g=normG(prompt('Yangi guruh nomi (lotin harflari, masalan: TIGERS)')||'');if(!g)return}
       if(G3&&!SITE_GROUPS.includes(g)){toast('Bu saytda faqat DOLPHINS va PENGUINS');return false}
       const b=$('#rsMove');b.disabled=true;b.textContent='Saqlanmoqda…';
@@ -2043,12 +2408,12 @@ function tList(rows,guests){
     document.querySelectorAll('[data-ck]').forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.ck):sel.delete(c.dataset.ck);bulk();const a=$('#rsAll');if(a)a.checked=r.every(x=>sel.has(x.s.id))});
     const a=$('#rsAll');if(a)a.onchange=()=>{r.forEach(x=>a.checked?sel.add(x.s.id):sel.delete(x.s.id));draw()};
     document.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>{f.g=b.dataset.fg;draw()});
-    bulk();
+    bulk();if(LC&&!guests)LC.sync(r.map(x=>x.s));
   };
   $('#tBody').innerHTML=`${guests?'':'<div class="rs-chips" id="rsChips"></div>'}<div class="tfil">
     <input id="tQ" placeholder="Ism, ID yoki telefon" value="${esc(f.q)}" aria-label="Qidirish">
     <select id="tS" aria-label="Tartib"><option value="xp">${XU} bo‘yicha</option><option value="name" ${f.sort==='name'?'selected':''}>Ism bo‘yicha</option><option value="new" ${f.sort==='new'?'selected':''}>Yangi qo‘shilganlar</option><option value="done" ${f.sort==='done'?'selected':''}>Booster bo‘yicha</option><option value="last" ${f.sort==='last'?'selected':''}>Oxirgi faollik</option><option value="act" ${f.sort==='act'?'selected':''}>Eng faollar (7 kun)</option><option value="acc" ${f.sort==='acc'?'selected':''}>O‘rtacha natija</option><option value="lazy" ${f.sort==='lazy'?'selected':''}>Uzoq kirmaganlar</option></select>
-    ${guests?'':'<button class="btn red" id="tImp">+ O‘quvchi qo‘shish</button>'}
+    ${guests?'':'<button class="btn red" id="tImp">+ O‘quvchi qo‘shish</button>'}${guests||!LC?'':LC.btn('list')}
   </div><div id="tTbl" class="slist"></div><div class="rs-bulk" id="rsBulk" hidden></div>`;
   $('#tQ').oninput=e=>{f.q=e.target.value;draw()};$('#tS').onchange=e=>{f.sort=e.target.value;draw()};
   if($('#tImp'))$('#tImp').onclick=()=>addStudentBox();
@@ -2221,6 +2586,107 @@ function tAssign(){
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>modal('<h3>Topshiriqni o‘chirasizmi?</h3><p class="muted" style="margin-top:6px">O‘quvchilar uni boshqa ko‘rmaydi va bu topshiriq uchun olingan '+(G3?'XP':'kilometrlar')+' hisobdan chiqadi.</p>',
     [{t:'Bekor qilish'},{t:'O‘chirish',cls:'red',f:async()=>{try{await cpost({action:'editAssign',key:U.pass,aid:b.dataset.del,remove:true});TD=null;await loadT();teacherHome('assign')}catch(e){toast('Xatolik')}}}]));
 }
+/* ---------- Vazifalar (api v11, 30.11.2026 evening, Multi-Level): homework with a deadline. A map task = steps of one of the maps (the
+   site sees when they are finished), a written task = he ticks each student. TD.todo = the server has the homework tables, TD.tasks =
+   every task, TD.tst = { task: { student: [state, homework km now, back] } } (todo.ts). Not done = minus 2 x km; done within 3 days after
+   the deadline = half back (TK_PEN, TK_BACK = todo.ts PEN, BACK_DAYS) ---------- */
+const TK_PEN=2,TK_BACK=3;
+const TKS={open:['⏳','Muddat bor',''],ok:['✓','O‘z vaqtida','ok'],late:['⏱','Kechikdi','warn'],miss:['✗','Bajarilmadi','red'],wait:['⌛','Belgilanmagan','warn'],ex:['🤝','Uzrli',''],na:['·','Majburiy emas','']};
+const TKM=[['ok','✓','O‘z vaqtida bajardi'],['late','⏱','Kechikib bajardi'],['no','✗','Bajarmadi'],['ex','🤝','Uzrli']];
+const tkPad=n=>String(n).padStart(2,'0');
+const tkLocal=t=>{const d=new Date(t);return d.getFullYear()+'-'+tkPad(d.getMonth()+1)+'-'+tkPad(d.getDate())+'T'+tkPad(d.getHours())+':'+tkPad(d.getMinutes())};   /* <input type="datetime-local"> */
+const tkStepKm=(a,i)=>{const s=a&&a.steps[i];return s&&!noKm(stepKind(s.l))?(+a.xp||10):0};   /* a lesson, a word list, notes or an outside link: 0 */
+function tkDefTitle(a,sel){if(!a)return 'Vazifa';if(!sel.length||sel.length===a.steps.length)return a.title;
+  const run=sel.every((v,i)=>!i||v===sel[i-1]+1);return a.title+' · '+(run&&sel.length>1?(sel[0]+1)+'–'+(sel[sel.length-1]+1):sel.map(i=>i+1).join(', '))+'-bosqich'}
+function tkReload(ms){clearTimeout(ui.tkR);ui.tkR=setTimeout(async()=>{try{await loadT(true)}catch(e){}if(ui.ttab==='tasks'&&location.hash.startsWith('#/teacher'))tTasks()},ms)}
+function tTasks(){
+  if(!TD.todo){$('#tBody').innerHTML=`<div class="card sec"><h3>Vazifalar</h3><p class="muted" style="margin-top:6px">Bu bo‘lim server yangilangandan keyin ishlaydi.</p></div>`;return}
+  const maps=TD.assignments.filter(a=>!a.hidden),now=Date.now();
+  const F=ui.tk=ui.tk||{kind:maps.length?'map':'free',aid:maps.length?maps[0].aid:'',sel:null,title:'',note:'',km:10,groups:['ALL'],due:now+864e5};
+  const A=()=>maps.find(a=>a.aid===F.aid)||maps[0];
+  const selOf=a=>F.sel||(a?a.steps.map((_,i)=>i):[]);
+  const kmNow=()=>{if(F.kind==='free')return Math.max(0,Math.min(500,Math.round(+F.km||0)));const a=A();return selOf(a).reduce((s,i)=>s+tkStepKm(a,i),0)};
+  const sumHTML=()=>{const k=kmNow();return k?`O‘quvchi muddatida bajarsa — ${F.kind==='map'?k+' '+XU+' gacha (bosqichlardan)':'+'+k+' '+XU}; bajarmasa — <b>−${TK_PEN*k} ${XU}</b>; muddatdan keyin ${TK_BACK} kun ichida bajarsa, ${Math.round(TK_PEN*k/2)} ${XU} qaytadi.`
+    :F.kind==='map'?`Bu bosqichlar ${XU} bermaydi (dars, so‘z ro‘yxati): bajarilmasa ham jarima bo‘lmaydi.`:`${XU} 0: bajarilmasa ham jarima bo‘lmaydi.`};
+  const stepsHTML=()=>{const a=A();if(!a)return '<p class="muted">E’lon qilingan xarita yo‘q.</p>';const sel=selOf(a);
+    return a.steps.map((s,i)=>`<label class="tkst"><input type="checkbox" value="${i}" ${sel.includes(i)?'checked':''}><span>${i+1}. ${esc(s.t||'Bosqich '+(i+1))}</span><em>${tkStepKm(a,i)} ${XU}</em></label>`).join('')};
+  const nameOf=id=>{const s=TD.roster.find(r=>r.id===id);return s?s.name:id};
+  const mine=t=>{const S=TD.tst[t.id]||{},o={};Object.keys(S).filter(id=>TD.roster.some(r=>r.id===id)).forEach(id=>o[id]=S[id]);return o};   /* this panel's students only */
+  const rowsHTML=t=>{const S=mine(t),ids=Object.keys(S).sort((x,y)=>nameOf(x).localeCompare(nameOf(y)));
+    if(!ids.length)return '<p class="muted tk-none">Bu vazifa hech kimga tegishli emas: guruhlarni tekshiring.</p>';
+    const un=ids.filter(id=>['open','wait','na'].includes(S[id][0])),ms=t.kind==='free'?TKM:TKM.filter(m=>m[0]==='ex');
+    return `<div class="tk-list">${t.kind==='free'&&un.length?`<button class="btn ghost tk-all" data-tka="${t.id}">✓ Hammasi bajardi (${un.length})</button>`:''}
+      ${t.kind==='map'?`<p class="muted tk-note">Xarita vazifasini sayt o‘zi tekshiradi. Kerak bo‘lsa, o‘quvchini “Uzr” bilan ozod qiling.</p>`:''}
+      ${ids.map(id=>{const v=S[id],s=TKS[v[0]]||['','',''],cur=v[0]==='miss'&&t.kind==='free'?'no':v[0];
+        return `<div class="tkr"><span class="tkr-n">${esc(nameOf(id))}</span><span class="tag ${s[2]}">${s[0]} ${s[1]}${v[1]?' · '+(v[1]>0?'+':'−')+Math.abs(v[1])+' '+XU:''}</span>
+          <span class="tkr-b">${ms.map(m=>`<button class="tkm ${cur===m[0]?'on':''} ${m[0]}" data-tkm="${t.id}" data-sid="${esc(id)}" data-st="${m[0]}" title="${m[2]}" aria-label="${esc(nameOf(id))}: ${m[2]}" aria-pressed="${cur===m[0]}">${m[1]}${m[0]==='ex'?' Uzr':''}</button>`).join('')}</span></div>`}).join('')}</div>`};
+  const card=t=>{const S=mine(t),c={};Object.values(S).forEach(v=>{c[v[0]]=(c[v[0]]||0)+1});const a=t.kind==='map'?TD.assignments.find(x=>x.aid===t.aid):null,past=t.due<=now,open=ui.tkOpen===t.id;
+    const st=a?(t.steps.length&&t.steps.length<a.steps.length?t.steps.map(i=>i+1).join(', ')+'-bosqich':'barcha bosqichlar'):'';
+    return `<div class="card tk ${t.hidden?'hid':''} ${past?'past':''}">
+      <div class="tk-h"><span class="tk-ic" aria-hidden="true">${t.kind==='map'?'🗺️':'✍️'}</span><div class="tk-tx"><b>${esc(t.title)}</b>
+        <small>${t.kind==='map'?(a?esc(a.title)+' · '+st:'Xarita topilmadi'):'Yozma vazifa'}${t.note?' · '+esc(t.note):''}</small>
+        <small>${esc(t.groups==='ALL'?'Hammaga':t.groups)} · ${t.km} ${XU} · bajarilmasa −${TK_PEN*t.km} ${XU}</small>
+        <small class="tk-due ${past?'':t.due-now<6*36e5?'hot':''}">Muddat: ${tkTime(t.due)} · ${past?'tugagan':leftTx(t.due)}${t.hidden?' · yashirilgan':''}</small></div></div>
+      <div class="tk-cnt">${Object.keys(TKS).filter(k=>c[k]).map(k=>`<span class="tag ${TKS[k][2]}">${TKS[k][0]} ${TKS[k][1]}: ${c[k]}</span>`).join('')||'<span class="tag">O‘quvchi yo‘q</span>'}</div>
+      <div class="tk-b"><button class="btn ghost" data-tko="${t.id}" aria-expanded="${open}">${open?'Yopish':'O‘quvchilar'}</button><button class="btn ghost" data-tkx="${t.id}">+1 kun</button><button class="btn ghost" data-tkh="${t.id}" data-h="${t.hidden?0:1}">${t.hidden?'Ko‘rsatish':'Yashirish'}</button><button class="btn ghost" data-tkd="${t.id}" aria-label="O‘chirish">🗑</button></div>
+      ${open?rowsHTML(t):''}</div>`};
+  const list=(TD.tasks||[]).slice().sort((x,y)=>(x.hidden-y.hidden)||((y.due>now)-(x.due>now))||(x.due>now?x.due-y.due:y.due-x.due));
+  const quick=[['24 soat',now+864e5],['Ertaga 20:00',(()=>{const d=new Date(now+864e5);d.setHours(20,0,0,0);return d.getTime()})()],['2 kun',now+2*864e5],['1 hafta',now+7*864e5]];
+  $('#tBody').innerHTML=`<div class="card sec tkf">
+    <h3>Yangi vazifa</h3>
+    <p class="muted" style="margin:4px 0 0">O‘quvchi profilida vazifa bo‘lib chiqadi. Muddatida bajarsa — odatdagi ${XU}; bajarmasa — vazifa ${XU}’ining ${TK_PEN} baravari ayriladi; muddatdan keyin ${TK_BACK} kun ichida bajarsa, jarimaning yarmi qaytadi.</p>
+    <div class="tkseg" role="group" aria-label="Vazifa turi"><button class="${F.kind==='map'?'on':''}" data-tkk="map" ${maps.length?'':'disabled'}>🗺️ Xarita bosqichlari</button><button class="${F.kind==='free'?'on':''}" data-tkk="free">✍️ Yozma vazifa</button></div>
+    ${F.kind==='map'?`<div class="field"><label for="tkA">Xarita</label><select id="tkA" class="tksel">${maps.map(a=>`<option value="${esc(a.aid)}" ${a.aid===(A()||{}).aid?'selected':''}>${esc(a.title)}</option>`).join('')}</select></div>
+    <div class="field"><label>Bosqichlar</label><div class="tksteps" id="tkSteps">${stepsHTML()}</div><small class="muted">Xarita bosqichlari ketma-ket ochiladi: oldingi bosqichlar ham bajarilgan bo‘lishi kerak.</small></div>`:''}
+    <div class="agrid">
+      <div class="field"><label for="tkT">${F.kind==='map'?'Nomi (ixtiyoriy)':'Vazifa'}</label><input id="tkT" value="${esc(F.title)}" placeholder="${F.kind==='map'?esc(tkDefTitle(A(),selOf(A()))):'Essay: Technology (150–200 so‘z)'}"></div>
+      <div class="field"><label for="tkN">Izoh (ixtiyoriy)</label><input id="tkN" value="${esc(F.note)}" placeholder="${F.kind==='map'?'Darsdan oldin bajaring':'Daftarga yozib, darsga olib keling'}"></div>
+      ${F.kind==='free'?`<div class="field"><label for="tkK">${XU}</label><input id="tkK" type="number" min="0" max="500" value="${F.km}" inputmode="numeric"></div>`:''}
+    </div>
+    <div class="field"><label>Kimlarga</label><div class="gchips">${['ALL',...GROUPS.filter(g=>g!=='GUEST')].map(g=>`<button class="gchip tkg ${F.groups.includes(g)?'on':''}" data-g="${g}">${g==='ALL'?'Hammaga':g}</button>`).join('')}</div></div>
+    <div class="field"><label for="tkD">Muddat</label><div class="tkdue"><input id="tkD" type="datetime-local" value="${tkLocal(F.due)}"><div class="tkq">${quick.map(([l,t])=>`<button class="gchip" data-tkq="${t}">${l}</button>`).join('')}</div></div></div>
+    <p class="tksum" id="tkSum">${sumHTML()}</p>
+    <button class="btn red big" id="tkAdd">Vazifa berish</button>
+  </div>
+  <h2 class="sech">Berilgan vazifalar</h2>
+  <div class="alist">${list.length?list.map(card).join(''):'<div class="card sec"><p class="muted">Hali vazifa berilmagan.</p></div>'}</div>`;
+  /* the form keeps what was typed when the page is drawn again (a tick, fresh data) */
+  const keep=()=>{const t=$('#tkT'),n=$('#tkN'),k=$('#tkK'),d=$('#tkD');if(t)F.title=t.value;if(n)F.note=n.value;if(k)F.km=k.value;if(d&&d.value){const v=new Date(d.value).getTime();if(isFinite(v))F.due=v}};
+  const sum=()=>{keep();$('#tkSum').innerHTML=sumHTML();const t=$('#tkT');if(t&&F.kind==='map')t.placeholder=tkDefTitle(A(),selOf(A()))};
+  ['#tkT','#tkN','#tkK','#tkD'].forEach(s=>{const e=$(s);if(e)e.oninput=sum});
+  document.querySelectorAll('[data-tkk]').forEach(b=>b.onclick=()=>{keep();F.kind=b.dataset.tkk;F.title='';tTasks()});
+  const sa=$('#tkA');if(sa)sa.onchange=()=>{keep();F.aid=sa.value;F.sel=null;F.title='';tTasks()};
+  const ss=$('#tkSteps');if(ss)ss.onchange=()=>{F.sel=[...ss.querySelectorAll('input:checked')].map(x=>+x.value);sum()};
+  document.querySelectorAll('.tkg').forEach(b=>b.onclick=()=>{const all=b.dataset.g==='ALL';
+    if(all)F.groups=['ALL'];else{F.groups=F.groups.filter(g=>g!=='ALL');F.groups=F.groups.includes(b.dataset.g)?F.groups.filter(g=>g!==b.dataset.g):F.groups.concat(b.dataset.g);if(!F.groups.length)F.groups=['ALL']}
+    document.querySelectorAll('.tkg').forEach(x=>x.classList.toggle('on',F.groups.includes(x.dataset.g)))});
+  document.querySelectorAll('[data-tkq]').forEach(b=>b.onclick=()=>{F.due=+b.dataset.tkq;$('#tkD').value=tkLocal(F.due)});
+  $('#tkAdd').onclick=async()=>{keep();const due=F.due;if(!(due>Date.now())){toast('Muddat hozirdan keyin bo‘lishi kerak');$('#tkD').focus();return}
+    let body;
+    if(F.kind==='map'){const a=A(),sel=selOf(a);if(!a||!sel.length){toast('Bosqichlarni tanlang');return}
+      body={kind:'map',aid:a.aid,steps:sel,km:kmNow(),title:F.title.trim()||tkDefTitle(a,sel),note:F.note.trim()}}
+    else{if(!F.title.trim()){toast('Vazifani yozing');$('#tkT').focus();return}body={kind:'free',title:F.title.trim(),note:F.note.trim(),km:kmNow()}}
+    Object.assign(body,{action:'addTask',key:U.pass,groups:F.groups.join(','),due:new Date(due).toISOString()});
+    const b=$('#tkAdd');b.disabled=true;b.textContent='Berilmoqda…';
+    try{const j=await cpost(body);if(!j||!j.ok)throw 0;ui.tk=null;toast('Vazifa berildi');await loadT(true);teacherHome('tasks')}
+    catch(e){toast('Berilmadi. Qayta urining.');b.disabled=false;b.textContent='Vazifa berish'}};
+  /* the list */
+  const tkOf=id=>(TD.tasks||[]).find(x=>x.id===id);
+  document.querySelectorAll('[data-tko]').forEach(b=>b.onclick=()=>{keep();ui.tkOpen=ui.tkOpen===b.dataset.tko?null:b.dataset.tko;tTasks()});
+  const edit=async(body,msg)=>{try{const j=await cpost(Object.assign({action:'editTask',key:U.pass},body));if(!j||!j.ok)throw 0;if(msg)toast(msg);await loadT(true);keep();tTasks()}catch(e){toast('Xatolik. Qayta urining.')}};
+  document.querySelectorAll('[data-tkx]').forEach(b=>b.onclick=()=>{const t=tkOf(b.dataset.tkx);if(!t)return;b.disabled=true;const d=Math.max(t.due,Date.now())+864e5;edit({id:t.id,due:new Date(d).toISOString()},'Yangi muddat: '+tkTime(d))});
+  document.querySelectorAll('[data-tkh]').forEach(b=>b.onclick=()=>{b.disabled=true;edit({id:b.dataset.tkh,hidden:b.dataset.h==='1'},b.dataset.h==='1'?'Yashirildi: bu vazifa km bermaydi ham, olmaydi ham':'Ko‘rsatildi')});
+  document.querySelectorAll('[data-tkd]').forEach(b=>b.onclick=()=>modal('<h3>Vazifani o‘chirasizmi?</h3><p class="muted" style="margin-top:6px">O‘quvchilar uni boshqa ko‘rmaydi. Bu vazifa uchun berilgan va olingan '+XU+' hisobdan chiqadi.</p>',
+    [{t:'Bekor qilish'},{t:'O‘chirish',cls:'red',f:()=>edit({id:b.dataset.tkd,remove:true},'O‘chirildi')}]));
+  /* his ticks: shown at once, saved in the background, then fresh data (written tasks); a map task's "Uzr" waits for the server */
+  document.querySelectorAll('[data-tkm]').forEach(b=>b.onclick=async()=>{const t=tkOf(b.dataset.tkm);if(!t)return;const sid=b.dataset.sid,st=b.classList.contains('on')?'':b.dataset.st;
+    keep();if(t.kind==='free'){const S=TD.tst[t.id]=TD.tst[t.id]||{};S[sid]=st==='ok'?['ok',t.km]:st==='late'?['late',0]:st==='no'?['miss',-TK_PEN*t.km]:st==='ex'?['ex',0]:[t.due>Date.now()?'open':'wait',0];tTasks()}else b.disabled=true;
+    try{const j=await cpost({action:'markTask',key:U.pass,id:t.id,sids:[sid],st});if(!j||!j.ok)throw 0;tkReload(t.kind==='free'?2500:0)}catch(e){toast('Saqlanmadi. Qayta urining.');tkReload(0)}});
+  document.querySelectorAll('[data-tka]').forEach(b=>b.onclick=()=>{const t=tkOf(b.dataset.tka);if(!t)return;const S=mine(t),un=Object.keys(S).filter(id=>['open','wait','na'].includes(S[id][0]));
+    modal(`<h3>${un.length} o‘quvchini “✓ O‘z vaqtida bajardi” deb belgilaysizmi?</h3><p class="muted" style="margin-top:6px">Belgilanmagan hamma o‘quvchi +${t.km} ${XU} oladi. Keyin har birini alohida o‘zgartirish mumkin.</p>`,
+      [{t:'Bekor qilish'},{t:'Belgilash',cls:'red',f:async()=>{keep();un.forEach(id=>{(TD.tst[t.id]=TD.tst[t.id]||{})[id]=['ok',t.km]});tTasks();
+        try{const j=await cpost({action:'markTask',key:U.pass,id:t.id,sids:un,st:'ok'});if(!j||!j.ok)throw 0;toast(un.length+' o‘quvchi belgilandi');tkReload(1500)}catch(e){toast('Saqlanmadi. Qayta urining.');tkReload(0)}}}])});
+}
 /* ---------- monitoring (Multi-Level, 25.11.2026): what each student does, every checked result with every answer ---------- */
 function resRow(r,who){const pc=pctOf(r);
   return `<button class="rrow lnkrow" data-rp="${r.p}"><span class="rsc ${pcCls(pc)}">${r.k==='exam'&&r.b!=null?r.b:r.ok+'/'+r.of}</span>
@@ -2311,7 +2777,7 @@ async function teacherStudent(id){
       ${r.tgu?`<a class="btn ghost tgb" href="https://t.me/${esc(r.tgu.slice(1))}" target="_blank" rel="noopener">${TGI}<span>${esc(r.tgu)}</span></a>`:''}
       ${r.tg?`<button class="btn ghost" id="tgUn">Telegramni uzish</button>`:''}
       <button class="btn ghost" id="stEdit">✎ Tahrirlash</button>
-      ${r.type!=='guest'?`<button class="btn ghost" id="pinReset">${r.hasPin?'Parolni yangilash':'Parol hali yo‘q'}</button>`:''}
+      ${r.type!=='guest'?`<button class="btn ghost" id="pinReset">${r.hasPin?'Parolni yangilash':'Parol hali yo‘q'}</button>`:''}${LC&&r.id&&r.type!=='guest'?LC.btn('one'):''}
       ${G3?'':`<button class="btn ghost" id="aiOf">${AI_SVG.replace('<svg','<svg width="18" height="18"')}<span>AI tekshiruvlari</span></button>`}</div>
     ${tStuAct(j)}
     <h2 class="sech">Topshiriqlar</h2>
@@ -2328,6 +2794,7 @@ async function teacherStudent(id){
   const pr=$('#pinReset');if(pr)pr.onclick=()=>{if(!r.hasPin){toast('O‘quvchi hali parol o‘rnatmagan');return}
     modal(`<h3>${esc(j.student.name)} uchun parolni yangilaysizmi?</h3><p class="muted" style="margin-top:6px">Eski parol ishlamay qoladi. Keyingi kirishda o‘quvchi yangi parol o‘ylab topadi.</p>`,
       [{t:'Bekor qilish'},{t:'Yangilash',cls:'red',f:async()=>{try{const x=await cpost({action:'resetPin',key:U.pass,id});if(!x.ok)throw 0;toast('Parol yangilandi');TD=null;teacherStudent(id)}catch(e){toast('Xatolik')}}}])};
+  const lo=$('#lcOne');if(lo)lo.onclick=()=>LC.print([{id:j.student.id,name:j.student.name,group:j.student.group}]);
 }
 function testBars(st){
   const W=600,H=110,bw=W/BOOSTER_TESTS;const m=Object.fromEntries(st.res);

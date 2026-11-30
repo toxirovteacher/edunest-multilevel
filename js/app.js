@@ -812,6 +812,11 @@ function zeroWhy(p,s){const x=s.xs||[];switch(x[3]){
 /* the Reading Part 1 Booster (api v9): a first reading under 3 s per question (6 gaps) gives 0 km, as fair.ts boosterEarn (secs = the page's own rounding) */
 const bxFast=(p,r)=>v9(p)&&!!r&&Math.round(Math.max(1000,+r.time||0)/1000)<((p.rules||{}).fast||3)*6;
 const slowTx=p=>` Shoshilmang: birinchi urinishda savoliga ${(p.rules||{}).fast||3} soniyadan kam vaqt ketsa — 0 ${XU}.`;
+/* api v10 (30.11.2026 evening, his "we need to remove 3 seconds timer on some tasks and tests like listening exercises and mock tests"):
+   no speed rule for a mock, a Listening booster test or a listening material (p.rules.fx = fair.ts stepMat + fastFree; build.py checks
+   LISTEN against the materials). Exercises, grammar, vocabulary and the Reading Part 1 Booster keep it */
+const LISTEN=/^(?:lp|lf|lb|ml|lm|nm)\d/;
+const fastFree=(p,l)=>{const m=/^(mashq|grammar|lb)\.html#d=([a-z0-9-]+)&x=([\w-]+)/.exec(l||'');return !!(((p&&p.rules)||{}).fx&&m&&(m[3]==='all'||m[1]==='lb'||LISTEN.test(m[2])))};
 /* the map sheet's text for a step not done yet (api v9): what to do, and whether it gives km */
 function stepTx9(p,t,s){const k=stepKind(s.l),up=`${t.xpEach} ${XU} gacha`;
   if(k==='s')return `So‘z ro‘yxatini oching va o‘qib chiqing (kamida 1 daqiqa), keyin “Bajardim”ni bosing — keyingi bosqich ochiladi. So‘z ro‘yxati uchun km berilmaydi: ${KM_ONLY}.`;
@@ -819,17 +824,17 @@ function stepTx9(p,t,s){const k=stepKind(s.l),up=`${t.xpEach} ${XU} gacha`;
     :`Materialni oching va o‘qib chiqing (kamida 1 daqiqa), keyin “Bajardim”ni bosing — keyingi bosqich ochiladi. Izohlar uchun km berilmaydi: ${KM_ONLY}.`;
   if(k==='w')return `Topshiriqni oching va javobingizni yozing (kamida 30 so‘z), keyin “Bajardim”ni bosing. ${p.ai?`Yozgach “AI bilan tekshirish”ni bosing: km birinchi AI bahosiga qarab beriladi — ${up}, kamida ${aiPass(p)}/${aiOf(p)} bo‘lsa.`:`Km faqat AI tekshiruvi bahosiga qarab beriladi (kamida ${aiPass(p)}/${aiOf(p)}).`}`;
   if(k==='o')return 'Topshiriqni bajaring va “Bajardim” ni bosing — keyingi bosqich ochiladi. Bu bosqichda tekshiriladigan javob yo‘q: km berilmaydi.';
-  if(lbStep(s.l))return `Testni oching va 5 ta bosqichni (A–E) oxirigacha bajaring: hisobot sahifasida “Bajardim” tugmasi chiqadi. A bosqichidagi birinchi urinish natijasiga qarab ${up} olasiz (kamida ${passPc(p,0)}).${slowTx(p)}`;
-  return `Mashqni oching va oxirigacha bajaring: javoblar tekshirilgach “Bajardim” tugmasi chiqadi. ${up} olasiz: kilometrlar birinchi tekshiruvdagi to‘g‘ri javoblarga qarab beriladi (kamida ${passPc(p,0)}).${slowTx(p)}`}
+  if(lbStep(s.l))return `Testni oching va 5 ta bosqichni (A–E) oxirigacha bajaring: hisobot sahifasida “Bajardim” tugmasi chiqadi. A bosqichidagi birinchi urinish natijasiga qarab ${up} olasiz (kamida ${passPc(p,0)}).${fastFree(p,s.l)?'':slowTx(p)}`;
+  return `Mashqni oching va oxirigacha bajaring: javoblar tekshirilgach “Bajardim” tugmasi chiqadi. ${up} olasiz: kilometrlar birinchi tekshiruvdagi to‘g‘ri javoblarga qarab beriladi (kamida ${passPc(p,0)}).${fastFree(p,s.l)?'':slowTx(p)}`}
 /* the XP a step will give when it is marked now = fair.ts stepEarn: the first checked attempt the server has (p.res), else the score
    on this device; 0 under half (a mock: under 3/10). The server's answer to "mark" then gives the exact number.
-   api v9: nothing checked = 0 km ('n'), a first attempt under 3 s per question = 0 km ('f') */
+   api v9: nothing checked = 0 km ('n'), a first attempt under 3 s per question = 0 km ('f'; v10: not for listening or a mock) */
 function xpGuess(p,l,xp,info){const r=(p&&p.rules)||{},m=/^(?:mashq|grammar|lb)\.html#d=([a-z0-9-]+)&x=([\w-]+)/.exec(l||''),z=r.none===0?[0,null,null,'n']:[xp,null,null];
   if(!r.fair)return [xp,null,null];if(!m)return z;
   const ex=m[2]==='all',x=ex?'exam':m[2],f=(p.res||[]).filter(q=>q.d===m[1]&&q.x===x&&q.of>0).sort((a,b)=>a.p-b.p)[0];
   let ok=0,of=0;if(f){ok=f.ok;of=f.of}else String(info||'').replace(/(\d+)\s*\/\s*(\d+)/g,(_,a,b)=>{ok+=+a;of+=+b;return ''});
   if(!(of>0))return z;ok=Math.min(ok,of);
-  if(r.none===0&&r.fast&&f&&f.sec!=null&&f.sec<r.fast*of)return [0,ok,of,'f'];
+  if(r.none===0&&r.fast&&f&&f.sec!=null&&f.sec<r.fast*of&&!fastFree(p,l))return [0,ok,of,'f'];
   const ps=((r.pass||[])[ex?1:0])||(ex?[3,10]:[1,2]);
   return [ps[1]*ok>=ps[0]*of?Math.round(xp*ok/of):0,ok,of]}
 function xpAdd(p,n){p.xp.A+=n;p.xp.an++;p.xp.T+=n;meBoard(p)}
@@ -955,7 +960,7 @@ function xpNewCard(p){if(v9(p))return kmNewCard(p);if(!fairOn(p)||!U||store(ST+'
 function kmNewCard(p){if(!U||store(ST+'km2:'+U.id))return '';
   return `<section class="card xpnew" aria-label="Kilometrlar qayta hisoblandi"><b>📏 Kilometrlar qayta hisoblandi</b>
     <p>Endi km faqat <b>javoblari tekshiriladigan ishlar</b> uchun beriladi: mashq, grammatika, Listening booster, mock test va AI tekshirgan yozish — birinchi urinishdagi to‘g‘ri javoblarga qarab.</p>
-    <p><b>Dars, so‘z ro‘yxati va izohlar</b> uchun km berilmaydi: ular keyingi bosqichni ochadi. Birinchi urinishda savoliga ${(p.rules||{}).fast||3} soniyadan kam vaqt ketsa ham 0 km. Eski natijalar ham shu qoida bilan qayta hisoblandi, shuning uchun ba’zilarning kilometri kamaydi.</p>
+    <p><b>Dars, so‘z ro‘yxati va izohlar</b> uchun km berilmaydi: ular keyingi bosqichni ochadi. ${(p.rules||{}).fx?`Birinchi urinishda savoliga ${(p.rules||{}).fast||3} soniyadan kam vaqt ketsa ham 0 km (mashq, grammatika va Reading Part 1 Booster; Listening va mock testlarda bu qoida yo‘q).`:`Birinchi urinishda savoliga ${(p.rules||{}).fast||3} soniyadan kam vaqt ketsa ham 0 km.`} Eski natijalar ham shu qoida bilan qayta hisoblandi, shuning uchun ba’zilarning kilometri kamaydi.</p>
     <div class="xpn-b"><a class="btn ghost" href="#/me/liga" id="xpnMore" data-rules="1">Qoidalarni ko‘rish</a><button class="btn red" id="xpnOk" type="button" data-k="km2">Tushunarli</button></div></section>`}
 function drawMe(){
   const tab=ui.stab;rulesSync(P);
@@ -1581,7 +1586,7 @@ function xpRulesHTML(p){const r=p.rules||{};
     <p><b>Reading Part 1 Booster:</b> o‘qishda 6 tadan kamida ${r.bpass||3} ta to‘g‘ri bo‘lsa ${bxp(p,r.bpass||3)}–${bxp(p,6)} km, kam bo‘lsa 0 km.</p>
     ${v9(p)?`<p><b>Dars, so‘z ro‘yxati va izohlar:</b> km berilmaydi. O‘qib chiqib “Bajardim” desangiz, keyingi bosqich ochiladi.</p>
     <p><b>Yozish topshirig‘i:</b> km birinchi AI tekshiruvi bahosiga qarab: bosqich kilometri × AI bahosi / ${aiOf(p)}, kamida ${aiPass(p)}/${aiOf(p)}. AI tekshiruvisiz — 0 km.</p>
-    <p><b>Juda tez ishlash:</b> birinchi urinishda savoliga ${r.fast||3} soniyadan kam vaqt ketsa — 0 km (mashq, mock test va Booster).</p>`
+    <p><b>Juda tez ishlash:</b> birinchi urinishda savoliga ${r.fast||3} soniyadan kam vaqt ketsa — 0 km ${r.fx?'(mashq, grammatika va Reading Part 1 Booster). Listening mashqlari, Listening booster va mock testlarda bu qoida yo‘q.':'(mashq, mock test va Booster).'}</p>`
     :`<p><b>Dars, so‘zlar va yozish bosqichlari:</b> o‘qib yoki yozib “Bajardim” desangiz — belgilangan km.</p>`}
     <p><b>Ketma-ket kirgan kunlar uchun sovg‘a:</b> ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} km — har biri faqat bir marta.</p>
     <p class="muted">30-noyabrdan oldingi natijalar ham shu qoida bilan qayta hisoblangan.</p></div>`}

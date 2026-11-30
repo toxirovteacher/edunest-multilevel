@@ -164,7 +164,8 @@ const FEEL=(()=>{
    and HL.clear() / HL.clear(prefix) when an attempt starts again. */
 const HL=(()=>{
   const HOLD=380,EDGE=44;
-  const SKIP='.gapw,.pick,.fix,.num,.qm,select,option,input,textarea,button,sup,.nt,mark:not(.uh)>b';   // never inside a highlight
+  const SKIP0='.gapw,.pick,.fix,.num,.qm,select,option,input,textarea,button,sup,.nt,mark:not(.uh)>b',CONT0='#scr,.qs,.paper,.instr';
+  let SKIP=SKIP0,CONT=CONT0;   // never inside a highlight / one text; a page can add its own with the options skip and cont (30.11.2026)
   const NOGO='input,select,textarea,button,a,label,.gapw,.pick,.fix';                                    // a press here never selects
   const isW=c=>!!c&&/[\p{L}\p{N}'’‘-]/u.test(c);
   const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -183,7 +184,7 @@ const HL=(()=>{
       else if(c.nodeType===1){if(c.matches(SKIP)||c.tagName==='BR'){brk=true;continue}
         const d=getComputedStyle(c).display,b=d!=='inline'&&d!=='contents';if(b)brk=true;rec(c);if(b)brk=true}}})(u);
     return B}
-  const cont=u=>u.closest('#scr,.qs,.paper,.instr')||u;   // one selection may run over several blocks of ONE text, never into another
+  const cont=u=>u.closest(CONT)||u;   // one selection may run over several blocks of ONE text, never into another
   const sortR=R=>R.sort((a,b)=>a[0]-b[0]);
   function cut(R,s,e){const out=[];R.forEach(r=>{if(r[1]<=s||r[0]>=e){out.push(r);return}if(r[0]<s)out.push([r[0],s,r[2]]);if(r[1]>e)out.push([e,r[1],r[2]])});return out}
   // pieces of one block that overlap or touch become one piece (they belong to one highlight by then)
@@ -365,9 +366,11 @@ const HL=(()=>{
     if(K&&K.indexOf(p)===0){const ids=Object.keys(D);D={};repaint(ids)}}
 
   /* o: {ns, root, key()→storage key or null (null = no highlighting here), units (selector), sub {zone: selector},
-         out (selector: blocks inside these are not used), top()→bottom edge of the bars at the top,
+         out (selector: blocks inside these are not used), skip (selector: more pieces never inside a highlight, like a gap),
+         cont (selector: more boxes whose blocks are one text), top()→bottom edge of the bars at the top,
          bottom()→height of the bars at the bottom, off (true = engine not used on this page)} */
   function init(o){O=o;if(o.ns){lset(o.ns+'hlc',null);lset(o.ns+'hltip',null)}   // leftovers of the first version (pen colour, hint closed)
+    SKIP=o.skip?SKIP0+','+o.skip:SKIP0;CONT=o.cont?CONT0+','+o.cont:CONT0;
     if(o.off)return;const root=document.querySelector(o.root);if(!root)return;W=innerWidth;
     new MutationObserver(()=>scan()).observe(root,{childList:true});
     root.addEventListener('pointerdown',mDown);
@@ -1241,6 +1244,28 @@ function xDoc(g){const id=g.k==='bx'?'#rb1':g.d;
 function xGapCtx(x,n){let t=String(x||'');const re=new RegExp('\\{\\{'+n+'(?::[^}]*)?\\}\\}');
   if(t.length>280){const ps=t.match(/[^.!?\n]+[.!?]*\s*/g)||[t],i=ps.findIndex(p=>re.test(p));if(i>=0)t=(i>0?'… ':'')+ps[i].trim()+(i<ps.length-1?' …':'')}
   return rich(t).replace(/\n/g,'<br>').replace(/\{\{(\d+)(?::[^}]*)?\}\}/g,(m,k)=>k===String(n)?'<span class="xc-gap" aria-label="bo‘sh joy">____</span>':'…')}
+/* the whole text a question is about (30.11.2026 afternoon, his "some of the question's answer is not in the text"): Reading Part 1
+   ("use a word which is somewhere in the rest of the text"), Parts 4–5 (questions about a passage), the texts A–H of the Part 2 B1
+   pack, a word box, a Booster text. Read-only: every gap is a numbered blank, this question's gap is red. With ev (after checking,
+   and in the list) the right answer is marked green where it stands in the text. A gap waits as one private-use letter meanwhile,
+   so marking an answer such as "7" never touches a gap's number. */
+const xGp=k=>'\uE000'+String.fromCharCode(0xE100+(+k)),xGb=(h,n)=>h.replace(/\uE000([\uE100-\uF8FF])/g,(m,c)=>{const k=c.charCodeAt(0)-0xE100;
+  return `<span class="xpg${String(k)===String(n)?' me':''}"${String(k)===String(n)?' aria-label="shu savolning bo‘sh joyi"':''}><sup>${k}</sup>______</span>`});
+function xEvH(h,ev){ev=(ev||[]).map(a=>String(a||'').trim()).filter(Boolean);if(!ev.length)return h;   /* outside tags only */
+  const re=new RegExp('(^|[^\\p{L}\\p{N}’\'-])('+ev.map(a=>esc(a).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\p{L}\\p{N}’\'-])','giu');
+  return h.split(/(<[^>]*>)/).map((x,i)=>i%2?x:x.replace(re,'$1<mark class="xev">$2</mark>')).join('')}
+function xTx(x,n,ev,r){return xGb(xEvH((r?rich:esc)(String(x==null?'':x)).replace(/\{\{(\d+)(?::[^}]*)?\}\}/g,(m,k)=>xGp(k)),ev),n).replace(/\n/g,'<br>')}
+function xPasH(Q,ev){const P=Q&&Q.pb;if(!P)return '';ev=ev?Q.ev:null;
+  if(P.side)return P.side.map(i=>`<div class="xpb"><b class="xpu">${esc(i[0])}${i[1]?'. '+esc(i[1]):''}</b>${i[2]?`<p class="xpu">${esc(i[2])}</p>`:''}</div>`).join('');
+  if(P.bx)return `<h3 class="xpu">${esc(P.bx.title||'')}</h3>`+String(P.bx.text||'').split(/\n\s*\n/).map(p=>`<p class="xpu">${xGb(xEvH(esc(p).replace(/\{(\d)\}/g,(m,k)=>xGp(k)),ev),Q.pn)}</p>`).join('');
+  return P.bl.map(b=>{
+    if(b.t==='h')return `<h3 class="xpu">${xEvH(rich(b.x),ev)}</h3>`;
+    if(b.t==='sub')return `<h4 class="xpu">${xEvH(rich(b.x),ev)}</h4>`;
+    if(b.t==='p'||b.t==='rp')return `<p class="xpu">${xTx(b.x,Q.pn,ev,1)}</p>`;
+    if(b.t==='box')return `<div class="xpb"><b class="xpu">${esc(b.n)}${b.title?'. '+esc(b.title):''}</b><p class="xpu">${xTx(b.x,Q.pn,ev,0)}</p></div>`;
+    if(b.t==='chips'&&Array.isArray(b.x))return `<div class="chips">${b.x.map(w=>w[0]==='~'?`<s>${esc(w.slice(1))}</s>`:`<span${(ev||[]).some(a=>norm(a)===norm(w))?' class="xev"':''}>${esc(w)}</span>`).join('')}</div>`;
+    return ''}).join('')}
+const xPasBox=(Q,ev)=>{const h=xPasH(Q,ev);return h?`<section class="xpm" aria-label="Matn"><p class="xpm-h">📖 Matn: javobni shu yerdan toping</p>${h}</section>`:''};
 function xQm(D,e,ex){const n=e.n,secs=ex?D.sections:D.sections.filter(s=>String(s.id)===e.x),s=(secs.length?secs:D.sections).find(s=>s.ans&&s.ans[n]);if(!s)return null;
   const Q={acc:s.ans[n],t:'gap',ctx:'',opts:null,note:s.notes&&s.notes[n]?rich(s.notes[n]).replace(/\n/g,'<br>'):'',part:ex?s.label+(s.title?' · '+s.title:''):'',listen:s.kind==='listen'};
   const q=(s.qs||[]).find(q=>String(q.n)===n);
@@ -1265,6 +1290,15 @@ function xQm(D,e,ex){const n=e.n,secs=ex?D.sections:D.sections.filter(s=>String(
       let t=(ss[i]||'').trim();
       for(let k=i-1;k>=0&&k>=i-4&&t.replace(/\[\d{1,2}\]/g,'').replace(/[^A-Za-z0-9]/g,'').length<40;k--)t=(ss[k]+t).trim();   /* a short sentence ("… buy it. [15]", "Oh, right. [27]"): the sentence(s) before it too */
       Q.scr=esc(t.split(mk).map(x=>x.replace(/\[\d{1,2}\]/g,'')).join('\u0001')).replace('\u0001','<mark>'+mk+'</mark>').replace(/\n/g,'<br>')}}
+  /* 30.11.2026 afternoon: the task's instruction, the whole text (reading; a Part 2–3 box question already shows its own text, the B1
+     pack's people also need the texts A–H behind the letters), the right answer to mark in it (a gap's answer), and the exercise's own
+     audio (a mock has one file for the whole test, so none there) */
+  Q.ins=String(s.instr||'');Q.sid=String(s.id);Q.pn=n;
+  if(s.kind==='read'){const bl=s.blocks||[];
+    if(bl.some(b=>b.t==='box'&&String(b.n)===n)){if(side.some(i=>i[2]))Q.pb={side}}
+    else if(bl.some(b=>b.t==='p'||b.t==='rp'||b.t==='box'||b.t==='chips'))Q.pb={bl};
+    if(Q.pb&&Q.t==='gap')Q.ev=Q.acc}
+  if(Q.listen&&/\.mp3$/i.test(String(s.audio||''))&&!(D.exam&&D.exam.audio===s.audio))Q.au=String(s.audio);
   return Q}
 const gNs=x=>[...String(x).matchAll(/\{\{(\d+)\}\}/g)].map(m=>m[1]);
 function gItems(sec){const out=[],nt=sec.notes||{};   /* the grammar page's itemsOf(): the numbers in its saved answers are these items, 1, 2, 3 … */
@@ -1274,7 +1308,7 @@ function gItems(sec){const out=[],nt=sec.notes||{};   /* the grammar page's item
     else if(q.t==='gap'){const ns=gNs(q.x);if(ns.length)out.push({t:'gap',...c,x:q.x,ns,note:nt[ns[0]]||''})}});
   return out}
 function xQgr(D,e){const s=D.sections.find(s=>String(s.id)===e.x);if(!s)return null;const it=gItems(s)[+e.n-1];if(!it)return null;
-  const Q={t:'none',ctx:'',note:it.note?rich(it.note).replace(/\n/g,'<br>'):'',part:'',say:it.say?esc(String(it.say).replace(/[\x00-\x1f]/g,'')):''};
+  const Q={t:'none',ctx:'',note:it.note?rich(it.note).replace(/\n/g,'<br>'):'',part:'',say:it.say?esc(String(it.say).replace(/[\x00-\x1f]/g,'')):'',ins:String(s.instr||''),sid:String(s.id)};
   const lead=it.q&&it.t!=='mcq'?rich(it.q)+'<br>':'';
   if(it.t==='mcq'){Q.ctx=it.q?rich(it.q).replace(/_{3,}/g,'<span class="xc-gap">____</span>'):'';Q.opts=(it.o||[]).map(([L,t])=>[String(L),rich(t)]);Q.acc=s.ans[it.n]||[''];if(!it.say)Q.t='opt'}
   else if(it.t==='gap'){Q.ctx=lead+rich(it.x).replace(/\n/g,'<br>').replace(/\{\{(\d+)\}\}/g,'<span class="xc-gap">____</span>');Q.ns=it.ns;Q.accs=it.ns.map(k=>s.ans[k]||['']);if(!it.say)Q.t='gaps'}
@@ -1282,7 +1316,8 @@ function xQgr(D,e){const s=D.sections.find(s=>String(s.id)===e.x);if(!s)return n
   return Q}
 function xQbx(T,e){const t=(Array.isArray(T)?T:[]).find(t=>String(t.id)===e.x),i=+e.n,a=t&&(t.ans||[])[i-1];if(a==null)return null;
   const g=String(t.text||'').replace(/\{(\d)\}/g,(m,k)=>+k===i?'\u0001':'…'),x=((g.replace(/\n+/g,' ').match(/[^.!?]+[.!?]+/g)||[g]).find(s=>s.includes('\u0001'))||'').trim();
-  return {t:'gap',acc:[a],ctx:esc(x).replace('\u0001','<span class="xc-gap" aria-label="bo‘sh joy">____</span>'),note:'',part:'Test '+t.id+' · '+(t.title||'')}}
+  return {t:'gap',acc:[a],ctx:esc(x).replace('\u0001','<span class="xc-gap" aria-label="bo‘sh joy">____</span>'),note:'',part:'Test '+t.id+' · '+(t.title||''),
+    ins:'Har bir bo‘sh joyga BITTA so‘z yozing. Kerakli so‘z matnning boshqa joyida albatta bor.',pb:{bx:t},pn:String(i),ev:[a],sid:String(t.id)}}   /* the whole text (30.11.2026 afternoon) */
 function xQ(g,D,e){if(e.Q!==undefined)return e.Q;let Q=null;try{if(D)Q=g.k==='bx'?xQbx(D,e):g.k==='gr'?xQgr(D,e):xQm(D,e,g.k==='exam')}catch(x){Q=null}return e.Q=Q}
 const xPick=(g,v)=>{v=String(v==null?'':v);if(g.k==='gr'){const m=/^([A-Za-z])\)\s/.exec(v);if(m)return m[1]}return v};   /* grammar saved "B) went": the option is B */
 function xOpt(Q,v){const o=Q&&Q.opts&&Q.opts.find(o=>norm(o[0])===norm(v));if(!o)return '';return Q.t==='opt'&&o[0].length<3?`<i class="xl">${esc(o[0].toUpperCase())})</i> ${o[1]}`:o[1]}
@@ -1300,7 +1335,7 @@ function xCard(g,e,Q,im){let ops='';
     ops=`<ul class="xc-op">${Q.opts.map(([v,h])=>{const r=acc.includes(norm(v)),w=!r&&norm(v)===me;return `<li class="${r?'r':w?'w':''}"><i>${esc(v.length<3?v.toUpperCase()+')':'')}</i><span>${h}${r?' ✓':w?' ✗':''}</span></li>`}).join('')}</ul>`}
   return `<article class="xc${e.fixed?' fx':''}"><div class="xc-h"><span class="num">${esc(e.n)}</span>${Q&&Q.part?`<span class="xc-p">${esc(Q.part)}</span>`:''}${e.wrong>1?`<em class="xc-r">${e.wrong} marta xato</em>`:''}${e.fixed?'<em class="xc-f">✓ Tuzatildi</em>':''}</div>
     ${im?xImg(im):''}${Q&&Q.ctx?`<div class="xc-q">${Q.say?'🎧 ':''}${Q.ctx}</div>`:''}${ops||`<div class="xc-a"><p class="w"><small>Sizning javobingiz</small><b>${xLab(g,Q,e.a)}</b></p><p class="r"><small>To‘g‘ri javob</small><b>${xRight(g,Q,e)}</b></p></div>`}
-    ${ops&&!norm(e.a)?'<p class="xc-em2">Javob belgilanmagan edi.</p>':''}${Q&&Q.say?`<p class="xc-s">🎧 <i>${Q.say}</i></p>`:''}${Q&&Q.scr?`<p class="xc-s">🎧 Skriptdan: ${Q.scr}</p>`:''}${Q&&Q.note?`<div class="nt"><span class="k">Tahlil</span>${Q.note}</div>`:''}${xLinks(g,e)}</article>`}
+    ${ops&&!norm(e.a)?'<p class="xc-em2">Javob belgilanmagan edi.</p>':''}${Q&&Q.say?`<p class="xc-s">🎧 <i>${Q.say}</i></p>`:''}${Q&&Q.scr?`<p class="xc-s">🎧 Skriptdan: ${Q.scr}</p>`:''}${Q&&Q.note?`<div class="nt"><span class="k">Tahlil</span>${Q.note}</div>`:''}${Q&&Q.pb?`<details class="xpd"><summary>📖 Matnni ko‘rish</summary><div class="xpm in">${xPasH(Q,true)}</div></details>`:''}${xLinks(g,e)}</article>`}
 function xBody(g,E){if(!g.Dst)return '<div class="xg-ld">Savollar yuklanmoqda…</div>';
   const seen={};   /* a picture (the map) once per group, on its first question */
   return (g.Dst==='err'?'<div class="xg-ld">Savol matni yuklanmadi (internet). Javoblaringiz quyida.</div>':'')+E.map(e=>{const Q=g.Dst==='ok'?xQ(g,g.D,e):null,im=Q&&Q.img&&!seen[Q.img.src]?(seen[Q.img.src]=1,Q.img):null;return xCard(g,e,Q,im)}).join('')}
@@ -1308,7 +1343,10 @@ function xGroup(g,E){const o=!!XB.open[g.gk],rp=E.filter(e=>!e.fixed&&e.wrong>1)
   return `<section class="xg" data-g="${esc(g.gk)}"><button type="button" class="xg-h" aria-expanded="${o}"><span class="xg-ic" style="--sc:${XSKC[g.sk]}" aria-hidden="true">${g.sk==='O'?'•':g.sk}</span>
     <span class="xg-t"><b>${esc(xTitle(g))}</b><small>${xDate(g.at)} · ${XSKN[g.sk]}${g.k==='exam'?' · mock':g.k==='bx'?' · Booster':''}${rp&&XB.st!=='rep'?` · ${rp} tasi takroriy`:''}</small></span>
     <span class="xg-n${XB.st==='fixed'?' z':''}">${E.length}</span></button><div class="xg-b"${o?'':' hidden'}>${o?xBody(g,E):''}</div></section>`}
-async function xLoad(g){if(g.Dst||g.busy)return;g.busy=1;try{g.D=await xDoc(g);g.Dst=g.D?'ok':'none'}catch(e){g.Dst='err'}g.busy=0;
+/* 30.11.2026 evening: a second call while the material is still loading (the list opened it, or the practice fetched it ahead) waits for
+   that same load; it returned at once before, so the practice skipped every question of a material that was still loading */
+async function xLoad(g){if(g.Dst)return;if(g.busy)return g.busy;
+  g.busy=(async()=>{try{g.D=await xDoc(g);g.Dst=g.D?'ok':'none'}catch(e){g.Dst='err'}})();await g.busy;g.busy=0;
   const el=document.querySelector(`.xg[data-g="${CSS.escape(g.gk)}"] .xg-b`);if(el&&!el.hidden){el.innerHTML=xBody(g,g.E.filter(xIn));watermark()}}
 function xList(){
   XB.run=null;$('#foot').hidden=true;$('#ttl').textContent='Xatolarim';$('#sub').textContent='Multi-Level · xatolar ustida ishlash';
@@ -1356,9 +1394,13 @@ function xDraw(){const R=XB.run,[g,e]=R.L[R.pos],Q=R.Q,k=R.K,last=!R.L.slice(R.p
   else inp=`<div class="xp-in">${Q.ns.map((n,i)=>`<input data-i="${i}" value="${k?esc((R.v||[])[i]||''):''}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${Q.ns.length>1?(i+1)+'-bo‘sh joy':'Javobingiz'}" aria-label="${i+1}-bo‘sh joy"${k?' disabled':''}>`).join('')}</div>`;
   const right=Q.t==='gaps'?Q.accs.map(a=>esc(a[0])).join(' / '):xRight(g,Q,e);
   const fb=k?`<div class="xp-fb ${k.ok?'ok':'bad'}" role="status"><b>${k.ok?'✓ To‘g‘ri! Bu xato tuzatildi.':'✗ Xato'}</b>${k.ok?'':`<p>To‘g‘ri javob: <b>${right}</b></p>`}${Q.scr?`<p class="xc-s">🎧 Skriptdan: ${Q.scr}</p>`:''}${Q.note?`<div class="nt"><span class="k">Tahlil</span>${Q.note}</div>`:''}</div>`:'';
+  /* 30.11.2026 afternoon: the instruction, an exercise's own audio, the script on request (listening) and the whole text under the card
+     (reading); after checking, the right answer is marked in that text */
+  const lis=Q.listen?(Q.au?`<p class="xp-src">🎧 Audioni qayta tinglashingiz mumkin:</p><audio class="xpau" controls preload="none" src="${esc(Q.au)}"></audio>`
+    :`<p class="xp-src">🎧 Audio bu yerda yo‘q: savolni o‘qing va eslab javob bering${Q.scr?' yoki skriptdan toping':''}.</p>`):'';
   $('#main').innerHTML=`<div class="xb"><div class="xp-top"><b>${R.pos+1} / ${R.L.length}</b><span class="xp-bar"><i style="width:${Math.round((R.pos+(k?1:0))/R.L.length*100)}%"></i></span><b>✓ ${R.ok}</b></div>
     <article class="xp-c"><p class="xp-src">${esc(xTitle(g))}${Q.part?' · '+esc(Q.part):''} · ${esc(e.n)}-savol${e.wrong>1?` · ${e.wrong} marta xato qilingan`:''}</p>
-    ${Q.listen?'<p class="xp-src">🎧 Audio bu yerda yo‘q: savolni o‘qing va eslab javob bering.</p>':''}${Q.img?xImg(Q.img):''}${Q.ctx?`<div class="xc-q">${Q.ctx}</div>`:''}${inp}<div id="xpfb">${fb}</div></article></div>`;
+    ${Q.ins?`<p class="xp-ins">${esc(Q.ins)}</p>`:''}${lis}${Q.img?xImg(Q.img):''}${Q.ctx?`<div class="xc-q">${Q.ctx}</div>`:''}${inp}${Q.scr&&!k?`<details class="xps"><summary>📜 Skriptdan topish</summary><p>${Q.scr}</p></details>`:''}<div id="xpfb">${fb}</div></article>${xPasBox(Q,!!k)}</div>`;
   watermark();
   const f=$('#footin');$('#foot').hidden=false;
   f.innerHTML=`<button class="alt" id="xpx">‹ Ro‘yxat</button><button id="xpn"${!k&&Q.t==='opt'?' disabled style="opacity:.55"':''}>${k?(last?'Natija':'Keyingi savol →'):Q.t==='opt'?'Javobni tanlang':'Tekshirish'}</button>`;
@@ -1462,11 +1504,14 @@ FEEL.init({ns:ST,off:('speak' in H)||('ai' in H),quiet:()=>!!(window.AU&&!window
 /* text highlighter (HL, top of this script; v2 27.11.2026 evening, like the computer IELTS test: yellow only, select → "Highlight",
    a highlight → "Clear" / "Clear all"): the passages, questions, instructions and listening script of every test and exercise.
    Not on vocabulary cards, writing tasks (they hold the AI Writing checker), AI Writing or AI Speaking.
-   Highlights are kept per student, test and part; "Qayta ishlash" and a new mock attempt start with a clean text. */
+   Highlights are kept per student, test and part; "Qayta ishlash" and a new mock attempt start with a clean text.
+   30.11.2026 afternoon (his "make all tests and exercises highlightable"): "Xatolar ustida ishlash" too: the instruction, the question
+   and the whole text under it, kept per test part (zone p = the text, so its highlights stay while the questions of that part change). */
+const xHK=()=>{const R=XB.run,x=R&&R.Q&&R.L[R.pos];return x?ST+'hl:'+UID+':xato:'+x[0].k+':'+x[0].d+':'+(R.Q.sid||x[0].x):null};
 HL.init({ns:ST,root:'#main',off:('speak' in H)||('ai' in H),
-  key:()=>SEC&&H.d&&SEC.kind!=='study'&&SEC.kind!=='write'&&(!EX||EX.view==='part'||EX.view==='review')?ST+'hl:'+UID+':'+H.d+':'+(EX?'x:':'')+SEC.id:null,
-  units:'.instr,.paper h2,.paper>p,.paper .row,.paper h3.sub,.box .boxh>strong,.box>div:not([class]),.side h3,.side li>span,.qs .note,.qs .qh>div',
-  sub:{s:'#scr .script>p:not(.hint)'},out:'#scr,#res,#aft,#pl,.nt',
+  key:()=>'xato' in H?xHK():SEC&&H.d&&SEC.kind!=='study'&&SEC.kind!=='write'&&(!EX||EX.view==='part'||EX.view==='review')?ST+'hl:'+UID+':'+H.d+':'+(EX?'x:':'')+SEC.id:null,
+  units:'.instr,.paper h2,.paper>p,.paper .row,.paper h3.sub,.box .boxh>strong,.box>div:not([class]),.side h3,.side li>span,.qs .note,.qs .qh>div,.xp-c .xp-ins,.xp-c .xc-q',
+  sub:{s:'#scr .script>p:not(.hint)',p:'.xpm .xpu'},out:'#scr,#res,#aft,#pl,.nt',skip:'.xpg,.xc-gap',cont:'.xpm',
   top:()=>{let b=0;for(const s of ['.bar','#xtabs']){const e=document.querySelector(s);if(e&&!e.hidden)b=Math.max(b,e.getBoundingClientRect().bottom)}return b},
   bottom:()=>{const f=$('#foot');return f&&!f.hidden?Math.max(0,innerHeight-f.getBoundingClientRect().top):0}});
 boot();

@@ -1093,6 +1093,11 @@ body.dark .rs-new{background:#11301E;color:#8be0b2}
 .bx-gap.no input{border-bottom-color:var(--red);background:var(--red-l);color:var(--red);width:auto;min-width:150px}
 .bx-gl{border-bottom:1.5px dotted var(--mute);cursor:help}
 .bx-gl:hover{background:var(--amber-l)}
+/* the highlighter (30.11.2026) on the Booster's text: the browser's own selection off there (as in the tests: no Copy / Share menu on a
+   long press), the boxes still take typing; dark mode: dark words on the yellow and on the blue selection */
+.bx-pass,.bx-help{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bx-pass input{-webkit-user-select:text;user-select:text}
+body.dark .bx-pass mark.uh,body.dark .bx-help mark.uh{color:#141B2D}
 .bx-pop{position:absolute;z-index:90;max-width:260px;background:var(--ink);color:var(--card);padding:9px 12px;border-radius:10px;font:600 14px/1.35 Onest,sans-serif;box-shadow:0 12px 30px -10px #0008;animation:bxIn .18s ease}
 .bx-pop small{display:block;opacity:.6;font-size:11px;margin-bottom:2px}
 .bx-cover{position:absolute;inset:0;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);background:color-mix(in srgb,var(--card) 55%,transparent);display:grid;place-items:center;padding:18px}
@@ -2071,4 +2076,17 @@ html.fx :is(button,[role="button"],[role="tab"],[data-go]){-webkit-user-select:n
 .fxsw:focus-visible{outline:2px solid #2457D6;outline-offset:3px}
 body.dark .fxsw{background:#3A4458}
 body.dark .fxsw:checked{background:var(--green)}
+/* ===== HL · text highlighter (v2 27.11.2026 evening, like the computer IELTS test): yellow highlights, the blue selection, the small menu ===== */
+mark.uh{background:#FFEB3B;color:inherit;border-radius:2px;padding:.06em 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+mark.uh.sel{background:#B4D5FE}
+.script mark.uh{background:#FFEB3B;margin:0;padding:.06em 0;border-radius:2px;box-shadow:none}
+.script mark.uh.sel{background:#B4D5FE}
+[data-hu]{overflow-anchor:none}   /* the browser's scroll anchoring must not pick a text that is being re-drawn (the page drifted) */
+@media(hover:hover) and (pointer:fine){[data-hu]{cursor:text}mark.uh[data-g]{cursor:pointer}}
+body.uh-on,body.uh-on *{cursor:text!important}
+.uhm{position:fixed;z-index:55;min-width:150px;display:flex;flex-direction:column;padding:5px;border-radius:12px;background:#fff;border:1px solid #D5DBE6;box-shadow:0 12px 30px rgba(20,27,45,.24)}
+.uhm.hid{visibility:hidden}
+.uhm button{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:#141B2D;font:inherit;font-size:15px;font-weight:700;text-align:left;white-space:nowrap;cursor:pointer}
+.uhm button:hover,.uhm button:focus-visible{background:#EEF2F8;outline:none}
+.uhm .uhsw{flex:none;width:16px;height:16px;border-radius:4px;background:#FFEB3B;box-shadow:inset 0 0 0 1px rgba(20,27,45,.2)}
 

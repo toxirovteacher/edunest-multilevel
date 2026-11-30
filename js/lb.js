@@ -165,7 +165,8 @@ const FEEL=(()=>{
    and HL.clear() / HL.clear(prefix) when an attempt starts again. */
 const HL=(()=>{
   const HOLD=380,EDGE=44;
-  const SKIP='.gapw,.pick,.fix,.num,.qm,select,option,input,textarea,button,sup,.nt,mark:not(.uh)>b';   // never inside a highlight
+  const SKIP0='.gapw,.pick,.fix,.num,.qm,select,option,input,textarea,button,sup,.nt,mark:not(.uh)>b',CONT0='#scr,.qs,.paper,.instr';
+  let SKIP=SKIP0,CONT=CONT0;   // never inside a highlight / one text; a page can add its own with the options skip and cont (30.11.2026)
   const NOGO='input,select,textarea,button,a,label,.gapw,.pick,.fix';                                    // a press here never selects
   const isW=c=>!!c&&/[\p{L}\p{N}'’‘-]/u.test(c);
   const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -184,7 +185,7 @@ const HL=(()=>{
       else if(c.nodeType===1){if(c.matches(SKIP)||c.tagName==='BR'){brk=true;continue}
         const d=getComputedStyle(c).display,b=d!=='inline'&&d!=='contents';if(b)brk=true;rec(c);if(b)brk=true}}})(u);
     return B}
-  const cont=u=>u.closest('#scr,.qs,.paper,.instr')||u;   // one selection may run over several blocks of ONE text, never into another
+  const cont=u=>u.closest(CONT)||u;   // one selection may run over several blocks of ONE text, never into another
   const sortR=R=>R.sort((a,b)=>a[0]-b[0]);
   function cut(R,s,e){const out=[];R.forEach(r=>{if(r[1]<=s||r[0]>=e){out.push(r);return}if(r[0]<s)out.push([r[0],s,r[2]]);if(r[1]>e)out.push([e,r[1],r[2]])});return out}
   // pieces of one block that overlap or touch become one piece (they belong to one highlight by then)
@@ -366,9 +367,11 @@ const HL=(()=>{
     if(K&&K.indexOf(p)===0){const ids=Object.keys(D);D={};repaint(ids)}}
 
   /* o: {ns, root, key()→storage key or null (null = no highlighting here), units (selector), sub {zone: selector},
-         out (selector: blocks inside these are not used), top()→bottom edge of the bars at the top,
+         out (selector: blocks inside these are not used), skip (selector: more pieces never inside a highlight, like a gap),
+         cont (selector: more boxes whose blocks are one text), top()→bottom edge of the bars at the top,
          bottom()→height of the bars at the bottom, off (true = engine not used on this page)} */
   function init(o){O=o;if(o.ns){lset(o.ns+'hlc',null);lset(o.ns+'hltip',null)}   // leftovers of the first version (pen colour, hint closed)
+    SKIP=o.skip?SKIP0+','+o.skip:SKIP0;CONT=o.cont?CONT0+','+o.cont:CONT0;
     if(o.off)return;const root=document.querySelector(o.root);if(!root)return;W=innerWidth;
     new MutationObserver(()=>scan()).observe(root,{childList:true});
     root.addEventListener('pointerdown',mDown);

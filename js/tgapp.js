@@ -10,8 +10,9 @@
       - "Telegram’ni ulash" (the reminder on the home page) links in one tap, without the other bot.
    3. Inside Telegram, on every page: Telegram's own back button presses the page's back button; a swipe down no longer closes
       the app while scrolling; Telegram's header takes the page's colours; links to other sites open in Telegram / the browser.
-      On phones (Telegram 8.0+) the app opens FULL SCREEN (the owner asked for it on 1 Dec 2026): the page then runs under the
-      status bar and Telegram's own buttons, so what the page pins to the top moves below them (see fsApply below).
+      In Telegram's apps (Telegram 8.0+: phones and computers, not Telegram Web) the app opens FULL SCREEN (the owner asked for it
+      on 1 Dec 2026): the page then runs under the status bar and Telegram's own buttons, so what the page pins to the top moves
+      below them (see fsApply below).
    How it hooks into js/app.js (only inside Telegram): it replaces three of its functions at run time (tgOffer, tgLinkModal,
    enter → wrapped), and signs in the way app.js start() does for a saved session (U, P, lastFetch, enterApp, route). If those
    names ever change, it falls back to a page reload, which signs in from the saved session. */
@@ -161,10 +162,10 @@
   function setup() {
     try { W.expand(); } catch (e) {}
     if (at('7.7')) try { W.disableVerticalSwipes(); } catch (e) {}
-    if (at('8.0')) {   // full screen on phones
+    if (at('8.0')) {   // full screen in Telegram's apps
       const fs = () => { try { fsApply(); } catch (e) {} };
       try { W.onEvent('fullscreenChanged', fs); W.onEvent('safeAreaChanged', fsKeep); W.onEvent('contentSafeAreaChanged', fsKeep); } catch (e) {}
-      if (!W.isFullscreen && PHONE.test(W.platform || '')) try { W.requestFullscreen(); } catch (e) {}
+      if (!W.isFullscreen && FULL.test(W.platform || '')) try { W.requestFullscreen(); } catch (e) {}
       fs();   // already full screen: opened that way, or the previous page of the app was
     }
     paint();
@@ -222,7 +223,9 @@
     } catch (x) {}
   }
 
-  /* FULL SCREEN on phones (Telegram 8.0+). The page then runs under the phone's status bar and Telegram's own buttons (Close, ⋯).
+  /* FULL SCREEN in Telegram's apps (Telegram 8.0+). The page then runs under the phone's status bar and Telegram's own buttons (Close, ⋯).
+     Asked for on phones and in the computer apps (an app that can't do it just says no, and nothing changes); not in Telegram Web,
+     where it would take over the whole browser.
      Telegram's script keeps their sizes in the css variables --tg-safe-area-inset-* and --tg-content-safe-area-inset-*, so:
      - every fixed or sticky `top` in the page's own css gets + --tga-top (read from the page's style sheets, so new pages and new
        bars of the platform are covered without changes here), the page starts --tga-top lower, and a strip in the header colour
@@ -230,7 +233,7 @@
      - at the bottom the page already makes room for the phone with env(safe-area-inset-bottom), which may be 0 inside Telegram:
        Telegram's number is used when it is bigger. env(safe-area-inset-top) becomes 0: the top is handled as above.
      Nothing of this runs in a normal browser, or while Telegram is not in full screen. */
-  const PHONE = /^(android|android_x|ios)$/;
+  const FULL = /^(android|android_x|ios|tdesktop|macos|unigram)$/;   // Telegram's apps; not Telegram Web (weba, webk)
   const FSK = ST + 'tgaIns';   // the last sizes Telegram sent: the app's next page starts with them instead of 0
   let fsEl = null, capEl = null;
   function fsKeep() {

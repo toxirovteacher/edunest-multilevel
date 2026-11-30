@@ -10,6 +10,8 @@
       - "Telegram’ni ulash" (the reminder on the home page) links in one tap, without the other bot.
    3. Inside Telegram, on every page: Telegram's own back button presses the page's back button; a swipe down no longer closes
       the app while scrolling; Telegram's header takes the page's colours; links to other sites open in Telegram / the browser.
+      On phones (Telegram 8.0+) the app opens FULL SCREEN (the owner asked for it on 1 Dec 2026): the page then runs under the
+      status bar and Telegram's own buttons, so what the page pins to the top moves below them (see fsApply below).
    How it hooks into js/app.js (only inside Telegram): it replaces three of its functions at run time (tgOffer, tgLinkModal,
    enter → wrapped), and signs in the way app.js start() does for a saved session (U, P, lastFetch, enterApp, route). If those
    names ever change, it falls back to a page reload, which signs in from the saved session. */
@@ -159,6 +161,12 @@
   function setup() {
     try { W.expand(); } catch (e) {}
     if (at('7.7')) try { W.disableVerticalSwipes(); } catch (e) {}
+    if (at('8.0')) {   // full screen on phones
+      const fs = () => { try { fsApply(); } catch (e) {} };
+      try { W.onEvent('fullscreenChanged', fs); W.onEvent('safeAreaChanged', fsKeep); W.onEvent('contentSafeAreaChanged', fsKeep); } catch (e) {}
+      if (!W.isFullscreen && PHONE.test(W.platform || '')) try { W.requestFullscreen(); } catch (e) {}
+      fs();   // already full screen: opened that way, or the previous page of the app was
+    }
     paint();
     new MutationObserver(paint).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     addEventListener('hashchange', () => { paint(); syncBack(); });
@@ -177,6 +185,7 @@
     if (!W) return;
     const bar = [...document.querySelectorAll('.topbar, header.bar, .lp-bar')].find(vis);
     const bg = hex(getComputedStyle(document.body).backgroundColor), head = (bar && hex(getComputedStyle(bar).backgroundColor)) || bg;
+    if (capEl) capEl.style.background = head || '';
     if (!bg || head + bg === painted) return;
     painted = head + bg;
     try { if (at('6.9')) W.setHeaderColor(head); } catch (e) {}
@@ -211,6 +220,81 @@
       if (/^(t\.me|telegram\.me)$/i.test(u.hostname) && at('6.1')) { e.preventDefault(); W.openTelegramLink(u.href); }
       else { e.preventDefault(); W.openLink(u.href); }
     } catch (x) {}
+  }
+
+  /* FULL SCREEN on phones (Telegram 8.0+). The page then runs under the phone's status bar and Telegram's own buttons (Close, ⋯).
+     Telegram's script keeps their sizes in the css variables --tg-safe-area-inset-* and --tg-content-safe-area-inset-*, so:
+     - every fixed or sticky `top` in the page's own css gets + --tga-top (read from the page's style sheets, so new pages and new
+       bars of the platform are covered without changes here), the page starts --tga-top lower, and a strip in the header colour
+       (#tgaCap) fills that space under Telegram's buttons;
+     - at the bottom the page already makes room for the phone with env(safe-area-inset-bottom), which may be 0 inside Telegram:
+       Telegram's number is used when it is bigger. env(safe-area-inset-top) becomes 0: the top is handled as above.
+     Nothing of this runs in a normal browser, or while Telegram is not in full screen. */
+  const PHONE = /^(android|android_x|ios)$/;
+  const FSK = ST + 'tgaIns';   // the last sizes Telegram sent: the app's next page starts with them instead of 0
+  let fsEl = null, capEl = null;
+  function fsKeep() {
+    try {
+      const a = W.safeAreaInset || {}, b = W.contentSafeAreaInset || {};
+      sessionStorage.setItem(FSK, JSON.stringify({ t: +a.top || 0, c: +b.top || 0, b: +a.bottom || 0, cb: +b.bottom || 0 }));
+    } catch (e) {}
+  }
+  const envFix = v => v.replace(/env\(\s*safe-area-inset-(top|bottom)\s*(?:,[^)]*)?\)/g,
+    (m, side) => side === 'top' ? '0px' : 'max(env(safe-area-inset-bottom, 0px), var(--tga-bot, 0px))');
+  function fsRules(list, out) {
+    for (const r of list) {
+      let wrap = '';
+      try {
+        if (window.CSSMediaRule && r instanceof CSSMediaRule) wrap = '@media ' + r.media.mediaText;
+        else if (window.CSSSupportsRule && r instanceof CSSSupportsRule) wrap = '@supports ' + r.conditionText;
+      } catch (e) {}
+      if (wrap) {
+        const inner = [];
+        try { fsRules(r.cssRules, inner); } catch (e) {}
+        if (inner.length) out.push(wrap + '{' + inner.join('') + '}');
+        continue;
+      }
+      const s = r.style;
+      if (!s || !r.selectorText) continue;
+      let d = '';
+      if (s.cssText.indexOf('safe-area-inset-') >= 0)
+        for (const m of s.cssText.matchAll(/(?:^|;)\s*([\w-]+)\s*:\s*([^;]*safe-area-inset-[^;]*?)\s*(!\s*important)?\s*(?=;|$)/g))
+          d += m[1] + ':' + envFix(m[2]) + (m[3] ? '!important' : '') + ';';
+      const top = s.getPropertyValue('top').trim();
+      if (/^(fixed|sticky|-webkit-sticky)$/.test(s.getPropertyValue('position').trim()) && top && top !== 'auto')
+        d += 'top:calc(' + envFix(top) + ' + var(--tga-top, 0px))' + (s.getPropertyPriority('top') ? '!important' : '') + ';';
+      if (d) out.push(r.selectorText + '{' + d + '}');
+    }
+  }
+  function fsApply() {
+    const on = !!(W && W.isFullscreen);
+    if (on && !fsEl) {
+      let k = {};
+      try { k = JSON.parse(ss(FSK) || '{}') || {}; } catch (e) {}
+      const px = n => (+n || 0) + 'px';
+      const out = [];
+      for (const sh of document.styleSheets) {
+        let rs = null;
+        try { rs = sh.cssRules; } catch (e) {}   // another site's sheet (the fonts) can't be read: nothing is pinned there
+        if (rs) fsRules(rs, out);
+      }
+      fsEl = document.createElement('style');
+      fsEl.id = 'tgaFs';
+      fsEl.textContent =
+        'html.tga-fs{--tga-top:calc(var(--tg-safe-area-inset-top, ' + px(k.t) + ') + var(--tg-content-safe-area-inset-top, ' + px(k.c) + '));' +
+        '--tga-bot:calc(var(--tg-safe-area-inset-bottom, ' + px(k.b) + ') + var(--tg-content-safe-area-inset-bottom, ' + px(k.cb) + '));' +
+        'padding-top:var(--tga-top);padding-bottom:var(--tga-bot)}' +
+        '#tgaCap{position:fixed;left:0;right:0;top:0;height:var(--tga-top, 0px);z-index:79}\n' + out.join('\n');
+      document.body.appendChild(fsEl);   // after the page's own css, so where both say the same thing these rules win
+      capEl = document.createElement('div');
+      capEl.id = 'tgaCap';
+      capEl.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(capEl);
+    }
+    root.classList.toggle('tga-fs', on);
+    if (fsEl) fsEl.disabled = !on;
+    if (capEl) capEl.hidden = !on;
+    paint();
   }
 
   if (!isIndex) return;

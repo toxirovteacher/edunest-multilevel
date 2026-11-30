@@ -401,7 +401,7 @@ async function teacherLogin(){
 }
 function enterApp(){$('#login').classList.add('hide');$('#landing').classList.add('hide');$('#c1page').classList.add('hide');$('#themeFloat').classList.add('hide');$('#app').classList.remove('hide');
   $('#brandSub').textContent=U.role==='teacher'?'Ustoz paneli':(G3?'General English · Level 3':'Multi-Level');$('#homeBtn').classList.toggle('hide',U.role!=='teacher')}
-function logout(silent){if(U&&U.role==='teacher')sstore(ST+'t',null);else{store(ST+'session',null);if(U){store(ST+'p:'+U.id,null);store(ST+'aisum:'+U.id,null)}}dropKey();U=null;P=null;TD=null;
+function logout(silent){if(U&&U.role==='teacher')sstore(ST+'t',null);else{store(ST+'session',null);if(U){store(ST+'p:'+U.id,null);store(ST+'aisum:'+U.id,null);store(ST+'xato:c:'+U.id,null);store(ST+'xato:s:'+U.id,null)}}dropKey();U=null;P=null;TD=null;
   history.replaceState(null,'','#/');if(silent)showLogin('student');else showLanding()}
 $('#logoutBtn').onclick=()=>modal(`<h3>Hisobdan chiqasizmi?</h3>`,[{t:'Yo‘q'},{t:'Ha, chiqish',cls:'red',f:()=>logout()}]);
 $('#homeBtn').onclick=()=>go(U&&U.role==='teacher'?'#/teacher/students':'#/me');
@@ -538,7 +538,25 @@ function boosterLink(p,test){
   const s=p.student;
   keepKey(p.k);return BOOSTER_URL+'#sso='+encodeURIComponent(JSON.stringify({id:p.uid||U.id,name:s.name,group:s.group,test:test||null,back:location.href.split('#')[0]+'#/me/a/'+BOOSTER_AID}));
 }
-const bxp=(p,score)=>((p.rules&&p.rules.base)||10)+((p.rules&&p.rules.perOk)||2)*score;
+/* a Booster test's XP. Fair rules (Multi-Level, api v7, 30.11.2026: p.rules.fair): 22 × reading score / 6 from 3 of 6 right, else 0;
+   old rules (General English 3): 10 + 2 × score. The server counts the same (fair.ts) */
+const bxp=(p,score)=>{const r=p.rules||{};return r.fair?(score>=(r.bpass||3)?Math.round((r.bfull||22)*score/6):0):(r.base||10)+(r.perOk||2)*score};
+const fairOn=p=>!!(p&&p.rules&&p.rules.fair);
+const passPc=(p,ex)=>{const x=(((p&&p.rules)||{}).pass||[[1,2],[3,10]])[ex?1:0];return Math.round(x[0]/x[1]*100)+'%'};   /* the least share of right answers that gives XP */
+/* the XP one finished step gave: the server's number (p.xs, api v7), else the step's full XP (an older server, General English 3) */
+const xsOf=(p,k,full)=>{const v=p&&p.xs&&p.xs[k];return v?v[0]:full};
+/* the XP a step will give when it is marked now = fair.ts stepEarn: the first checked attempt the server has (p.res), else the score
+   on this device; 0 under half (a mock: under 3/10). The server's answer to "mark" then gives the exact number */
+function xpGuess(p,l,xp,info){const r=(p&&p.rules)||{},m=/^(?:mashq|grammar|lb)\.html#d=([a-z0-9-]+)&x=([\w-]+)/.exec(l||'');if(!r.fair||!m)return [xp,null,null];
+  const ex=m[2]==='all',x=ex?'exam':m[2],f=(p.res||[]).filter(q=>q.d===m[1]&&q.x===x&&q.of>0).sort((a,b)=>a.p-b.p)[0];
+  let ok=0,of=0;if(f){ok=f.ok;of=f.of}else String(info||'').replace(/(\d+)\s*\/\s*(\d+)/g,(_,a,b)=>{ok+=+a;of+=+b;return ''});
+  if(!(of>0))return [xp,null,null];ok=Math.min(ok,of);const ps=((r.pass||[])[ex?1:0])||(ex?[3,10]:[1,2]);
+  return [ps[1]*ok>=ps[0]*of?Math.round(xp*ok/of):0,ok,of]}
+function xpAdd(p,n){p.xp.A+=n;p.xp.an++;p.xp.T+=n;const me=(p.board||[]).find(r=>r.me);if(me)me.t=p.xp.T}
+/* a "done" the server already took but the data on screen may not show yet (a "me" that was read before the mark): kept 15 minutes */
+const rcKey=()=>ST+'rc:'+U.id;
+function rcGet(){try{return JSON.parse(store(rcKey())||'[]')||[]}catch(e){return []}}
+function rcPut(a){store(rcKey(),a.length?JSON.stringify(a.slice(-30)):null)}
 
 
 /* ---------- assignment banners ---------- */
@@ -581,6 +599,13 @@ const examDoc=l=>{const m=/^mashq\.html#(?:.*&)?d=([a-z0-9-]+)/.exec(l||'');retu
 const docHome=l=>{const m=/^(mashq|grammar|lb)\.html#(?:.*&)?d=([a-z0-9-]+)/.exec(l||'');return m?m[1]+'.html#d='+m[2]:l};
 function examRes(l){if(!isExam(l)||!U||!U.id)return null;try{const x=JSON.parse(store(ST+'mashq:'+U.id+':'+examDoc(l)+':exam')||'null');return (x&&x.r)||null}catch(e){return null}}
 const resText=r=>r?`${r.ok}/${r.of} · ${r.ball} ball · ${r.lv||'B1 dan past'}`:'';
+/* a mock that is running on this device and has no result yet (30.11.2026): {t0, m}; mashq saves the minutes (m) since 30.11.2026 */
+function examRun(l){if(!isExam(l)||!U||!U.id)return null;try{const x=JSON.parse(store(ST+'mashq:'+U.id+':'+examDoc(l)+':exam')||'null');return x&&x.t0&&!x.r?{t0:+x.t0,m:+x.m||0}:null}catch(e){return null}}
+function examSheet(p,t,run,left){
+  const xp=`Natija sahifasida “Bajardim”ni bossangiz sertifikat va to‘g‘ri javoblarga qarab ${t.xpEach} XP gacha olasiz (faqat birinchi urinish, kamida ${passPc(p,1)} to‘g‘ri bo‘lsa).`;
+  if(!run)return `Barcha qismlar bitta testda. Vaqt to‘xtamaydi va test vaqt tugaganda yakunlanadi. ${xp}`;
+  if(left!=null&&left<=0)return `Vaqt tugadi. Natijani ko‘rish uchun testni oching. ${xp}`;
+  return `Test davom etmoqda${left!=null?`: ${Math.ceil(left/60000)} daqiqa qoldi`:''}. Vaqt tugaganda test o‘zi yakunlanadi va natija chiqadi. ${xp}`}
 /* General English 3 (since 26.11.2026): sections are the book's units (from the banner: u5a → Unit 5), newest first, then revision and grammar */
 const SECS=G3?[...[9,8,7,6,5,4,3,2,1].map(n=>['u'+n,'Unit '+n]),['rev','Takrorlash'],['grammar','Grammatika'],['other','Boshqa topshiriqlar']]
   :[['mock','Mock testlar'],['reading','Reading'],['listening','Listening'],['writing','Writing'],['vocab','Lug‘at'],['grammar','Grammatika'],['other','Boshqa topshiriqlar']];
@@ -600,10 +625,10 @@ function coverHTML(key,i,extra,cv){   /* cv: an explicit cover (landing only), e
 function tracks(p){
   const st=bstats(p.booster);
   const b={aid:BOOSTER_AID,title:'Reading Part 1 Booster',sub:'30 ta matn, har birida A–E mashqlari',booster:true,cover:'booster',
-    steps:Array.from({length:BOOSTER_TESTS},(_,i)=>{const t=st.tests[i+1];const done=!!(t&&t.kwt&&t.res);
-      return{t:'Test '+(i+1),done,score:t&&t.res?t.res.score:null,xp:done?bxp(p,t.res.score):null,pack:Math.floor(i/10)+1}})};
+    steps:Array.from({length:BOOSTER_TESTS},(_,i)=>{const t=st.tests[i+1];const done=!!(t&&t.kwt&&t.res);const v=done&&p.bs&&p.bs[i+1];   /* v: the server's [XP, first reading score] (api v7) */
+      return{t:'Test '+(i+1),done,score:v?v[1]:t&&t.res?t.res.score:null,xp:done?(v?v[0]:bxp(p,t.res.score)):null,pack:Math.floor(i/10)+1}})};
   const own=(p.assignments||[]).filter(mineA).filter(a=>!isSoon(a)).map(a=>({aid:a.aid,title:a.title,sub:a.note||'',xpEach:a.xp,cover:a.cover||'',
-    steps:a.steps.map((s,i)=>({t:s.t||('Bosqich '+(i+1)),l:s.l,done:((p.progress||{})[a.aid+':'+i])==='done',xp:a.xp,info:((p.info||{})[a.aid+':'+i])||''}))}));
+    steps:a.steps.map((s,i)=>({t:s.t||('Bosqich '+(i+1)),l:s.l,done:((p.progress||{})[a.aid+':'+i])==='done',xp:xsOf(p,a.aid+':'+i,a.xp),xs:(p.xs&&p.xs[a.aid+':'+i])||null,info:((p.info||{})[a.aid+':'+i])||''}))}));
   return (G3?own:[b,...own]).map(t=>{const d=t.steps.filter(s=>s.done).length;const cur=t.steps.findIndex(s=>!s.done);return{...t,done:d,total:t.steps.length,cur,finished:d===t.steps.length}});
 }
 
@@ -633,8 +658,16 @@ async function me(h){
   catch(e){if(!P)view().innerHTML=`<div class="wrap"><div class="card sec"><h3>Internet aloqasi yo‘q</h3><p class="muted">Aloqani tekshirib, qayta urinib ko‘ring.</p><button class="btn red big" onclick="lastFetch=0;route()">Qayta urinish</button></div></div>`}
 }
 function stNav(tab){return `<nav class="stnav ${STABS.length===2?'two':STABS.length===3?'three':''}" aria-label="Bo‘limlar">${STABS.map(([k,l,ic])=>`<a href="#/me${k==='home'?'':'/'+k}" class="${k===tab||(tab==='map'&&k==='home')?'on':''}"${k===tab||(tab==='map'&&k==='home')?' aria-current="page"':''}>${ic}<span>${l}</span></a>`).join('')}</nav>`}
+/* the gift XP this student's server rules give (api v7: Multi-Level 10/30/70/150/300; General English 3 keeps 5/10/15/20/30) */
+function rulesSync(p){const g=p&&p.rules&&p.rules.gifts;if(Array.isArray(g))g.forEach(x=>{const f=GIFTS.find(y=>y[0]===x[0]);if(f)f[1]=x[1]})}
+/* once: the new XP rules, on the home page (Multi-Level, 30.11.2026), until the student closes it */
+function xpNewCard(p){if(!fairOn(p)||!U||store(ST+'xpv7:'+U.id))return '';
+  return `<section class="card xpnew" aria-label="XP qoidalari yangilandi"><b>⚖️ XP qoidalari yangilandi</b>
+    <p>Endi XP faqat <b>to‘g‘ri javoblar</b> uchun beriladi va faqat <b>birinchi urinish</b> hisoblanadi: mashq va grammatikada kamida ${passPc(p,0)}, mock testda kamida ${passPc(p,1)} to‘g‘ri bo‘lishi kerak. Mock testni vaqt tugamaguncha yakunlab bo‘lmaydi.</p>
+    <p>Eski natijalaringiz ham shu qoida bilan qayta hisoblandi. Ketma-ket kirish sovg‘alari kattalashdi: ${GIFTS.slice(0,3).map(g=>g[0]+' kun +'+g[1]+' XP').join(', ')}.</p>
+    <div class="xpn-b"><a class="btn ghost" href="#/me/liga" id="xpnMore">Batafsil</a><button class="btn red" id="xpnOk" type="button">Tushunarli</button></div></section>`}
 function drawMe(){
-  const tab=ui.stab;
+  const tab=ui.stab;rulesSync(P);
   if(tab==='map'){const t=tracks(P).find(x=>x.aid===ui.aid);if(!t){go('#/me',true);return}view().innerHTML=mapHTML(P,t)+stNav(tab);bindMap(P,t);
     const so=ui.sheetAt;if(so&&so.aid===t.aid){const s=t.steps[so.i];if(s&&!t.booster&&(s.done||so.i===t.cur))openSheet(P,t,so.i);else ui.sheetAt=null}   /* asked by "Keyingi qadam", or open before fresh data re-drew the map */
     const pd=ui.pendingDone;if(pd&&pd.aid===t.aid){ui.pendingDone=null;const st=t.steps[pd.i];
@@ -644,6 +677,7 @@ function drawMe(){
   if(tab==='profil')bindProf();
   if(tab==='tahlil')bindTahlil();
   if(tab==='home'&&!G3&&P.ai)aiSumLoad(6*36e5).then(s=>{const g=$('#dskG');if(s&&g&&ui.stab==='home')g.innerHTML=skTiles(P)});   /* Writing / Speaking tiles: AI checks at most every 6 hours */
+  const xo=$('#xpnOk');if(xo){const seen=()=>store(ST+'xpv7:'+U.id,'1');xo.onclick=()=>{sfx('tap');seen();const c=xo.closest('.xpnew');if(c)c.remove()};const xm=$('#xpnMore');if(xm)xm.addEventListener('click',seen)}
   giftCheck();
   document.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>{sfx('open');go(c.dataset.go)});
   const tl=$('#tgLink');if(tl)tl.onclick=tgLinkModal;
@@ -703,7 +737,7 @@ function homeHTML(p){
     <div class="sth-cta"><em>${!rk?'':rk.me.r===1?(p.xp.T?'🏆 Siz guruhda birinchisiz!':'⚡ Birinchi XP’ni hozir oling'):`🎯 Keyingi o‘ringa ${rk.gap} XP qoldi`}</em>
       ${G3&&nx?`<a class="btn big sth-go" href="${nxHref}">${nx.done?'Davom etish':'Boshlash'} <span>→</span><small>${esc(nx.title)}</small></a>`:''}</div>
   </section>
-  ${wsmCard(p)}${G3?'':dashHTML(p,T)}
+  ${wsmCard(p)}${xpNewCard(p)}${G3?'':dashHTML(p,T)}
   ${s.type!=='guest'&&p.tgBot&&!s.tg?`<button class="tglink" id="tgLink">${TGI}<span><b>Telegram’ni ulang</b><small>Keyingi safar parolsiz, bir bosishda kirasiz</small></span><em>Ulash</em></button>`:''}
   ${!G3&&p.ai?`<a class="aicard" href="mashq.html#ai"><span class="aicon">${AI_SVG}</span><span class="aitx"><b>AI Writing yordamchi</b><small>Xat va esselaringizni AI tekshiradi: ball, daraja, har bir xato o‘zbekcha tushuntirish bilan</small></span><em>Ochish</em></a>
   <a class="aicard sp" href="mashq.html#speak"><span class="aicon">🎙️</span><span class="aitx"><b>AI Speaking yordamchi</b><small>Imtihondagidek gapiring: AI tinglaydi, transkript qiladi va 4 mezon bo‘yicha baholaydi</small></span><em>Ochish</em></a>`:''}
@@ -798,7 +832,7 @@ function nextHTML(p,T){const t=nextOf(T,p),ld=lastDone(p);
     <a class="dn-main" href="${t.booster?'#/me/b/'+(i+1):'#/me/a/'+encodeURIComponent(t.aid)+'/open/'+i}">
       <span class="dn-cov" style="--c1:${cv.c1||'#141B2D'};--c2:${cv.c2||'#E3101F'}" aria-hidden="true">${esc(cv.l||'')}</span>
       <span class="dn-tx"><b>${esc(t.title)}</b><small>${t.booster?'Test '+(i+1)+' / '+t.total:(i+1)+'-bosqich / '+t.total+' · '+esc(s.t||'')}</small>
-        <span class="dn-meta"><em>${t.booster?bxp(p,0)+'–'+bxp(p,6)+' XP':'+'+(t.xpEach||0)+' XP'}</em>${mins?`<em>${esc(mins)}</em>`:''}<em>${t.done}/${t.total} bajarildi</em></span></span>
+        <span class="dn-meta"><em>${fairOn(p)?(t.booster?bxp(p,6):(t.xpEach||0))+' XP gacha':t.booster?bxp(p,0)+'–'+bxp(p,6)+' XP':'+'+(t.xpEach||0)+' XP'}</em>${mins?`<em>${esc(mins)}</em>`:''}<em>${t.done}/${t.total} bajarildi</em></span></span>
       <span class="dn-go">${t.done?'Davom etish':'Boshlash'}<i aria-hidden="true">→</i></span></a>
     ${last}</section>`}
 /* this week (Monday to Sunday, Tashkent days) next to last week: days on the platform, checked results, finished steps, XP from them */
@@ -806,7 +840,7 @@ function weekHTML(p){const a=actOf(p),tn=dnum(a.now),mon=tn-(new Date(a.now+'T12
   const inW=(d,w)=>{const n=dnum(d);return n>=mon-7*w&&n<=mon-7*w+6};
   const A={};(p.assignments||[]).forEach(x=>A[x.aid]=x);
   const cnt=w=>{const R=(p.res||[]).filter(r=>r.at&&inW(tday(r.at),w));let st=0,xp=0;const pt=p.pat||{};
-    for(const k in pt){const x=A[k.split(':')[0]];if(x&&pt[k]&&inW(tday(pt[k]),w)){st++;xp+=x.xp||0}}
+    for(const k in pt){const x=A[k.split(':')[0]];if(x&&pt[k]&&inW(tday(pt[k]),w)){st++;xp+=xsOf(p,k,x.xp||0)}}
     Object.values(((p.booster||{}).tests)||{}).forEach(x=>{if(x&&x.kwt&&x.res&&x.res.at&&inW(tday(x.res.at),w)){st++;xp+=bxp(p,x.res.score)}});
     return{days:a.days.filter(d=>inW(d,w)).length,ex:R.length,st,xp,min:Math.round(R.reduce((s,r)=>s+(r.sec||0),0)/60)}};
   const c=cnt(0),l=cnt(1),had=a.days.some(d=>dnum(d)<mon);   /* "last week" only for a student who was here before this week */
@@ -820,7 +854,13 @@ function weekHTML(p){const a=actOf(p),tn=dnum(a.now),mon=tn-(new Date(a.now+'T12
       <div><b>${c.st}</b><span>bosqich bajarildi</span>${cmp(c.st,l.st)}</div><div><b>${c.xp}</b><span>XP topshiriqlardan</span>${cmp(c.xp,l.xp)}</div></div>
     ${c.min?`<p class="dw-t">Tekshirilgan mashqlarda shu hafta <b>${c.min} daqiqa</b> ishladingiz.</p>`:''}
     ${nx?`<p class="dw-g">🎁 Keyingi sovg‘a: <b>${nx[0]} kun ketma-ket</b> — yana ${Math.max(1,nx[0]-a.cur)} kun</p>`:''}</section>`}
-function dashHTML(p,T){return nextHTML(p,T)+weekHTML(p)+`<section class="dsk" aria-label="Ko‘nikmalarim"><div class="dsk-h"><h2>Ko‘nikmalarim</h2><a href="#/me/tahlil">Batafsil tahlil <span aria-hidden="true">→</span></a></div><div class="dsk-g" id="dskG">${skTiles(p)}</div></section>`}
+/* "Xatolarim" (30.11.2026, Multi-Level): every wrong answer in one place (mashq.html#xato). The numbers are from the student's last
+   visit of that page (it keeps a short summary on this phone); before the first visit the card only says what the page is. */
+const XICON='<svg viewBox="0 0 24 24"><path d="M6 3.5h10.5A2.5 2.5 0 0 1 19 6v14.5H7.5A2.5 2.5 0 0 1 5 18V4.5a1 1 0 0 1 1-1z"/><path d="M5 18a2.5 2.5 0 0 1 2.5-2.5H19"/><path d="M9.5 7.5l4 4M13.5 7.5l-4 4"/></svg>';
+function xatoCard(){if(G3||!U||U.role!=='student')return '';let s=null;try{s=JSON.parse(store(ST+'xato:s:'+U.id)||'null')}catch(e){}
+  const n=s?+s.due||0:null,rep=s?+s.rep||0:0;
+  return `<a class="card dxato" href="mashq.html#xato"><span class="dx-ic" aria-hidden="true">${XICON}</span><span class="dx-t"><b>Xatolarim</b><small>${n==null?'Mashq, grammatika va mocklardagi xatolaringiz bir joyda: savol, javobingiz va to‘g‘ri javob':n?`${n} ta xato takrorlashni kutmoqda${rep?' · '+rep+' tasi takroriy':''}`:'Hamma xatolar tuzatilgan 👏'}</small></span><span class="dx-go"><span>${n?'Ishlash':'Ochish'}</span><i aria-hidden="true">→</i></span></a>`}
+function dashHTML(p,T){return nextHTML(p,T)+xatoCard()+weekHTML(p)+`<section class="dsk" aria-label="Ko‘nikmalarim"><div class="dsk-h"><h2>Ko‘nikmalarim</h2><a href="#/me/tahlil">Batafsil tahlil <span aria-hidden="true">→</span></a></div><div class="dsk-g" id="dskG">${skTiles(p)}</div></section>`}
 
 /* ---------- the "Tahlil" tab ---------- */
 const PARTN={L:{1:'Qisqa javoblar',2:'Bo‘sh joylar (eslatma)',3:'Gapiruvchilar',4:'Xarita',5:'Uch parcha (test)',6:'Ma’ruza: bo‘sh joylar'},
@@ -870,7 +910,7 @@ function tlAiHTML(k,p){const s=aiSum(),x=aiSkSum(s,k),wrap=h=>`<section class="c
 function tahlilHTML(p){const d=skData(p),T=tracks(p);
   const extra=['G','V'].map(k=>{const e=d[k].ex;if(!e.length)return '';const pc=avgOf(e.slice(-10).map(pctOf));
     return `<div class="tlx"><span><b>${SKN[k]}</b><small>${e.length} ta tekshirilgan mashq · oxirgi ${Math.min(10,e.length)} tasining o‘rtachasi</small></span>${barHTML(pc)}<em>${pc}%</em></div>`}).join('');
-  return `<h1 class="pgh">Tahlil</h1><p class="muted lgsub">Barcha raqamlar faqat sizning natijalaringizdan hisoblanadi.</p>
+  return `<h1 class="pgh">Tahlil</h1><p class="muted lgsub">Barcha raqamlar faqat sizning natijalaringizdan hisoblanadi.</p>${xatoCard()}
     <nav class="tl-nav" aria-label="Ko‘nikmalar">${SK.map(([k,n])=>`<a href="#/me/tahlil/${k}" style="--sc:${SKC[k]}"><span class="dsi" aria-hidden="true">${SKI[k]}</span>${n}</a>`).join('')}</nav>
     ${tlSkillHTML('L',d.L,T)}${tlSkillHTML('R',d.R,T)}<div id="tlAi">${tlAiHTML('W',p)}${tlAiHTML('S',p)}</div>
     ${extra?`<section class="card tls tlq"><div class="tls-h"><div><h2>Qo‘shimcha</h2><small>grammatika va lug‘at mashqlari</small></div></div>${extra}</section>`:''}`}
@@ -1140,11 +1180,21 @@ function podium(rows){
 function ligaHTML(p){
   const rows=p.board||[];
   return `<h1 class="pgh">Reyting</h1>
-  <p class="muted lgsub">${esc(p.student.type==='guest'?'Mehmonlar':p.student.group)} guruhi. XP ${G3?'topshiriqlar':'Booster testlari va topshiriqlar'} uchun beriladi.</p>
+  <p class="muted lgsub">${esc(p.student.type==='guest'?'Mehmonlar':p.student.group)} guruhi. ${fairOn(p)?'XP faqat to‘g‘ri javoblar uchun beriladi.':'XP '+(G3?'topshiriqlar':'Booster testlari va topshiriqlar')+' uchun beriladi.'}</p>
   ${podium(rows)}
   <div class="card lglist">${rows.map(r=>`<div class="lgr ${r.me?'me':''}"><span class="lgn">${r.r}</span>${avHTML(r.a,r.n,lvIdx(r.t),'xs')}<b>${esc(r.n)}${r.me?' <small>(siz)</small>':''}</b><span></span><span class="lgt">${r.t}<small> XP</small></span></div>`).join('')||'<div class="empty">Hali hech kim XP olmagan.</div>'}</div>
-  <div class="card xprule"><b>XP qanday olinadi</b><p class="${G3?'hide':''}">Booster testini A–E bilan tugatsangiz: ${(p.rules&&p.rules.base)||10} XP va har bir to‘g‘ri javob uchun yana ${(p.rules&&p.rules.perOk)||2} XP.</p><p>Ustoz topshirig‘ining har bir bosqichini “Bajardim” desangiz: o‘sha topshiriq uchun belgilangan XP.</p><p>Platformaga ketma-ket kirgan kunlar uchun sovg‘a: ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} XP — har biri faqat bir marta.</p></div>`;
+  ${fairOn(p)?xpRulesHTML(p):`<div class="card xprule"><b>XP qanday olinadi</b><p class="${G3?'hide':''}">Booster testini A–E bilan tugatsangiz: ${(p.rules&&p.rules.base)||10} XP va har bir to‘g‘ri javob uchun yana ${(p.rules&&p.rules.perOk)||2} XP.</p><p>Ustoz topshirig‘ining har bir bosqichini “Bajardim” desangiz: o‘sha topshiriq uchun belgilangan XP.</p><p>Platformaga ketma-ket kirgan kunlar uchun sovg‘a: ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} XP — har biri faqat bir marta.</p></div>`}`;
 }
+/* the fair XP rules (Multi-Level, api v7, 30.11.2026): the same numbers as fair.ts on the server */
+function xpRulesHTML(p){const r=p.rules||{};
+  return `<div class="card xprule" id="xpRules"><b>XP qanday olinadi</b>
+    <p>XP faqat <b>to‘g‘ri javoblar</b> uchun beriladi va faqat <b>birinchi urinish</b> hisoblanadi. Qayta ishlash — mashq qilish uchun, u XP’ni o‘zgartirmaydi.</p>
+    <p><b>Mashq, grammatika, Listening booster:</b> bosqich XP × to‘g‘ri javoblar ulushi. ${passPc(p,0)} dan kam bo‘lsa — 0 XP. Masalan, 10 XP’lik mashqda 8/10 → 8 XP, 4/10 → 0 XP.</p>
+    <p><b>Mock test:</b> 75 XP × to‘g‘ri javoblar ulushi, kamida ${passPc(p,1)}. Masalan, 21/35 → 45 XP, 10/35 → 0 XP. Mock test vaqti tugamaguncha yakunlanmaydi.</p>
+    <p><b>Reading Part 1 Booster:</b> o‘qishda 6 tadan kamida ${r.bpass||3} ta to‘g‘ri bo‘lsa ${bxp(p,r.bpass||3)}–${bxp(p,6)} XP, kam bo‘lsa 0 XP.</p>
+    <p><b>Dars, so‘zlar va yozish bosqichlari:</b> o‘qib yoki yozib “Bajardim” desangiz — belgilangan XP.</p>
+    <p><b>Ketma-ket kirgan kunlar uchun sovg‘a:</b> ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} XP — har biri faqat bir marta.</p>
+    <p class="muted">30-noyabrdan oldingi natijalar ham shu qoida bilan qayta hisoblangan.</p></div>`}
 
 /* ================= PROFILE (Multi-Level, 25.11.2026): avatar + frame, days in a row, gifts, graphs ================= */
 const AVS={fox:['🦊','#FFE3D1','Tulki'],lion:['🦁','#FFF0C2','Sher'],tiger:['🐯','#FFE6CC','Yo‘lbars'],panda:['🐼','#E6E9EF','Panda'],koala:['🐨','#E3E8F0','Koala'],owl:['🦉','#EFE2D3','Boyqush'],
@@ -1192,8 +1242,8 @@ function lineChart(pts,o){o=o||{};const W=640,H=200,pl=34,pr=o.bands&&o.bands.le
     <text x="${Math.min(X(n-1),W-pr-4)}" y="${Math.max(12,Y(last.v)-10)}" text-anchor="end" class="cval">${esc(last.t||Math.round(last.v)+(o.unit||''))}</text></svg>`}
 /* the XP line: every finished step and Booster test at its time, then today's total */
 function xpLine(p){const ev=[];const A={};(p.assignments||[]).forEach(a=>A[a.aid]=a);
-  Object.entries(p.pat||{}).forEach(([k,t])=>{const a=A[k.split(':')[0]];if(a&&t)ev.push([t,a.xp])});
-  Object.values(((p.booster||{}).tests)||{}).forEach(x=>{if(x&&x.kwt&&x.res&&x.res.at)ev.push([x.res.at,bxp(p,x.res.score)])});
+  Object.entries(p.pat||{}).forEach(([k,t])=>{const a=A[k.split(':')[0]];if(a&&t)ev.push([t,xsOf(p,k,a.xp)])});
+  Object.entries(((p.booster||{}).tests)||{}).forEach(([k,x])=>{if(x&&x.kwt&&x.res&&x.res.at)ev.push([x.res.at,p.bs&&p.bs[k]?p.bs[k][0]:bxp(p,x.res.score)])});
   ev.sort((a,b)=>a[0]-b[0]);const by=new Map();let s=0;ev.forEach(([t,x])=>{s+=x;by.set(new Date(t).toDateString(),[t,s])});
   const pts=[...by.values()].slice(-20).map(([t,v])=>({l:dmY(t),v}));
   const T=(p.xp&&p.xp.T)||0;if(!pts.length||pts[pts.length-1].v!==T)pts.push({l:'bugun',v:T});return pts}
@@ -1330,8 +1380,8 @@ function bindMap(p,t){
     sfx('tap');openSheet(p,t,i)};
   const cur=$('#map .mnode.cur')||$('#map .mnode.goal');
   if(cur)setTimeout(()=>cur.scrollIntoView({block:'center',behavior:fresh?'smooth':'auto'}),fresh?500:50);
-  if(fresh){const gained=t.steps.slice(seen,t.done).reduce((s,x)=>s+(x.xp||0),0);
-    setTimeout(()=>{t.finished?sfx('grand'):sfx('win');confetti();xpPop(gained,t.finished)},350);
+  if(fresh){const nw=t.steps.slice(seen,t.done),gained=nw.reduce((s,x)=>s+(x.xp||0),0),why=xpWhy(p,t,nw,gained);
+    setTimeout(()=>{t.finished?sfx('grand'):sfx('win');confetti();xpPop(gained,t.finished,why)},350);
     const last=document.querySelector(`#map .mnode[data-i="${t.done-1}"]`);if(last)last.classList.add('pop')}
 }
 /* our own pages open in the same tab and get the map + step, so their "Bajardim" can come back here */
@@ -1339,18 +1389,24 @@ const ownPage=l=>/^(viewer|mashq|grammar|lb)\.html/.test(l||'');
 const grLesson=l=>/^(?:grammar|mashq)\.html#d=gr\d[a-z0-9-]*&x=n\d/.test(l||'');   /* the grammar lesson: read to the end, nothing to check */
 const lbStep=l=>/^lb\.html#d=lb\d/.test(l||'');   /* one test of a Listening booster (28.11.2026): five stages A–E, "Bajardim" is on its report page */
 function stepHref(l,aid,i){return ownPage(l)?`${l}&a=${encodeURIComponent(aid)}&s=${i}`:l}
-function xpPop(n,fin){const d=document.createElement('div');d.className='xppop';d.innerHTML=`<b>+${n} XP</b><span>${fin?'Hammasi tugadi! Sertifikat tayyor':'Keyingi bosqich ochildi'}</span>`;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function xpPop(n,fin,why){const d=document.createElement('div');d.className='xppop';d.innerHTML=`<b>${n?'+'+n:0} XP</b><span>${fin?'Hammasi tugadi! Sertifikat tayyor':'Keyingi bosqich ochildi'}</span>${why?`<small>${esc(why)}</small>`:''}`;document.body.appendChild(d);setTimeout(()=>d.remove(),why?3400:2600)}
+/* why a finished step gave 0 XP (fair rules only): too few right answers in the first attempt, or this material's XP was already given in another step */
+function xpWhy(p,t,nw,gained){if(gained||!fairOn(p)||!nw.length)return '';
+  if(t.booster)return `O‘qishda to‘g‘ri javoblar ${p.rules.bpass||3} tadan kam edi`;
+  if(!nw.every(s=>s.xs&&s.xs[2]>0))return '';   /* a step without a checked score (or a 0 XP step): no reason to give */
+  const pass=s=>{const x=s.xs,ps=(p.rules.pass||[[1,2],[3,10]])[isExam(s.l)?1:0];return ps[1]*x[1]>=ps[0]*x[2]};
+  return nw.every(pass)?'Bu material uchun XP avval berilgan':'Birinchi urinishda to‘g‘ri javoblar kam edi'}
 function openSheet(p,t,i){
   const s=t.steps[i];const sh=$('#sheet'),bg=$('#sheetBg');
   let body;
   if(t.booster){const n=i+1;
     body=`<div class="shk">${n}-test · ${s.pack}-to‘plam</div><h3>Reading Part 1, Test ${n}</h3>
-      <p class="muted">${s.done?`Bajarilgan: o‘qish ${s.score}/6, ${s.xp} XP. Xohlasangiz qayta ishlashingiz mumkin.`:`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. Tugatsangiz ${bxp(p,0)}–${bxp(p,6)} XP olasiz.`}</p>
+      <p class="muted">${s.done?`Bajarilgan: o‘qish ${s.score}/6, ${s.xp} XP. Xohlasangiz qayta ishlashingiz mumkin${fairOn(p)?' (XP o‘zgarmaydi)':''}.`:fairOn(p)?`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. O‘qishda 6 tadan kamida ${p.rules.bpass||3} ta to‘g‘ri bo‘lsa ${bxp(p,p.rules.bpass||3)}–${bxp(p,6)} XP olasiz (faqat birinchi urinish).`:`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. Tugatsangiz ${bxp(p,0)}–${bxp(p,6)} XP olasiz.`}</p>
       <div class="shb"><a class="btn red big block" href="#/me/b/${n}" id="shGo">${s.done?'Qayta ishlash':'Boshlash'}</a></div>`}
-  else{const ex=isExam(s.l),er=ex?examRes(s.l):null,inf=er?resText(er):s.info;
+  else{const ex=isExam(s.l),er=ex?examRes(s.l):null,inf=er?resText(er):s.info,run=ex&&!s.done&&!er&&fairOn(p)?examRun(s.l):null,left=run&&run.m?run.t0+run.m*60000-Date.now():null;
     body=`<div class="shk">${ex?'Mock test · bitta o‘tirishda':`${i+1}-bosqich / ${t.total}`}</div><h3>${esc(s.t)}</h3>
-      <p class="muted">${s.done?'Bu bosqich bajarilgan.'+(inf?' Natija: '+esc(inf)+'.':''):ex?`Barcha qismlar bitta testda, vaqt to‘xtamaydi. Testni yakunlab, natija sahifasida “Bajardim”ni bossangiz ${t.xpEach} XP va sertifikat olasiz.`:grLesson(s.l)?`Darsni oching va oxirigacha o‘qing: oxirida “Bajardim” tugmasi chiqadi. ${t.xpEach} XP olasiz.`:lbStep(s.l)?`Testni oching va 5 ta bosqichni (A–E) oxirigacha bajaring: hisobot sahifasida “Bajardim” tugmasi chiqadi. ${t.xpEach} XP olasiz.`:ownPage(s.l)?`Mashqni oching va oxirigacha bajaring: javoblar tekshirilgach “Bajardim” tugmasi chiqadi. ${t.xpEach} XP olasiz.`:`Topshiriqni bajaring va “Bajardim” ni bosing. ${t.xpEach} XP olasiz.`}</p>
-      <div class="shb">${s.l?`<a class="btn ${s.done?'ghost':'red'} big block" href="${esc(stepHref(s.l,t.aid,i))}" ${ownPage(s.l)?'':'target="_blank" rel="noopener"'} id="shOpen">${ex?(s.done||er?'Natijani ko‘rish':'Testni ochish'):'Ochish'}</a>`:''}
+      <p class="muted">${s.done?(fairOn(p)?`Bu bosqich bajarilgan: ${s.xp} XP${s.xs&&s.xs[2]?` (birinchi urinish: ${s.xs[1]}/${s.xs[2]} to‘g‘ri)`:''}.`:'Bu bosqich bajarilgan.')+(inf?' Natija: '+esc(inf)+'.':''):ex?(fairOn(p)?examSheet(p,t,run,left):`Barcha qismlar bitta testda, vaqt to‘xtamaydi. Testni yakunlab, natija sahifasida “Bajardim”ni bossangiz ${t.xpEach} XP va sertifikat olasiz.`):grLesson(s.l)?`Darsni oching va oxirigacha o‘qing: oxirida “Bajardim” tugmasi chiqadi. ${t.xpEach} XP olasiz.`:lbStep(s.l)?`Testni oching va 5 ta bosqichni (A–E) oxirigacha bajaring: hisobot sahifasida “Bajardim” tugmasi chiqadi. ${fairOn(p)?`A bosqichidagi birinchi urinish natijasiga qarab ${t.xpEach} XP gacha olasiz (kamida ${passPc(p,0)}).`:t.xpEach+' XP olasiz.'}`:ownPage(s.l)?`Mashqni oching va oxirigacha bajaring: javoblar tekshirilgach “Bajardim” tugmasi chiqadi. ${fairOn(p)?`${t.xpEach} XP gacha olasiz: mashqda XP birinchi tekshiruvdagi to‘g‘ri javoblarga qarab beriladi (kamida ${passPc(p,0)}).`:t.xpEach+' XP olasiz.'}`:`Topshiriqni bajaring va “Bajardim” ni bosing. ${t.xpEach} XP olasiz.`}</p>
+      <div class="shb">${s.l?`<a class="btn ${s.done?'ghost':'red'} big block" href="${esc(stepHref(s.l,t.aid,i))}" ${ownPage(s.l)?'':'target="_blank" rel="noopener"'} id="shOpen">${ex?(s.done||er||(left!=null&&left<=0)?'Natijani ko‘rish':run?'Testga qaytish':'Testni ochish'):'Ochish'}</a>`:''}
         ${s.done||ex||ownPage(s.l)?'':`<button class="btn ${s.l?'ghost':'red'} big block" id="shDone">Bajardim</button>`}</div>`}
   sh.innerHTML=`<div class="grab"></div>${body}<button class="btn ghost block" id="shClose">Yopish</button>`;
   sh.classList.add('on');sh.setAttribute('aria-hidden','false');bg.classList.remove('hide');ui.sheetAt={aid:t.aid,i};
@@ -1363,20 +1419,40 @@ function openSheet(p,t,i){
 }
 async function stepMark(p,t,i,status,info0){
   const aid=t.aid+':'+i;const cur=(P.progress||{})[aid];if(cur==='done'||cur===status)return;
-  P.progress=P.progress||{};P.progress[aid]=status;
-  if(status==='done'){P.xp.A+=t.xpEach;P.xp.an++;P.xp.T+=t.xpEach;const me=(P.board||[]).find(r=>r.me);if(me)me.t=P.xp.T}
-  store(ST+'p:'+U.id,JSON.stringify(P));
-  const info=status==='done'?(info0||resText(examRes(t.steps[i].l))||''):'';if(info){P.info=P.info||{};P.info[aid]=info;store(ST+'p:'+U.id,JSON.stringify(P))}
-  if(status==='done')drawMe();
+  const info=status==='done'?(info0||resText(examRes(t.steps[i].l))||''):'';
   const body=Object.assign({action:'mark',id:U.id,t:U.t,aid,status},info?{info}:{});
-  try{const j=await cpost(body);if(!j||!j.ok)throw 0;if(status==='done')lastFetch=0}catch(e){if(status==='done')qPush(body)}
+  if(status!=='done'){P.progress=P.progress||{};P.progress[aid]=status;store(ST+'p:'+U.id,JSON.stringify(P));try{await cpost(body)}catch(e){}return}
+  /* "done" (30.11.2026): the step turns done when the server has answered (at most 4 s), so the "+XP" is the step's real XP
+     (api v7: the first attempt's right answers). No answer (offline, an older server): this device's estimate, and the mark waits in the queue */
+  ui.marking=ui.marking||{};if(ui.marking[aid])return;ui.marking[aid]=1;
+  const slow=setTimeout(()=>toast('Saqlanmoqda…'),800);
+  let j=null;try{j=await Promise.race([cpost(body),new Promise((_,no)=>setTimeout(()=>no(0),4000))]);if(!j||!j.ok)j=null}catch(e){j=null}
+  clearTimeout(slow);delete ui.marking[aid];
+  if(((P.progress||{})[aid])==='done')return;   /* fresh data from the server already has it */
+  const e=j&&j.xs&&j.xp?j.xs:xpGuess(P,t.steps[i].l,t.xpEach,info);
+  P.progress=P.progress||{};P.progress[aid]='done';if(info){P.info=P.info||{};P.info[aid]=info}
+  P.xs=P.xs||{};P.xs[aid]=e;
+  if(j&&j.xs&&j.xp){P.xp=Object.assign(P.xp||{},j.xp);const me=(P.board||[]).find(r=>r.me);if(me)me.t=P.xp.T}else xpAdd(P,e[0]);
+  rcPut(rcGet().filter(r=>r.aid!==aid).concat([{aid,info,e,at:Date.now()}]));
+  store(ST+'p:'+U.id,JSON.stringify(P));
+  if(j)lastFetch=0;else qPush(body);
+  if(location.hash.startsWith('#/me'))drawMe();
 }
 /* marks that could not reach the server wait here and are re-sent on the next load */
 const qKey=()=>ST+'q:'+U.id;
 function qGet(){try{return JSON.parse(store(qKey())||'[]')}catch(e){return []}}
 function qPush(b){const q=qGet().filter(x=>x.aid!==b.aid||x.action!==b.action);q.push(b);store(qKey(),JSON.stringify(q))}
 async function qFlush(){const q=qGet();if(!q.length)return;const left=[];for(const b of q){try{const j=await cpost(Object.assign({},b,{t:U.t}));if(!j||!j.ok)left.push(b)}catch(e){left.push(b)}}store(qKey(),left.length?JSON.stringify(left):null);if(left.length<q.length)lastFetch=0}
-function qApply(p){qGet().forEach(b=>{if(b.action==='mark'&&b.status==='done'){p.progress=p.progress||{};if(p.progress[b.aid]!=='done'){p.progress[b.aid]='done';const a=(p.assignments||[]).find(x=>b.aid.startsWith(x.aid+':'));if(a){p.xp.A+=a.xp;p.xp.an++;p.xp.T+=a.xp}}if(b.info){p.info=p.info||{};p.info[b.aid]=b.info}}});bxApply(p);return p}
+function qApply(p){
+  /* a "done" this device sent is shown until the server's own data has it (30.11.2026): a "me" read just before the mark
+     can come back after it, and must not undo the step (the map, the certificate) or its XP */
+  const rc=rcGet().filter(r=>Date.now()-r.at<15*60e3&&(p.progress||{})[r.aid]!=='done');rcPut(rc);
+  const add=(aid,info,e)=>{p.progress=p.progress||{};if(p.progress[aid]!=='done'){p.progress[aid]='done';const a=(p.assignments||[]).find(x=>aid.startsWith(x.aid+':'));
+      if(a){const s=a.steps[+aid.slice(a.aid.length+1)],g=e||xpGuess(p,s&&s.l,a.xp,info);p.xs=p.xs||{};p.xs[aid]=g;xpAdd(p,g[0])}}
+    if(info){p.info=p.info||{};p.info[aid]=info}};
+  qGet().forEach(b=>{if(b.action==='mark'&&b.status==='done')add(b.aid,b.info)});
+  rc.forEach(r=>add(r.aid,r.info,r.e));
+  bxApply(p);return p}
 /* proof that a step was really done: mashq saves the checked result on this device */
 function stepProof(l){const m=/^(?:mashq|grammar|lb)\.html#d=([a-z0-9-]+)&x=([\w-]+)/.exec(l||'');if(!m)return{ok:true};
   if(m[2]==='all'){const r=examRes(l);return r?{ok:true,info:resText(r)}:{ok:false,msg:'Avval testni oxirigacha ishlang'}}
@@ -1409,7 +1485,7 @@ async function certificate(p,t){
   x.fillStyle='#141B2D';x.font=F(800,58);x.fillText(`“${t.title}”`,W/2,950);
   const ex=!t.booster&&t.total===1&&isExam(t.steps[0].l);const inf=ex?(resText(examRes(t.steps[0].l))||t.steps[0].info||''):'';const ip=inf.split(' · ');
   x.fillStyle='#5A6378';x.font=F(500,44);x.fillText(ex?'sinov imtihonini to‘liq topshirgani uchun beriladi.':'dasturini to‘liq tugatgani uchun beriladi.',W/2,1020);
-  const stats=t.booster?[`${BOOSTER_TESTS} test`,`O‘qish aniqligi ${st.acc||0}%`,`${t.steps.reduce((a,b)=>a+(b.xp||0),0)} XP`]:ex&&ip.length===3?[`To‘g‘ri javoblar: ${ip[0]}`,ip[1],/^[ABC]\d$/.test(ip[2])?ip[2]+' daraja':ip[2]]:[`${t.total} bosqich`,`${t.total*t.xpEach} XP`];
+  const stats=t.booster?[`${BOOSTER_TESTS} test`,`O‘qish aniqligi ${st.acc||0}%`,`${t.steps.reduce((a,b)=>a+(b.xp||0),0)} XP`]:ex&&ip.length===3?[`To‘g‘ri javoblar: ${ip[0]}`,ip[1],/^[ABC]\d$/.test(ip[2])?ip[2]+' daraja':ip[2]]:[`${t.total} bosqich`,`${t.steps.reduce((a,b)=>a+(b.done?b.xp||0:0),0)} XP`];   /* the XP these steps really gave (fair XP, 30.11.2026) */
   x.fillStyle='#141B2D';x.font=F(700,40);x.fillText(stats.join('   ·   '),W/2,1105);
   x.textAlign='left';x.fillStyle='#141B2D';x.font=F(800,44);x.fillText("A'zamjon Toxirov",150,1250);
   x.fillStyle='#5A6378';x.font=F(500,34);x.fillText('C1 o‘qituvchi, EDUNEST Academy',150,1298);

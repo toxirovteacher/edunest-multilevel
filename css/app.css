@@ -751,6 +751,13 @@ body.st-mode .pfoot{display:none}
 .tgo{margin-top:6px;font-weight:800;color:var(--red);font-size:15px}
 .tcard.fin .tgo{color:#0E7A3B}
 .xprule{padding:16px 18px;margin-top:14px;font-size:14.5px}.xprule b{color:var(--head)}.xprule p{margin:6px 0 0;color:var(--ink2)}
+.xprule p.muted{color:var(--mute);font-size:13px}
+/* the new XP rules, once on the home page (30.11.2026) */
+.xpnew{margin-top:14px;padding:16px 18px;border:1.5px solid #F5D77A;background:#FFFBEA;font-size:14.5px}
+.xpnew>b{display:block;font-size:16px;color:var(--head)}.xpnew p{margin:8px 0 0;color:var(--ink2);line-height:1.5}.xpnew p b{color:var(--head)}
+.xpn-b{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}.xpn-b .btn{min-height:42px;padding:0 18px}.xpn-b a.btn.ghost{color:var(--head)}
+body.dark .xpnew{background:#2a2410;border-color:#6b5a1c}
+.xppop small{display:block;margin-top:6px;font-size:13px;font-weight:600;opacity:.85}
 .lgt small{font-size:12px;color:var(--mute)}
 /* map */
 body.st-mode .topbar{position:sticky}
@@ -1879,6 +1886,14 @@ html.shot-on{overflow:hidden}
 .dsk-tr{font:700 11.5px Onest,sans-serif;color:var(--mute);margin-top:6px}.dsk-tr.up{color:var(--green)}.dsk-tr.dn{color:var(--red)}.dsk-tr small{font-weight:600}
 @media(max-width:760px){.dsk-g,.dw-n{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.dnext,.dweek{padding:14px}.dn-main{grid-template-columns:auto 1fr}.dn-go{grid-column:1/-1}.dn-cov{width:50px;height:50px}.dsk-t{min-height:0}}
+/* "Xatolarim" card (30.11.2026, Multi-Level): home + Tahlil */
+.dxato{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:14px 16px;margin:0 0 14px;text-decoration:none;color:inherit;transition:transform .15s,border-color .15s}
+.dxato:hover{transform:translateY(-1px);border-color:var(--red)}.dxato:focus-visible{outline:3px solid var(--head);outline-offset:2px}
+.dx-ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--red);color:#fff;flex:none}
+.dx-ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dx-t{min-width:0}.dx-t b{display:block;font:800 17px/1.25 Onest,sans-serif;color:var(--head)}.dx-t small{display:block;color:var(--mute);font-weight:600;font-size:13.5px;margin-top:2px;line-height:1.4}
+.dx-go{display:inline-flex;align-items:center;gap:8px;font:800 14.5px Onest,sans-serif;color:var(--red);white-space:nowrap}.dx-go i{font-style:normal;font-size:18px;transition:transform .2s}.dxato:hover .dx-go i{transform:translateX(3px)}
+@media(max-width:520px){.dxato{padding:12px 14px;gap:12px}.dx-ic{width:42px;height:42px}.dx-go span{display:none}}
 .sttl .pgh{margin-bottom:2px}
 .tl-nav{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;margin:4px 0 10px;scrollbar-width:none}.tl-nav::-webkit-scrollbar{display:none}
 .tl-nav a{display:inline-flex;align-items:center;gap:8px;flex:none;text-decoration:none;color:var(--head);font-weight:700;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px 12px 5px 5px;min-height:44px}

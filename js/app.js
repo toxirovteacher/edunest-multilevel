@@ -1107,7 +1107,8 @@ function boosterLink(p,test){
 }
 /* a Booster test's XP. Fair rules (Multi-Level, api v7, 30.11.2026: p.rules.fair): 22 × reading score / 6 from 3 of 6 right, else 0;
    old rules (General English 3): 10 + 2 × score. The server counts the same (fair.ts) */
-const bxp=(p,score)=>{const r=p.rules||{};return r.fair?(score>=(r.bpass||3)?Math.round((r.bfull||22)*score/6):0):(r.base||10)+(r.perOk||2)*score};
+const bxp=(p,score)=>{const r=p.rules||{},s=r.fair&&Array.isArray(r.share)&&r.share[1]>0?r.share:[1,1];   /* api v15: x rules.share (half) */
+  return r.fair?(score>=(r.bpass||3)?Math.round((r.bfull||22)*score*s[0]/(6*s[1])):0):(r.base||10)+(r.perOk||2)*score};
 const fairOn=p=>!!(p&&p.rules&&p.rules.fair);
 const passPc=(p,ex)=>{const x=(((p&&p.rules)||{}).pass||[[1,2],[3,10]])[ex?1:0];return Math.round(x[0]/x[1]*100)+'%'};   /* the least share of right answers that gives XP */
 /* the XP one finished step gave: the server's number (p.xs, api v7), else the step's full XP (an older server, General English 3) */
@@ -1122,7 +1123,14 @@ const NOCHK={"adj1":{"b1":"s","b2":"s","c1":"s","c2":"s"},"g3u5a":{"n1":"n"},"g3
    before). MOCKQ = each mock's questions (build.py, from the catalogue's "35 savol", checked against the materials), so a mock that is not
    done yet shows its top; MOCK_KM = the same km for the teacher panel (= fair.ts MOCK_PER_OK, build.py checks); MOCK_Q = the questions
    of every mock test (= fair.ts MOCK_Q, build.py checks): at most that many right answers count, as on the server */
-const MOCKQ={"lf19":35,"lm01":35,"lm02":35,"lm03":35,"lm04":35,"lm05":35,"lm06":35,"lm07":35,"lm08":35,"lm09":35,"lm10":35,"ml1":35,"ml13":35,"ml2":35,"ml4":35,"ml8":35,"ml9":35,"nm1":35,"nm2":35,"nm3":35,"nm4":35,"rm1":35,"rm12":35,"rm14":35,"rm15":35,"rm5":35,"rn1":35,"rn2":35,"rn3":35,"rn4":35,"rt12":35,"rt6":35},MOCK_KM=2,MOCK_Q=35;
+const MOCKQ={"lf19":35,"lm01":35,"lm02":35,"lm03":35,"lm04":35,"lm05":35,"lm06":35,"lm07":35,"lm08":35,"lm09":35,"lm10":35,"ml1":35,"ml13":35,"ml2":35,"ml4":35,"ml8":35,"ml9":35,"nm1":35,"nm2":35,"nm3":35,"nm4":35,"rm1":35,"rm12":35,"rm14":35,"rm15":35,"rm5":35,"rn1":35,"rn2":35,"rn3":35,"rn4":35,"rt12":35,"rt6":35},MOCK_KM=1,MOCK_Q=35;   /* api v15: 1 km per right answer (v14: 2) */
+/* api v15 (01.12.2026, his "mock test is 1km per correct answer, and all other activities, tests, exercises need to be halved"): every other
+   km is p.rules.share = [1, 2] of what it was (fair.ts KM_SHARE): a step's top, a Booster test, a writing task. An older server sends no
+   share: everything as before. KM_SH = the same share for the teacher panel (build.py checks it against fair.ts; General English 3: old rules) */
+const KM_SH=G3?[1,1]:[1,2];
+const shOf=p=>{const s=fairOn(p)&&p.rules.share;return Array.isArray(s)&&s[1]>0?s:[1,1]};
+const kmSh=(p,x)=>{const s=shOf(p);return Math.round((+x||0)*s[0]/s[1])};
+const halfOn=p=>{const s=shOf(p);return s[0]!==s[1]};
 const mockOn=p=>fairOn(p)&&p.rules.mock>0;
 const mockTop=(p,l)=>{const q=MOCKQ[examDoc(l)];return q&&mockOn(p)?p.rules.mock*q:0};   /* the most km a mock can give (0: not known) */
 const mockNeed=(p,q)=>{const x=(((p&&p.rules)||{}).pass||[[1,2],[3,10]])[1];return Math.ceil(q*x[0]/x[1])};   /* right answers needed for km */
@@ -1146,7 +1154,7 @@ function zeroWhy(p,s){const x=s.xs||[];switch(x[3]){
   default:return ''}}
 /* (api v9-v12 had a speed rule here: bxFast, slowTx, LISTEN and fastFree; api v13 has none) */
 /* the map sheet's text for a step not done yet (api v9): what to do, and whether it gives km */
-function stepTx9(p,t,s){const k=stepKind(s.l),up=`${t.xpEach} ${XU} gacha`;
+function stepTx9(p,t,s){const k=stepKind(s.l),up=`${kmSh(p,t.xpEach)} ${XU} gacha`;
   if(k==='s')return `So‘z ro‘yxatini oching va o‘qib chiqing (kamida 1 daqiqa), keyin “Bajardim”ni bosing — keyingi bosqich ochiladi. So‘z ro‘yxati uchun km berilmaydi: ${KM_ONLY}.`;
   if(k==='n')return grLesson(s.l)?`Darsni oching va oxirigacha o‘qing: oxirida “Bajardim” tugmasi chiqadi va keyingi bosqich ochiladi. Dars uchun km berilmaydi: ${KM_ONLY}.`
     :`Materialni oching va o‘qib chiqing (kamida 1 daqiqa), keyin “Bajardim”ni bosing — keyingi bosqich ochiladi. Izohlar uchun km berilmaydi: ${KM_ONLY}.`;
@@ -1163,8 +1171,8 @@ function xpGuess(p,l,xp,info){const r=(p&&p.rules)||{},m=/^(?:mashq|grammar|lb)\
   let ok=0,of=0;if(f){ok=f.ok;of=f.of}else String(info||'').replace(/(\d+)\s*\/\s*(\d+)/g,(_,a,b)=>{ok+=+a;of+=+b;return ''});
   if(!(of>0))return z;ok=Math.min(ok,of);
   const ps=((r.pass||[])[ex?1:0])||(ex?[3,10]:[1,2]);
-  if(ex&&r.mock>0)return [ps[1]*ok>=ps[0]*of?r.mock*Math.min(ok,MOCK_Q):0,ok,of];   /* api v14: a mock test, 2 km per right answer (fair.ts mockKm) */
-  return [ps[1]*ok>=ps[0]*of?Math.round(xp*ok/of):0,ok,of]}
+  if(ex&&r.mock>0)return [ps[1]*ok>=ps[0]*of?r.mock*Math.min(ok,MOCK_Q):0,ok,of];   /* a mock test: rules.mock km per right answer (fair.ts mockKm; v14 2, v15 1) */
+  const s=shOf(p);return [ps[1]*ok>=ps[0]*of?Math.round(xp*ok*s[0]/(of*s[1])):0,ok,of]}   /* api v15: x rules.share (fair.ts scoreXp) */
 function xpAdd(p,n){p.xp.A+=n;p.xp.an++;const q=Math.min(Math.max(0,n),+p.xp.Q||0);if(q)p.xp.Q-=q;p.xp.T+=n-q;meBoard(p)}   /* v11: new km pay the qarz first */
 /* the student's own row in the ranking follows the new total; this week's XP (api v8) grows by the same amount (30.11.2026) */
 function meBoard(p){const me=(p.board||[]).find(r=>r.me);if(!me)return;const d=(p.xp.T||0)-(me.t||0);me.t=p.xp.T;if(typeof me.w==='number'&&d>0)me.w+=d}
@@ -1300,12 +1308,21 @@ function kmNewCard(p){if(mockOn(p))return kmMockCard(p);if(!U||store(ST+'km3:'+U
     <p><b>Yangi:</b> “juda tez” qoidasi olib tashlandi — tez ishlasangiz ham km olasiz. <b>Bo‘sh urinish hisoblanmaydi:</b> savollarning yarmidan kamiga javob berilgan urinish (masalan, mock test ochilib, javobsiz vaqti tugasa) km bermaydi va birinchi urinish o‘rnini egallamaydi. Eski natijalar ham shu qoida bilan qayta hisoblandi: ba’zilarning kilometri ko‘paydi.</p>
     <div class="xpn-b"><a class="btn ghost" href="#/me/liga" id="xpnMore" data-rules="1">Qoidalarni ko‘rish</a><button class="btn red" id="xpnOk" type="button" data-k="km3">Tushunarli</button></div></section>`}
 /* api v14 (key km4): the mock test rule first, then the rules of api v9 and v13 in short (many students had not closed the km3 card yet) */
-function kmMockCard(p){if(!U||store(ST+'km4:'+U.id))return '';
+function kmMockCard(p){if(halfOn(p))return kmHalfCard(p);if(!U||store(ST+'km4:'+U.id))return '';
   return `<section class="card xpnew" aria-label="Kilometrlar qayta hisoblandi"><b>📏 Kilometrlar qayta hisoblandi</b>
     <p><b>Mock test:</b> endi har bir to‘g‘ri javob uchun <b>${p.rules.mock} km</b> (${MOCK_Q} savol — ${p.rules.mock*MOCK_Q} km gacha). Faqat birinchi urinish hisoblanadi va kamida ${passPc(p,1)} to‘g‘ri bo‘lishi kerak. Oldingi mock testlaringiz ham shu qoida bilan qayta hisoblandi.</p>
     <p>Km faqat <b>javoblari tekshiriladigan ishlar</b> uchun beriladi: mashq, grammatika, Listening booster, mock test va AI tekshirgan yozish. Dars, so‘z ro‘yxati va izohlar uchun km berilmaydi.</p>
     <p>“Juda tez” qoidasi yo‘q — tez ishlasangiz ham km olasiz. <b>Bo‘sh urinish hisoblanmaydi:</b> savollarning yarmidan kamiga javob berilgan urinish km bermaydi va birinchi urinish o‘rnini egallamaydi.</p>
     <div class="xpn-b"><a class="btn ghost" href="#/me/liga" id="xpnMore" data-rules="1">Qoidalarni ko‘rish</a><button class="btn red" id="xpnOk" type="button" data-k="km4">Tushunarli</button></div></section>`}
+/* api v15 (key km5, 01.12.2026): a mock test 1 km per right answer, every other km and the gifts halved, homework km on time; everyone's
+   km counted again. It replaces the km4 card (kmMockCard sends here while the server sends rules.share) */
+function kmHalfCard(p){if(!U||store(ST+'km5:'+U.id))return '';const s=shOf(p),half=s[0]*2===s[1],r=p.rules;
+  return `<section class="card xpnew" aria-label="Kilometrlar qayta hisoblandi"><b>📏 Kilometrlar qayta hisoblandi</b>
+    <p><b>Mock test:</b> har bir to‘g‘ri javob uchun <b>${r.mock} km</b> (${MOCK_Q} savol — ${r.mock*MOCK_Q} km gacha), kamida ${passPc(p,1)} to‘g‘ri bo‘lsa.</p>
+    <p><b>Boshqa barcha ishlar</b> — mashq, grammatika, Listening va Reading booster, AI tekshirgan yozish — endi ${half?'<b>yarim</b> km':`km’ning <b>${s[0]}/${s[1]}</b> qismini`} beradi: masalan, 10 km lik bosqich endi ${kmSh(p,10)} km gacha. Ketma-ket kunlar sovg‘alari ham ${half?'yarmiga tushdi':'kamaydi'}: ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} km.</p>
+    ${hwOn(p)?`<p><b>Vazifalar:</b> ustoz bergan vazifani muddatida bajarsangiz — vazifadagi km sizniki; bajarmasangiz — ${hwPen(p)} baravari ayriladi.</p>`:''}
+    <p>Barcha oldingi natijalaringiz ham shu qoidalar bilan qayta hisoblandi.</p>
+    <div class="xpn-b"><a class="btn ghost" href="#/me/liga" id="xpnMore" data-rules="1">Qoidalarni ko‘rish</a><button class="btn red" id="xpnOk" type="button" data-k="km5">Tushunarli</button></div></section>`}
 function drawMe(){
   const tab=ui.stab;rulesSync(P);
   if(tab!=='liga'){ui.lgX=null;ui.lgHtml=null}   /* the race: back on the Reyting, the runners run from the start line again */
@@ -1480,7 +1497,7 @@ function nextHTML(p,T){const t=nextOf(T,p),ld=lastDone(p);
     <a class="dn-main" href="${t.booster?'#/me/b/'+(i+1):'#/me/a/'+encodeURIComponent(t.aid)+'/open/'+i}">
       <span class="dn-cov" style="--c1:${cv.c1||'#141B2D'};--c2:${cv.c2||'#E3101F'}" aria-hidden="true"><span>${esc(cv.l||'')}</span></span>
       <span class="dn-tx"><b>${esc(t.title)}</b><small>${t.booster?'Test '+(i+1)+' / '+t.total:(i+1)+'-bosqich / '+t.total+' · '+esc(s.t||'')}</small>
-        <span class="dn-meta"><em>${v9(p)&&!t.booster&&noKm(stepKind(s.l))?'0 '+XU:fairOn(p)?(!t.booster&&isExam(s.l)&&mockOn(p)?(mockTop(p,s.l)?mockTop(p,s.l)+' '+XU+' gacha':p.rules.mock+' '+XU+' har to‘g‘ri javobga'):(t.booster?bxp(p,6):(t.xpEach||0))+' '+XU+' gacha'):t.booster?bxp(p,0)+'–'+bxp(p,6)+' '+XU:'+'+(t.xpEach||0)+' '+XU}</em>${mins?`<em>${esc(mins)}</em>`:''}<em>${t.done}/${t.total} bajarildi</em></span></span>
+        <span class="dn-meta"><em>${v9(p)&&!t.booster&&noKm(stepKind(s.l))?'0 '+XU:fairOn(p)?(!t.booster&&isExam(s.l)&&mockOn(p)?(mockTop(p,s.l)?mockTop(p,s.l)+' '+XU+' gacha':p.rules.mock+' '+XU+' har to‘g‘ri javobga'):(t.booster?bxp(p,6):kmSh(p,t.xpEach||0))+' '+XU+' gacha'):t.booster?bxp(p,0)+'–'+bxp(p,6)+' '+XU:'+'+(t.xpEach||0)+' '+XU}</em>${mins?`<em>${esc(mins)}</em>`:''}<em>${t.done}/${t.total} bajarildi</em></span></span>
       <span class="dn-go">${t.done?'Davom etish':'Boshlash'}<i aria-hidden="true">→</i></span></a>
     ${last}</section>`}
 /* the "Keyingi qadam" square (30.11.2026): a long word ("Grammar", "Listening") gets a smaller font until the whole word fits (it was cut: "Grammai") */
@@ -1523,6 +1540,9 @@ function xatoCard(){if(G3||!U||U.role!=='student')return '';let s=null;try{s=JSO
    no rules.hw: nothing here shows ===== */
 const hwOn=p=>!G3&&!!(p&&p.rules&&p.rules.hw);
 const hwPen=p=>((((p&&p.rules)||{}).hw)||[2,3])[0],hwBack=p=>((((p&&p.rules)||{}).hw)||[2,3])[1];
+/* api v15: rules.hw[2] = 1: a task the site checks (map, speak) gives its km when done on time; speak = AI Speaking, all 4 parts checked
+   after the task was given, each with at least SPEAK_W words heard (= todo.ts SPEAK_WORDS, build.py checks) */
+const hwPrize=p=>!!((((p&&p.rules)||{}).hw)||[])[2],SPEAK_W=10,SPEAK_URL='mashq.html#speak';
 const tkTime=t=>{const s=new Date(t+TZO).toISOString();return s.slice(8,10)+'.'+s.slice(5,7)+', '+s.slice(11,16)};   /* Tashkent: "02.12, 18:00" */
 function leftTx(t){const m=Math.floor((t-Date.now())/60000);if(m<1)return 'muddat tugadi';if(m<60)return m+' daqiqa qoldi';const h=Math.floor(m/60);return h<48?h+' soat qoldi':Math.floor(h/24)+' kun qoldi'}
 const qarzOf=p=>G3?0:Math.max(0,+(((p&&p.xp)||{}).Q)||0);
@@ -1530,18 +1550,18 @@ const kmTx=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+' '+XU;
 /* a map task on this student's map: steps done / all, and the step to open (the map opens its steps in order) */
 function tkMap(x,T){const t=T.find(y=>y.aid===x.a);if(!t)return null;const idx=(x.s&&x.s.length?x.s:t.steps.map((_,i)=>i)).filter(i=>i<t.steps.length);
   const nx=idx.find(i=>!t.steps[i].done);return{dn:idx.filter(i=>t.steps[i].done).length,all:idx.length,go:nx==null?null:(t.cur<0?nx:Math.min(nx,t.cur))}}
-function tkRow(p,x,T){const pen=hwPen(p)*(+x.km||0),half=Math.round(pen/2),mp=x.k==='map'?tkMap(x,T):null;
-  const go=mp&&mp.go!=null?'#/me/a/'+encodeURIComponent(x.a)+'/open/'+mp.go:'';
+function tkRow(p,x,T){const pen=hwPen(p)*(+x.km||0),half=Math.round(pen/2),mp=x.k==='map'?tkMap(x,T):null,sp=x.k==='speak',pz=hwPrize(p);
+  const go=mp&&mp.go!=null?'#/me/a/'+encodeURIComponent(x.a)+'/open/'+mp.go:sp?SPEAK_URL:'';
   let ic='',cls='',main='',sub='',cta='';
   if(x.st==='open'){const ms=x.due-Date.now();cls=ms<6*36e5?'hot':ms<24*36e5?'warm':'soon';ic='⏰';main=leftTx(x.due);
-    sub='Muddat: '+tkTime(x.due)+(x.k==='map'?(mp?' · '+mp.dn+'/'+mp.all+' bosqich':'')+(x.km?' · '+x.km+' '+XU+' gacha':''):' · yozma vazifa'+(x.km?' · '+kmTx(+x.km):''))+(pen?' · bajarilmasa '+kmTx(-pen):'');
+    sub='Muddat: '+tkTime(x.due)+(x.k==='map'?(mp?' · '+mp.dn+'/'+mp.all+' bosqich':'')+(x.km?pz?' · '+kmTx(+x.km):' · '+x.km+' '+XU+' gacha':''):(sp?' · AI Speaking: 4 qism':' · yozma vazifa')+(x.km?' · '+kmTx(+x.km):''))+(pen?' · bajarilmasa '+kmTx(-pen):'');
     if(go)cta='Bajarish'}
-  else if(x.st==='ok'){cls='ok';ic='✓';main='O‘z vaqtida bajarildi';sub=x.k==='free'?(x.h?kmTx(x.h):'Ustoz tasdiqladi'):'Bosqichlar o‘z kilometrini berdi'}
+  else if(x.st==='ok'){cls='ok';ic='✓';main='O‘z vaqtida bajarildi';sub=x.k==='free'?(x.h?kmTx(x.h):'Ustoz tasdiqladi'):pz?(x.h?kmTx(x.h):'Bajarildi')+(x.k==='map'?' · bosqichlar o‘z kilometrini ham berdi':''):'Bosqichlar o‘z kilometrini berdi'}
   else if(x.st==='late'){cls='late';ic='⏱';main=x.k==='free'?'Kechikib topshirildi':'Kechikib bajarildi';
     sub=x.k==='free'?'0 '+XU:x.b?'Jarimaning yarmi qaytdi (jami '+kmTx(x.h)+')':hwBack(p)+' kundan keyin: jarima qoldi ('+kmTx(x.h)+')'}
   else if(x.st==='miss'){cls='miss';ic='✗';main='Bajarilmadi: '+kmTx(x.h);
-    if(x.k==='map'&&x.b&&half){sub='Hali kech emas: '+leftTx(x.due+hwBack(p)*864e5).replace(' qoldi','')+' ichida bajarsangiz, '+kmTx(half)+' qaytadi';if(go)cta='Hozir bajarish'}
-    else sub=x.k==='map'?'Jarima qoldi':'Ustoz belgiladi'}
+    if(x.k!=='free'&&x.b&&half){sub='Hali kech emas: '+leftTx(x.due+hwBack(p)*864e5).replace(' qoldi','')+' ichida bajarsangiz, '+kmTx(half)+' qaytadi';if(go)cta='Hozir bajarish'}
+    else sub=x.k==='free'?'Ustoz belgiladi':'Jarima qoldi'}
   else if(x.st==='wait'){cls='wait';ic='⌛';main='Ustoz tekshirmoqda';sub='Muddat tugadi: '+tkTime(x.due)}
   else if(x.st==='ex'){cls='ex';ic='🤝';main='Uzrli';sub=XU+' berilmaydi ham, olinmaydi ham'}
   else return '';
@@ -1551,7 +1571,7 @@ function todoHTML(p,T){if(!hwOn(p))return '';const L=p.todo||[],q=qarzOf(p);if(!
   return `<section class="card dtodo" aria-label="Vazifalar"><div class="dt-h"><h2>📋 Vazifalar</h2><small>${open?open+' ta faol':'faol vazifa yo‘q'}</small></div>
     ${L.length?`<div class="dt-l">${L.map(x=>tkRow(p,x,T)).join('')}</div>`:''}
     ${q?`<p class="dt-q"><b>Qarz: ${q} ${XU}</b> — yangi kilometrlar avval qarzni to‘laydi. Vazifalarni vaqtida bajaring!</p>`:''}
-    <p class="dt-r">Muddatida bajarsangiz — odatdagi ${XU}. Bajarilmasa — ${hwPen(p)} baravar jarima, ${hwBack(p)} kun ichida bajarsangiz yarmi qaytadi. <a href="#/me/liga" data-hwr>Qoidalar</a></p></section>`}
+    <p class="dt-r">Muddatida bajarsangiz — ${hwPrize(p)?'vazifadagi '+XU+' sizniki':'odatdagi '+XU}. Bajarilmasa — ${hwPen(p)} baravar jarima, ${hwBack(p)} kun ichida bajarsangiz yarmi qaytadi. <a href="#/me/liga" data-hwr>Qoidalar</a></p></section>`}
 function dashHTML(p,T){return nextHTML(p,T)+xatoCard()+weekHTML(p)+`<section class="dsk" aria-label="Ko‘nikmalarim"><div class="dsk-h"><h2>Ko‘nikmalarim</h2><a href="#/me/tahlil">Batafsil tahlil <span aria-hidden="true">→</span></a></div><div class="dsk-g" id="dskG">${skTiles(p)}</div></section>`}
 
 /* ---------- the "Tahlil" tab ---------- */
@@ -1962,14 +1982,14 @@ function liga2HTML(p){const w=lgWeek(p),k=w&&store(ST+'lgv:'+(U&&U.id))!=='t'?'w
 function xpRulesHTML(p){const r=p.rules||{};
   return `<div class="card xprule" id="xpRules"><b>Kilometrlar qanday yig‘iladi</b>
     <p>Kilometrlar (km) faqat <b>to‘g‘ri javoblar</b> uchun beriladi va faqat <b>birinchi urinish</b> hisoblanadi. Qayta ishlash — mashq qilish uchun, u kilometrlarni o‘zgartirmaydi. Oldin ular XP deb atalardi: 1 XP = 1 km.</p>
-    <p><b>Mashq, grammatika, Listening booster:</b> bosqich kilometri × to‘g‘ri javoblar ulushi. ${passPc(p,0)} dan kam bo‘lsa — 0 km. Masalan, 10 kilometrlik mashqda 8/10 → 8 km, 4/10 → 0 km.</p>
+    <p><b>Mashq, grammatika, Listening booster:</b> bosqich kilometri × to‘g‘ri javoblar ulushi. ${passPc(p,0)} dan kam bo‘lsa — 0 km. Masalan, ${kmSh(p,10)} kilometrlik mashqda 8/10 → ${kmSh(p,8)} km, 4/10 → 0 km.</p>
     <p><b>Mock test:</b> ${r.mock>0?`har bir to‘g‘ri javob uchun ${r.mock} km, kamida ${passPc(p,1)} to‘g‘ri bo‘lsa. Masalan, ${MOCK_Q} savollik testda: 21 ta to‘g‘ri → ${r.mock*21} km, ${MOCK_Q} ta → ${r.mock*MOCK_Q} km, 10 ta → 0 km (kamida ${mockNeed(p,MOCK_Q)} ta kerak).`:`75 km × to‘g‘ri javoblar ulushi, kamida ${passPc(p,1)}. Masalan, 21/35 → 45 km, 10/35 → 0 km.`} Mock test vaqti tugamaguncha yakunlanmaydi.</p>
     <p><b>Reading Part 1 Booster:</b> o‘qishda 6 tadan kamida ${r.bpass||3} ta to‘g‘ri bo‘lsa ${bxp(p,r.bpass||3)}–${bxp(p,6)} km, kam bo‘lsa 0 km.</p>
     ${v9(p)?`<p><b>Dars, so‘z ro‘yxati va izohlar:</b> km berilmaydi. O‘qib chiqib “Bajardim” desangiz, keyingi bosqich ochiladi.</p>
     <p><b>Yozish topshirig‘i:</b> km birinchi AI tekshiruvi bahosiga qarab: bosqich kilometri × AI bahosi / ${aiOf(p)}, kamida ${aiPass(p)}/${aiOf(p)}. AI tekshiruvisiz — 0 km.</p>
     ${r.real?`<p><b>Bo‘sh urinish:</b> savollarning yarmidan kamiga javob berilgan urinish hisoblanmaydi — km bermaydi, birinchi urinish ham bo‘lmaydi va unda to‘g‘ri javoblar ko‘rsatilmaydi. Masalan, mock testni ochib, javob bermay vaqti tugasa, keyingi to‘liq urinishingiz birinchi urinish bo‘ladi. Tez ishlash uchun km kamaymaydi.</p>`:''}`
     :`<p><b>Dars, so‘zlar va yozish bosqichlari:</b> o‘qib yoki yozib “Bajardim” desangiz — belgilangan km.</p>`}
-    ${hwOn(p)?`<p><b>Vazifalar:</b> ustoz muddat bilan beradi. Muddatida bajarsangiz — odatdagi km (xarita bosqichlari o‘z km’ini beradi, yozma vazifada — ustoz belgilagan km). Bajarilmasa — vazifa km’ining ${hwPen(p)} baravari ayriladi; muddatdan keyin ${hwBack(p)} kun ichida bajarsangiz, jarimaning yarmi qaytadi. Ustoz uzrli deb belgilasa — km berilmaydi ham, olinmaydi ham.</p>
+    ${hwOn(p)?`<p><b>Vazifalar:</b> ustoz muddat bilan beradi. Muddatida bajarsangiz — ${hwPrize(p)?'vazifada ko‘rsatilgan km qo‘shiladi (xarita bosqichlari o‘z km’ini ham beradi)':'odatdagi km (xarita bosqichlari o‘z km’ini beradi, yozma vazifada — ustoz belgilagan km)'}. Bajarilmasa — vazifa km’ining ${hwPen(p)} baravari ayriladi; muddatdan keyin ${hwBack(p)} kun ichida bajarsangiz, jarimaning yarmi qaytadi. Ustoz uzrli deb belgilasa — km berilmaydi ham, olinmaydi ham.${hwPrize(p)?` <b>AI Speaking vazifasi:</b> vazifa berilgandan keyin 4 qismning hammasi (1.1, 1.2, 2, 3) AI bilan tekshirilsa bajarilgan bo‘ladi, har bir qismda kamida ${SPEAK_W} ta so‘z eshitilishi kerak — eng osoni “To‘liq mock imtihon”.`:''}</p>
     <p><b>Qarz:</b> km 0 dan pastga tushmaydi: qolgani “qarz” bo‘ladi va yangi km avval qarzni to‘laydi. Hafta poygasi har dushanba yangidan boshlanadi.</p>`:''}
     <p><b>Ketma-ket kirgan kunlar uchun sovg‘a:</b> ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} km — har biri faqat bir marta.</p>
     <p class="muted">Oldingi natijalar ham shu qoidalar bilan qayta hisoblangan.</p></div>`}
@@ -2561,7 +2581,7 @@ function tAssign(){
     <div class="field"><label>Bosqichlar</label><div id="stList">${ui.steps.map((s,i)=>stepRow(i,s)).join('')}</div>
       <button class="btn ghost" id="stAdd" style="margin-top:8px">+ Bosqich qo‘shish</button></div>
     <div class="agrid">
-      <div class="field"><label for="aX">Har bir bosqich uchun ${XU}</label><input id="aX" type="number" min="1" max="100" value="10" inputmode="numeric"></div>
+      <div class="field"><label for="aX">Har bir bosqich uchun ${XU}</label><input id="aX" type="number" min="1" max="100" value="10" inputmode="numeric">${KM_SH[0]!==KM_SH[1]?`<small class="muted">O‘quvchi bu sonning ${KM_SH[0]*2===KM_SH[1]?'yarmini':KM_SH[0]+'/'+KM_SH[1]+' qismini'} oladi: 10 → ${Math.round(10*KM_SH[0]/KM_SH[1])} ${XU} gacha</small>`:''}</div>
       <div class="field"><label>Kimlarga</label><div class="gchips">${['ALL',...GROUPS].map(g=>`<button class="gchip ${g==='ALL'?'on':''}" data-g="${g}">${g==='ALL'?'Hammaga':g==='GUEST'?'Mehmonlar':g}</button>`).join('')}</div></div>
     </div>
     <div class="field"><label>Banner</label><div class="cvchips">${Object.entries(COVERS).filter(([k])=>k!=='booster'&&!/^(l[pb]|rb)\d$/.test(k)&&(G3?!/^(rp|wr|ai)/.test(k):!/^(u\d|rc)/.test(k))).map(([k,c],j)=>`<button class="cvchip ${j?'':'on'}" data-cv="${k}" style="--c1:${c.c1};--c2:${c.c2}">${c.l}</button>`).join('')}</div></div>
@@ -2611,16 +2631,17 @@ function tAssign(){
    site sees when they are finished), a written task = he ticks each student. TD.todo = the server has the homework tables, TD.tasks =
    every task, TD.tst = { task: { student: [state, homework km now, back] } } (todo.ts). Not done = minus 2 x km; done within 3 days after
    the deadline = half back (TK_PEN, TK_BACK = todo.ts PEN, BACK_DAYS) ---------- */
-const TK_PEN=2,TK_BACK=3;
+const TK_PEN=2,TK_BACK=3,TK_PRIZE=1;   /* api v15: TK_PRIZE = todo.ts PRIZE (build.py checks all three): every task gives its km on time */
+const tkXp=a=>Math.round((+a.xp||10)*KM_SH[0]/KM_SH[1]);   /* api v15: a step's top as students see it (half of the map's number) */
 const TKS={open:['⏳','Muddat bor',''],ok:['✓','O‘z vaqtida','ok'],late:['⏱','Kechikdi','warn'],miss:['✗','Bajarilmadi','red'],wait:['⌛','Belgilanmagan','warn'],ex:['🤝','Uzrli',''],na:['·','Majburiy emas','']};
 const TKM=[['ok','✓','O‘z vaqtida bajardi'],['late','⏱','Kechikib bajardi'],['no','✗','Bajarmadi'],['ex','🤝','Uzrli']];
 const tkPad=n=>String(n).padStart(2,'0');
 const tkLocal=t=>{const d=new Date(t);return d.getFullYear()+'-'+tkPad(d.getMonth()+1)+'-'+tkPad(d.getDate())+'T'+tkPad(d.getHours())+':'+tkPad(d.getMinutes())};   /* <input type="datetime-local"> */
-const tkStepKm=(a,i)=>{const s=a&&a.steps[i];if(!s||noKm(stepKind(s.l)))return 0;const q=!G3&&isExam(s.l)&&MOCKQ[examDoc(s.l)];return q?MOCK_KM*q:(+a.xp||10)};   /* a lesson, a word list, notes or an outside link: 0; api v14: a mock test, its top (2 km x its questions) */
+const tkStepKm=(a,i)=>{const s=a&&a.steps[i];if(!s||noKm(stepKind(s.l)))return 0;const q=!G3&&isExam(s.l)&&MOCKQ[examDoc(s.l)];return q?MOCK_KM*q:tkXp(a)};   /* a lesson, a word list, notes or an outside link: 0; api v14: a mock test, its top (2 km x its questions) */
 /* api v14: what a map gives, as the panel's lists say it: a mock test MOCK_KM per right answer (its top in brackets), other steps the map's km */
-const mapKmTx=a=>{const m=G3?[]:a.steps.filter(s=>isExam(s.l));if(!m.length)return `har biri ${a.xp} ${XU}`;
+const mapKmTx=a=>{const m=G3?[]:a.steps.filter(s=>isExam(s.l));if(!m.length)return `har biri ${tkXp(a)} ${XU}`;
   const q=m.length===1&&MOCKQ[examDoc(m[0].l)],t=`har bir to‘g‘ri javobga ${MOCK_KM} ${XU}${q?` (${MOCK_KM*q} ${XU} gacha)`:''}`;
-  return m.length===a.steps.length?t:`har biri ${a.xp} ${XU}, mock testda ${t}`};
+  return m.length===a.steps.length?t:`har biri ${tkXp(a)} ${XU}, mock testda ${t}`};
 function tkDefTitle(a,sel){if(!a)return 'Vazifa';if(!sel.length||sel.length===a.steps.length)return a.title;
   const run=sel.every((v,i)=>!i||v===sel[i-1]+1);return a.title+' · '+(run&&sel.length>1?(sel[0]+1)+'–'+(sel[sel.length-1]+1):sel.map(i=>i+1).join(', '))+'-bosqich'}
 function tkReload(ms){clearTimeout(ui.tkR);ui.tkR=setTimeout(async()=>{try{await loadT(true)}catch(e){}if(ui.ttab==='tasks'&&location.hash.startsWith('#/teacher'))tTasks()},ms)}
@@ -2630,9 +2651,10 @@ function tTasks(){
   const F=ui.tk=ui.tk||{kind:maps.length?'map':'free',aid:maps.length?maps[0].aid:'',sel:null,title:'',note:'',km:10,groups:['ALL'],due:now+864e5};
   const A=()=>maps.find(a=>a.aid===F.aid)||maps[0];
   const selOf=a=>F.sel||(a?a.steps.map((_,i)=>i):[]);
-  const kmNow=()=>{if(F.kind==='free')return Math.max(0,Math.min(500,Math.round(+F.km||0)));const a=A();return selOf(a).reduce((s,i)=>s+tkStepKm(a,i),0)};
-  const sumHTML=()=>{const k=kmNow();return k?`O‘quvchi muddatida bajarsa — ${F.kind==='map'?k+' '+XU+' gacha (bosqichlardan)':'+'+k+' '+XU}; bajarmasa — <b>−${TK_PEN*k} ${XU}</b>; muddatdan keyin ${TK_BACK} kun ichida bajarsa, ${Math.round(TK_PEN*k/2)} ${XU} qaytadi.`
-    :F.kind==='map'?`Bu bosqichlar ${XU} bermaydi (dars, so‘z ro‘yxati): bajarilmasa ham jarima bo‘lmaydi.`:`${XU} 0: bajarilmasa ham jarima bo‘lmaydi.`};
+  const kmNow=()=>Math.max(0,Math.min(500,Math.round(+F.km||0)));   /* api v15: every task's km = his number */
+  const sumHTML=()=>{const k=kmNow();return !k?`${XU} 0: bajarilmasa ham jarima bo‘lmaydi.`
+    :F.kind==='free'?`Siz belgilaysiz: o‘z vaqtida — <b>+${k} ${XU}</b>; kechikib — 0 ${XU}; bajarmadi — <b>−${TK_PEN*k} ${XU}</b>.`
+    :`O‘quvchi muddatida bajarsa — <b>+${k} ${XU}</b>${F.kind==='map'?' (bosqichlar o‘z km’ini ham beradi)':''}; bajarmasa — <b>−${TK_PEN*k} ${XU}</b>; muddatdan keyin ${TK_BACK} kun ichida bajarsa, ${Math.round(TK_PEN*k/2)} ${XU} qaytadi.`};
   const stepsHTML=()=>{const a=A();if(!a)return '<p class="muted">E’lon qilingan xarita yo‘q.</p>';const sel=selOf(a);
     return a.steps.map((s,i)=>`<label class="tkst"><input type="checkbox" value="${i}" ${sel.includes(i)?'checked':''}><span>${i+1}. ${esc(s.t||'Bosqich '+(i+1))}</span><em>${tkStepKm(a,i)} ${XU}</em></label>`).join('')};
   const nameOf=id=>{const s=TD.roster.find(r=>r.id===id);return s?s.name:id};
@@ -2641,15 +2663,15 @@ function tTasks(){
     if(!ids.length)return '<p class="muted tk-none">Bu vazifa hech kimga tegishli emas: guruhlarni tekshiring.</p>';
     const un=ids.filter(id=>['open','wait','na'].includes(S[id][0])),ms=t.kind==='free'?TKM:TKM.filter(m=>m[0]==='ex');
     return `<div class="tk-list">${t.kind==='free'&&un.length?`<button class="btn ghost tk-all" data-tka="${t.id}">✓ Hammasi bajardi (${un.length})</button>`:''}
-      ${t.kind==='map'?`<p class="muted tk-note">Xarita vazifasini sayt o‘zi tekshiradi. Kerak bo‘lsa, o‘quvchini “Uzr” bilan ozod qiling.</p>`:''}
+      ${t.kind!=='free'?`<p class="muted tk-note">${t.kind==='speak'?`AI Speaking vazifasini sayt o‘zi tekshiradi: 4 qism, har birida kamida ${SPEAK_W} ta so‘z.`:'Xarita vazifasini sayt o‘zi tekshiradi.'} Kerak bo‘lsa, o‘quvchini “Uzr” bilan ozod qiling.</p>`:''}
       ${ids.map(id=>{const v=S[id],s=TKS[v[0]]||['','',''],cur=v[0]==='miss'&&t.kind==='free'?'no':v[0];
         return `<div class="tkr"><span class="tkr-n">${esc(nameOf(id))}</span><span class="tag ${s[2]}">${s[0]} ${s[1]}${v[1]?' · '+(v[1]>0?'+':'−')+Math.abs(v[1])+' '+XU:''}</span>
           <span class="tkr-b">${ms.map(m=>`<button class="tkm ${cur===m[0]?'on':''} ${m[0]}" data-tkm="${t.id}" data-sid="${esc(id)}" data-st="${m[0]}" title="${m[2]}" aria-label="${esc(nameOf(id))}: ${m[2]}" aria-pressed="${cur===m[0]}">${m[1]}${m[0]==='ex'?' Uzr':''}</button>`).join('')}</span></div>`}).join('')}</div>`};
   const card=t=>{const S=mine(t),c={};Object.values(S).forEach(v=>{c[v[0]]=(c[v[0]]||0)+1});const a=t.kind==='map'?TD.assignments.find(x=>x.aid===t.aid):null,past=t.due<=now,open=ui.tkOpen===t.id;
     const st=a?(t.steps.length&&t.steps.length<a.steps.length?t.steps.map(i=>i+1).join(', ')+'-bosqich':'barcha bosqichlar'):'';
     return `<div class="card tk ${t.hidden?'hid':''} ${past?'past':''}">
-      <div class="tk-h"><span class="tk-ic" aria-hidden="true">${t.kind==='map'?'🗺️':'✍️'}</span><div class="tk-tx"><b>${esc(t.title)}</b>
-        <small>${t.kind==='map'?(a?esc(a.title)+' · '+st:'Xarita topilmadi'):'Yozma vazifa'}${t.note?' · '+esc(t.note):''}</small>
+      <div class="tk-h"><span class="tk-ic" aria-hidden="true">${t.kind==='map'?'🗺️':t.kind==='speak'?'🎙️':'✍️'}</span><div class="tk-tx"><b>${esc(t.title)}</b>
+        <small>${t.kind==='map'?(a?esc(a.title)+' · '+st:'Xarita topilmadi'):t.kind==='speak'?'AI Speaking: 4 qism':'Yozma vazifa'}${t.note?' · '+esc(t.note):''}</small>
         <small>${esc(t.groups==='ALL'?'Hammaga':t.groups)} · ${t.km} ${XU} · bajarilmasa −${TK_PEN*t.km} ${XU}</small>
         <small class="tk-due ${past?'':t.due-now<6*36e5?'hot':''}">Muddat: ${tkTime(t.due)} · ${past?'tugagan':leftTx(t.due)}${t.hidden?' · yashirilgan':''}</small></div></div>
       <div class="tk-cnt">${Object.keys(TKS).filter(k=>c[k]).map(k=>`<span class="tag ${TKS[k][2]}">${TKS[k][0]} ${TKS[k][1]}: ${c[k]}</span>`).join('')||'<span class="tag">O‘quvchi yo‘q</span>'}</div>
@@ -2659,14 +2681,15 @@ function tTasks(){
   const quick=[['24 soat',now+864e5],['Ertaga 20:00',(()=>{const d=new Date(now+864e5);d.setHours(20,0,0,0);return d.getTime()})()],['2 kun',now+2*864e5],['1 hafta',now+7*864e5]];
   $('#tBody').innerHTML=`<div class="card sec tkf">
     <h3>Yangi vazifa</h3>
-    <p class="muted" style="margin:4px 0 0">O‘quvchi profilida vazifa bo‘lib chiqadi. Muddatida bajarsa — odatdagi ${XU}; bajarmasa — vazifa ${XU}’ining ${TK_PEN} baravari ayriladi; muddatdan keyin ${TK_BACK} kun ichida bajarsa, jarimaning yarmi qaytadi.</p>
-    <div class="tkseg" role="group" aria-label="Vazifa turi"><button class="${F.kind==='map'?'on':''}" data-tkk="map" ${maps.length?'':'disabled'}>🗺️ Xarita bosqichlari</button><button class="${F.kind==='free'?'on':''}" data-tkk="free">✍️ Yozma vazifa</button></div>
+    <p class="muted" style="margin:4px 0 0">O‘quvchi profilida vazifa bo‘lib chiqadi. Muddatida bajarsa — vazifa ${XU}’i qo‘shiladi; bajarmasa — vazifa ${XU}’ining ${TK_PEN} baravari ayriladi; muddatdan keyin ${TK_BACK} kun ichida bajarsa, jarimaning yarmi qaytadi.</p>
+    <div class="tkseg" role="group" aria-label="Vazifa turi"><button class="${F.kind==='map'?'on':''}" data-tkk="map" ${maps.length?'':'disabled'}>🗺️ Xarita bosqichlari</button><button class="${F.kind==='free'?'on':''}" data-tkk="free">✍️ Yozma vazifa</button><button class="${F.kind==='speak'?'on':''}" data-tkk="speak">🎙️ AI Speaking</button></div>
+    ${F.kind==='speak'?`<p class="muted" style="margin:8px 0 0">O‘quvchi vazifa berilgandan keyin AI Speaking’da 4 qismning hammasini (1.1, 1.2, 2, 3) tekshirtirsa — bajarildi; har bir qismda kamida ${SPEAK_W} ta so‘z eshitilishi kerak. Eng osoni: “To‘liq mock imtihon”.</p>`:''}
     ${F.kind==='map'?`<div class="field"><label for="tkA">Xarita</label><select id="tkA" class="tksel">${maps.map(a=>`<option value="${esc(a.aid)}" ${a.aid===(A()||{}).aid?'selected':''}>${esc(a.title)}</option>`).join('')}</select></div>
     <div class="field"><label>Bosqichlar</label><div class="tksteps" id="tkSteps">${stepsHTML()}</div><small class="muted">Xarita bosqichlari ketma-ket ochiladi: oldingi bosqichlar ham bajarilgan bo‘lishi kerak.</small></div>`:''}
     <div class="agrid">
-      <div class="field"><label for="tkT">${F.kind==='map'?'Nomi (ixtiyoriy)':'Vazifa'}</label><input id="tkT" value="${esc(F.title)}" placeholder="${F.kind==='map'?esc(tkDefTitle(A(),selOf(A()))):'Essay: Technology (150–200 so‘z)'}"></div>
-      <div class="field"><label for="tkN">Izoh (ixtiyoriy)</label><input id="tkN" value="${esc(F.note)}" placeholder="${F.kind==='map'?'Darsdan oldin bajaring':'Daftarga yozib, darsga olib keling'}"></div>
-      ${F.kind==='free'?`<div class="field"><label for="tkK">${XU}</label><input id="tkK" type="number" min="0" max="500" value="${F.km}" inputmode="numeric"></div>`:''}
+      <div class="field"><label for="tkT">${F.kind==='free'?'Vazifa':'Nomi (ixtiyoriy)'}</label><input id="tkT" value="${esc(F.title)}" placeholder="${F.kind==='map'?esc(tkDefTitle(A(),selOf(A()))):F.kind==='speak'?'AI Speaking: to‘liq mock':'Essay: Technology (150–200 so‘z)'}"></div>
+      <div class="field"><label for="tkN">Izoh (ixtiyoriy)</label><input id="tkN" value="${esc(F.note)}" placeholder="${F.kind==='free'?'Daftarga yozib, darsga olib keling':'Darsdan oldin bajaring'}"></div>
+      <div class="field"><label for="tkK">${XU} (muddatida bajarsa)</label><input id="tkK" type="number" min="0" max="500" value="${F.km}" inputmode="numeric"></div>
     </div>
     <div class="field"><label>Kimlarga</label><div class="gchips">${['ALL',...GROUPS.filter(g=>g!=='GUEST')].map(g=>`<button class="gchip tkg ${F.groups.includes(g)?'on':''}" data-g="${g}">${g==='ALL'?'Hammaga':g}</button>`).join('')}</div></div>
     <div class="field"><label for="tkD">Muddat</label><div class="tkdue"><input id="tkD" type="datetime-local" value="${tkLocal(F.due)}"><div class="tkq">${quick.map(([l,t])=>`<button class="gchip" data-tkq="${t}">${l}</button>`).join('')}</div></div></div>
@@ -2690,6 +2713,7 @@ function tTasks(){
     let body;
     if(F.kind==='map'){const a=A(),sel=selOf(a);if(!a||!sel.length){toast('Bosqichlarni tanlang');return}
       body={kind:'map',aid:a.aid,steps:sel,km:kmNow(),title:F.title.trim()||tkDefTitle(a,sel),note:F.note.trim()}}
+    else if(F.kind==='speak')body={kind:'speak',title:F.title.trim()||'AI Speaking: to‘liq mock',note:F.note.trim(),km:kmNow()};
     else{if(!F.title.trim()){toast('Vazifani yozing');$('#tkT').focus();return}body={kind:'free',title:F.title.trim(),note:F.note.trim(),km:kmNow()}}
     Object.assign(body,{action:'addTask',key:U.pass,groups:F.groups.join(','),due:new Date(due).toISOString()});
     const b=$('#tkAdd');b.disabled=true;b.textContent='Berilmoqda…';

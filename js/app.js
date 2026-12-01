@@ -2816,7 +2816,12 @@ addEventListener('resize',()=>{clearTimeout(ui.rz);ui.rz=setTimeout(()=>{if(ui.s
  * Same 30 tests, same A–E steps and the same saved data as the old booster.html,
  * so XP, the map, the ranking and the teacher's Booster report keep working. */
 let BXT=null;
-async function bxTests(){if(BXT)return BXT;const r=await fetch('rb1.json?v=2',{cache:'force-cache'});if(!r.ok)throw new Error('load');BXT=await r.json();return BXT}
+async function bxTests(){if(BXT)return BXT;   /* encrypted like every material: rb1.bin since 01.12.2026 (before: a plain rb1.json), EDN1 + salt + iv + AES-GCM, key from the content key */
+  const K=store(ST+'k');if(!K)throw new Error('nokey');const r=await fetch('rb1.bin',{cache:'no-cache'});if(!r.ok)throw new Error('load');
+  const b=new Uint8Array(await r.arrayBuffer());if(String.fromCharCode(...b.slice(0,4))!=='EDN1')throw new Error('bad');
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(K),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b.slice(4,20),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  BXT=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(20,32)},key,b.slice(32))));return BXT}
 const bxQ=()=>ST+'bxq:'+U.id;
 function bxS(){P.booster=P.booster||{};P.booster.tests=P.booster.tests||{};return P.booster}
 function bxApply(p){let q=null;try{q=JSON.parse(store(bxQ())||'null')}catch(e){}if(!q||!q.tests)return;

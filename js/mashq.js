@@ -1201,7 +1201,7 @@ function examResult2(r){
 /* ---------- Xatolarim (Multi-Level, 30.11.2026): mashq.html#xato ----------
    Every wrong answer from exercises, grammar sets, mocks and the Reading Booster, in one place and on any phone. The list comes from the
    server (action myans: only the signed-in student's own checked answers), plus results still waiting to be sent from this phone. The
-   question itself comes from the material (the same encrypted .bin; the Booster from rb1.json), loaded only when its group is opened.
+   question itself comes from the material (the same encrypted .bin; the Booster from rb1.bin), loaded only when its group is opened.
    A mistake is "Tuzatildi" when a later check of the same question was right, or when it was answered right in the practice here (kept
    on this phone). A blank answer counts only in an attempt where at least half of the questions were answered. */
 const XB={G:[],docs:{},sk:'all',st:'due',open:{},run:null,first:true,off:0};
@@ -1237,7 +1237,7 @@ const xSkOk=g=>XB.sk==='all'||g.sk===XB.sk,xDocOk=g=>!H.m||g.d===H.m;
 const xHasExam=d=>{try{const s=JSON.parse(ls(ST+'mashq:'+UID+':'+d+':exam')||'null');return !!(s&&s.r)}catch(e){return false}};
 /* the material: a promise per document (the Booster's tests are one file); the Listening Booster and Reading Part 2-5 Booster tests (lb.html: lb…, rb2-rb5) have their own format: their list shows the saved answers only */
 function xDoc(g){const id=g.k==='bx'?'#rb1':g.d;
-  if(!XB.docs[id])XB.docs[id]=(async()=>{if(g.k==='bx'){const r=await fetch('rb1.json?v=2',{cache:'force-cache'});if(!r.ok)throw new Error('net');return r.json()}
+  if(!XB.docs[id])XB.docs[id]=(async()=>{if(g.k==='bx')return loadDoc('rb1');   /* the Booster's tests: encrypted rb1.bin since 01.12.2026 (before: a plain rb1.json) */
     if(/^[lr]b\d/.test(g.d)||!/^[a-z0-9-]+$/.test(g.d))return null;return loadDoc(g.d)})().catch(e=>{delete XB.docs[id];throw e});
   return XB.docs[id]}
 /* one question, from the material: t = opt (buttons) / sel (a list) / gap (one box) / gaps (several boxes, grammar) / none (only shown) */

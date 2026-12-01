@@ -467,6 +467,12 @@ function qHTML(q){
 
 function nums(){return Object.keys(SEC.ans).map(Number).sort((a,b)=>a-b)}
 function answered(){return nums().filter(n=>norm(ANS[n])).length}
+/* api v13 (01.12.2026, Multi-Level; a student's 0 km after her first full mock, his "a fair and honest not harming rule"): an attempt
+   with fewer than half of its questions answered does not count (the server skips it: fair.ts realTry), so the page never shows its
+   right answers either: an exercise cannot be checked under half (not when redoing only the mistakes, not for the teacher) and a mock
+   that ends under half starts again (examVoid). halfNeed = how many answers it needs in all before it can be checked, 0 = it can */
+const halfOn=()=>FAIRXP&&!(SESSION&&SESSION.role==='teacher');
+const halfNeed=(total,a)=>halfOn()&&!EX&&!RETRY&&total>0&&a*2<total?Math.ceil(total/2):0;
 
 function render(){
   if(SEC.kind==='study'){renderStudy();return}
@@ -513,6 +519,9 @@ function foot(){
       goDone()};return}
   const total=nums().length,a=answered();
   if(!DONE){
+    const need=halfNeed(total,a);
+    if(need){f.innerHTML=`<button id="chk" class="warn">Kamida ${need} ta savolga javob bering<span class="cnt">${a} / ${total} javob yozildi</span></button>`;
+      $('#chk').onclick=()=>{FEEL.play('warn');toast(`Tekshirish uchun kamida ${need} ta savolga javob bering. Yarmidan kam javob berilgan urinish hisoblanmaydi va unda to‘g‘ri javoblar ko‘rsatilmaydi.`)};return}
     f.innerHTML=`<button id="chk" class="${armed?'warn':''}">${armed?`${total-a} ta savol bo‘sh — baribir tekshirish`:'Javoblarni tekshirish'}<span class="cnt">${a} / ${total} javob yozildi</span></button>`;
     $('#chk').onclick=()=>{if(a<total&&!armed){armed=true;FEEL.play('warn');foot();return}check()};
   }else{
@@ -524,6 +533,7 @@ function foot(){
 }
 
 function check(){
+  if(halfNeed(nums().length,answered())){foot();return}
   const res={};nums().forEach(n=>res[n]=isOk(ANS[n],SEC.ans[n]));
   DONE={ok:Object.values(res).filter(Boolean).length,of:nums().length,res};save();showResult(true);foot();
   const pc=DONE.of?Math.round(DONE.ok/DONE.of*100):0;FEEL.play(pc===100?'celebrate':pc>=67?'success':'complete');   /* same rule as the message in showResult(): Mukammal / Yaxshi natija / the rest */
@@ -1046,7 +1056,7 @@ function examIntro(){
   EX.view='intro';$('#ttl').textContent=DOC.short;$('#sub').textContent=DOC.title;document.title='EDUNEST · '+DOC.title;$('#foot').hidden=true;$('#jump').hidden=true;examBar();
   $('#main').innerHTML=`<div class="xin"><h2>${esc(DOC.title)}</h2><p class="sub">Haqiqiy imtihon formatida</p>
     <div class="facts"><div><b>${allNums().length}</b><span>savol</span></div><div><b>${DOC.sections.length}</b><span>qism</span></div><div><b>${EX.cfg.mins}</b><span>daqiqa</span></div></div>
-    <ul><li>Barcha qismlar <b>bitta testda</b>: qismlar orasida xohlagancha o‘tishingiz mumkin.</li>${HL.on?'<li>Matnni <b>belgilash</b> (highlight) mumkin: so‘zlarni belgilang va «Highlight»ni bosing (telefonda so‘zni bosib turing, keyin suring).</li>':''}<li>Vaqt boshlangach <b>to‘xtamaydi</b>. Sahifani yopsangiz ham vaqt ketaveradi.</li>${FAIRXP?`<li>Haqiqiy imtihondagidek testni vaqt tugashidan oldin <b>yakunlab bo‘lmaydi</b>: qolgan vaqtda javoblaringizni qayta tekshiring. Vaqt tugaganda test o‘zi yakunlanadi.</li><li>Javoblar <b>vaqt tugaganda</b> tekshiriladi: to‘g‘ri javoblar soni, ball va daraja chiqadi. Sahifani yopib qo‘ysangiz, vaqt tugagach testni qayta oching: natija o‘shanda chiqadi.</li>${H.a?'<li>Kilometrlar faqat <b>birinchi urinish</b> uchun, to‘g‘ri javoblar soniga qarab beriladi. Testni vaqtingiz bo‘lganda boshlang.</li>':''}`:'<li>Javoblar faqat <b>oxirida</b> tekshiriladi: to‘g‘ri javoblar soni, ball va daraja chiqadi.</li>'}${MLX?'<li>Ishonchingiz komil bo‘lmagan savolning <b>raqamini bosing</b>: u belgilanadi ⚑. Yuqoridagi <b>«Savollar»</b> tugmasi barcha savollarni ko‘rsatadi: qaysi biri bo‘sh, qaysi biri belgilangan.</li>':''}<li>Tugatgach xaritada <b>sertifikat</b> ochiladi.</li></ul>
+    <ul><li>Barcha qismlar <b>bitta testda</b>: qismlar orasida xohlagancha o‘tishingiz mumkin.</li>${HL.on?'<li>Matnni <b>belgilash</b> (highlight) mumkin: so‘zlarni belgilang va «Highlight»ni bosing (telefonda so‘zni bosib turing, keyin suring).</li>':''}<li>Vaqt boshlangach <b>to‘xtamaydi</b>. Sahifani yopsangiz ham vaqt ketaveradi.</li>${FAIRXP?`<li>Haqiqiy imtihondagidek testni vaqt tugashidan oldin <b>yakunlab bo‘lmaydi</b>: qolgan vaqtda javoblaringizni qayta tekshiring. Vaqt tugaganda test o‘zi yakunlanadi.</li><li>Javoblar <b>vaqt tugaganda</b> tekshiriladi: to‘g‘ri javoblar soni, ball va daraja chiqadi. Sahifani yopib qo‘ysangiz, vaqt tugagach testni qayta oching: natija o‘shanda chiqadi.</li>${halfOn()?`<li>Savollarning <b>kamida yarmiga</b> (${Math.ceil(allNums().length/2)} ta) javob bering: yarmidan kam javob berilsa, urinish hisoblanmaydi — natija saqlanmaydi, to‘g‘ri javoblar ko‘rsatilmaydi va testni qaytadan boshlaysiz.</li>`:''}${H.a?'<li>Kilometrlar faqat <b>birinchi urinish</b> uchun, to‘g‘ri javoblar soniga qarab beriladi. Testni vaqtingiz bo‘lganda boshlang.</li>':''}`:'<li>Javoblar faqat <b>oxirida</b> tekshiriladi: to‘g‘ri javoblar soni, ball va daraja chiqadi.</li>'}${MLX?'<li>Ishonchingiz komil bo‘lmagan savolning <b>raqamini bosing</b>: u belgilanadi ⚑. Yuqoridagi <b>«Savollar»</b> tugmasi barcha savollarni ko‘rsatadi: qaysi biri bo‘sh, qaysi biri belgilangan.</li>':''}<li>Tugatgach xaritada <b>sertifikat</b> ochiladi.</li></ul>
     <button class="xbtn" id="xgo">Testni boshlash</button></div>`;
   $('#xgo').onclick=()=>{HL.clear(ST+'hl:'+UID+':'+H.d+':x:');EX.t0=Date.now();ANS={};EX.f={};EX.w={};save();examGo(0);scrollTo(0,0)};
 }
@@ -1111,7 +1121,7 @@ function examTick(){
   if(m){m.textContent=mmss(left);m.classList.toggle('low',left<300)}
   /* 30.11.2026 (Multi-Level): a quiet reminder at 10, 5 and 1 minute left (no sound: the listening audio may be playing) */
   if(MLX&&EX.view==='part')[[600,'10 daqiqa'],[300,'5 daqiqa'],[60,'1 daqiqa']].forEach(([s,t])=>{if(left<=s&&left>s-30&&!EX.w[s]){EX.w[s]=1;
-    const bl=allNums().filter(n=>!norm(ANS[n])).length,fl=Object.keys(EX.f||{}).length;toast(`${t} qoldi.`+(bl?` ${bl} ta savol bo‘sh.`:'')+(fl?` ${fl} ta belgilangan savolni tekshiring.`:''))}});
+    const all=allNums().length,bl=allNums().filter(n=>!norm(ANS[n])).length,fl=Object.keys(EX.f||{}).length;toast(`${t} qoldi.`+(bl?` ${bl} ta savol bo‘sh.`:'')+(fl?` ${fl} ta belgilangan savolni tekshiring.`:'')+(halfOn()&&(all-bl)*2<all?` Yarmidan kamiga javob berilsa, urinish hisoblanmaydi.`:''))}});
   if(left<=0)examFinish(true);
 }
 function examFit(){const g=document.querySelector('.grid.split');if(!g)return;if(innerWidth<960){g.style.removeProperty('--xh');return}
@@ -1124,7 +1134,7 @@ function examFoot(){
   const tot=allNums().length,a=allNums().filter(n=>norm(ANS[n])).length;
   /* 30.11.2026: in Multi-Level the last part has no "Testni yakunlash" (the mock ends when the time is up): it goes back to Part 1 to check the answers */
   const fin=last&&!FAIRXP;
-  f.innerHTML=`${i?'<button class="alt" id="xp">← Oldingi</button>':''}<button id="xn">${fin?'Testni yakunlash':last?'1-qismga qaytish':'Keyingi qism →'}<span class="cnt">${a} / ${tot} javob belgilandi${last&&FAIRXP?' · test vaqt tugaganda yakunlanadi':''}</span></button>`;
+  f.innerHTML=`${i?'<button class="alt" id="xp">← Oldingi</button>':''}<button id="xn">${fin?'Testni yakunlash':last?'1-qismga qaytish':'Keyingi qism →'}<span class="cnt">${a} / ${tot} javob belgilandi${halfOn()&&a*2<tot?` · kamida ${Math.ceil(tot/2)} ta kerak`:last&&FAIRXP?' · test vaqt tugaganda yakunlanadi':''}</span></button>`;
   const p=$('#xp');if(p)p.onclick=()=>{examGo(i-1);scrollTo(0,0)};
   $('#xn').onclick=()=>{if(fin)examAsk();else{examGo(last?0:i+1);scrollTo(0,0)}};
   const t=$('#xtabs');if(t)t.querySelectorAll('[data-p]').forEach((b,k)=>{const s=DOC.sections[k],of=Object.keys(s.ans).length,d=partDone(s);b.querySelector('small').textContent=d+'/'+of;b.classList.toggle('full',d===of)});
@@ -1134,12 +1144,25 @@ function examAsk(){const tot=allNums().length,a=allNums().filter(n=>norm(ANS[n])
   ask('Testni yakunlaysizmi?',a<tot?`${tot-a} ta savol javobsiz qoldi. Yakunlagach javoblarni o‘zgartirib bo‘lmaydi.`:'Barcha savollarga javob berdingiz. Yakunlagach javoblarni o‘zgartirib bo‘lmaydi.','Davom etish','Yakunlash',()=>examFinish(false))}
 function examFinish(auto){
   if(EX.tick){clearInterval(EX.tick);EX.tick=null}
+  if(halfOn()){const of=allNums().length,a=allNums().filter(n=>norm(ANS[n])).length;if(of&&a*2<of){examVoid(a,of,auto);return}}   /* api v13 */
   const res={};let ok=0;const per=DOC.sections.map(s=>{let k=0;Object.keys(s.ans).forEach(n=>{res[n]=isOk(ANS[n],s.ans[n]);if(res[n])k++});ok+=k;return{l:s.label,t:s.title,ok:k,of:Object.keys(s.ans).length}});
   const of=allNums().length,ball=EX.cfg.conv[ok],lv=(EX.cfg.levels.find(x=>ball>=x[0])||[0,''])[1];
   EX.r={ok,of,per,ball,lv,res,auto:!!auto,secs:Math.min(EX.cfg.mins*60,Math.round((Date.now()-EX.t0)/1000)),at:Date.now()};save();examResult();scrollTo(0,0);FEEL.play(lv?'success':'complete');
   const det=[];DOC.sections.forEach(s=>Object.keys(s.ans).map(Number).sort((a,b)=>a-b).forEach(n=>det.push([String(n),ANS[n]||'',res[n]?1:0,s.ans[n][0]])));
   sendRes(Object.assign(resBase(),{kind:'exam',sec:'exam',title:(DOC.title||DOC.short||'Mock test')+(auto&&!FAIRXP?' · vaqt tugadi':''),ok,of,ball,lv,secs:EX.r.secs,per,det}));
 }
+/* api v13 (01.12.2026, Multi-Level): a mock that ended with fewer than half of its questions answered is not an attempt: nothing is
+   saved or sent, no right answers are shown, and the mock starts again from its intro (her case: two mocks left empty until their
+   time ran out had been her "first attempt") */
+function examVoid(a,of,auto){
+  ANS={};DONE=null;EX.t0=0;EX.part=0;EX.r=null;EX.f={};EX.w={};save();
+  EX.view='void';$('#ttl').textContent=DOC.short;$('#sub').textContent='Urinish hisoblanmadi';$('#foot').hidden=true;$('#jump').hidden=true;examBar();
+  const back=H.a?'./#/me/a/'+encodeURIComponent(H.a):'./#/me';
+  $('#main').innerHTML=`<div class="xin xres xvoid"><h2>Bu urinish hisoblanmadi</h2><p class="sub">${esc(DOC.title)}</p>
+    <p>${auto?'Vaqt tugadi, lekin':'Test yakunlandi, lekin'} savollarning yarmidan kamiga javob berilgan edi: <b>${a} / ${of}</b>. Bunday urinish saqlanmaydi: km bermaydi, birinchi urinish ham hisoblanmaydi va to‘g‘ri javoblar ko‘rsatilmaydi.</p>
+    <p>Testni vaqtingiz bo‘lganda qaytadan boshlang: kamida <b>${Math.ceil(of/2)} ta</b> savolga javob bersangiz, natija chiqadi.</p>
+    <button class="xbtn" id="xgo2">Testni qaytadan boshlash</button><a class="xbtn alt" href="${back}">Xaritaga qaytish</a></div>`;
+  $('#xgo2').onclick=()=>{examIntro();scrollTo(0,0)};scrollTo(0,0);FEEL.play('warn')}
 function examResult(){
   EX.view='result';const r=EX.r;$('#ttl').textContent=DOC.short;$('#sub').textContent='Natija';$('#foot').hidden=true;$('#jump').hidden=true;examBar();
   if(MLX){examResult2(r);return}

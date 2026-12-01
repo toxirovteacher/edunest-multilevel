@@ -1122,25 +1122,20 @@ function stepKind(l){if(isExam(l))return 'x';const m=/^(?:mashq|grammar|lb)\.htm
 const noKm=k=>k==='s'||k==='n'||k==='o';
 const aiOf=p=>(p.rules||{}).aiOf||75,aiPass=p=>{const ps=((p.rules||{}).pass||[[1,2]])[0];return Math.ceil(aiOf(p)*ps[0]/ps[1])};
 const KM_ONLY='km faqat javoblari tekshiriladigan ishlar uchun beriladi';
-const fastWhy=p=>`Juda tez bajarildi: savoliga ${(p.rules||{}).fast||3} soniyadan kam`;
+/* api v13 (01.12.2026; a student's 0 km after her first full mock, his "a fair and honest not harming rule"): NO speed rule any more,
+   and an attempt with fewer than half of its questions answered does not count (p.rules.real = [1, 2], fair.ts realTry; p.res rows
+   carry an = the answers given). realOk = whether a saved result counts; halfTx = the sheet's sentence about it */
+const realOk=(p,q)=>{const r=((p&&p.rules)||{}).real;return !r||q.an==null||!(q.of>0)||r[1]*q.an>=r[0]*q.of};
+const halfTx=p=>((p&&p.rules)||{}).real?' Savollarning kamida yarmiga javob bering: yarmidan kam javob berilgan urinish hisoblanmaydi.':'';
 /* why one finished step gave 0 km, from the server's reason (xs[3], api v9); '' when the server gave none */
 function zeroWhy(p,s){const x=s.xs||[];switch(x[3]){
   case 'n':{const k=stepKind(s.l);return k==='s'?'So‘z ro‘yxati uchun km berilmaydi: '+KM_ONLY:k==='n'?'Dars va izohlar uchun km berilmaydi: '+KM_ONLY
     :k==='w'?`Yozish uchun km AI tekshiruvidan keyin beriladi (kamida ${aiPass(p)}/${aiOf(p)})`:k==='o'?'Bu bosqichda tekshiriladigan javob yo‘q: km berilmaydi':'Tekshirilgan natija topilmadi: km berilmaydi'}
-  case 'f':return fastWhy(p);
   case 't':return 'Mock test 20 daqiqadan tez yakunlandi';
   case 'u':return 'Bu material uchun kilometrlar avval berilgan';
   case 'w':return `AI bahosi ${x[1]}/${x[2]}: kamida ${aiPass(p)}/${x[2]} kerak edi`;
   default:return ''}}
-/* the Reading Part 1 Booster (api v9): a first reading under 3 s per question (6 gaps) gives 0 km, as fair.ts boosterEarn (secs = the page's own rounding) */
-const bxFast=(p,r)=>v9(p)&&!!r&&Math.round(Math.max(1000,+r.time||0)/1000)<((p.rules||{}).fast||3)*6;
-const slowTx=p=>` Shoshilmang: birinchi urinishda savoliga ${(p.rules||{}).fast||3} soniyadan kam vaqt ketsa — 0 ${XU}.`;
-/* api v10 (30.11.2026 evening, his "we need to remove 3 seconds timer on some tasks and tests like listening exercises and mock tests"):
-   no speed rule for a mock, a Listening booster test or a listening material (p.rules.fx = fair.ts stepMat + fastFree; build.py checks
-   LISTEN against the materials). Exercises, grammar, vocabulary and the Reading Part 1 Booster keep it; api v12 (01.12.2026): so do
-   the Reading Part 2-5 Boosters (lb.html#d=rb2-rb5): a Listening booster is free by its id (lb…, in LISTEN), not by its page */
-const LISTEN=/^(?:lp|lf|lb|ml|lm|nm)\d/;
-const fastFree=(p,l)=>{const m=/^(mashq|grammar|lb)\.html#d=([a-z0-9-]+)&x=([\w-]+)/.exec(l||'');return !!(((p&&p.rules)||{}).fx&&m&&(m[3]==='all'||LISTEN.test(m[2])))};
+/* (api v9-v12 had a speed rule here: bxFast, slowTx, LISTEN and fastFree; api v13 has none) */
 /* the map sheet's text for a step not done yet (api v9): what to do, and whether it gives km */
 function stepTx9(p,t,s){const k=stepKind(s.l),up=`${t.xpEach} ${XU} gacha`;
   if(k==='s')return `So‘z ro‘yxatini oching va o‘qib chiqing (kamida 1 daqiqa), keyin “Bajardim”ni bosing — keyingi bosqich ochiladi. So‘z ro‘yxati uchun km berilmaydi: ${KM_ONLY}.`;
@@ -1148,17 +1143,16 @@ function stepTx9(p,t,s){const k=stepKind(s.l),up=`${t.xpEach} ${XU} gacha`;
     :`Materialni oching va o‘qib chiqing (kamida 1 daqiqa), keyin “Bajardim”ni bosing — keyingi bosqich ochiladi. Izohlar uchun km berilmaydi: ${KM_ONLY}.`;
   if(k==='w')return `Topshiriqni oching va javobingizni yozing (kamida 30 so‘z), keyin “Bajardim”ni bosing. ${p.ai?`Yozgach “AI bilan tekshirish”ni bosing: km birinchi AI bahosiga qarab beriladi — ${up}, kamida ${aiPass(p)}/${aiOf(p)} bo‘lsa.`:`Km faqat AI tekshiruvi bahosiga qarab beriladi (kamida ${aiPass(p)}/${aiOf(p)}).`}`;
   if(k==='o')return 'Topshiriqni bajaring va “Bajardim” ni bosing — keyingi bosqich ochiladi. Bu bosqichda tekshiriladigan javob yo‘q: km berilmaydi.';
-  if(lbStep(s.l))return `Testni oching va 5 ta bosqichni (A–E) oxirigacha bajaring: hisobot sahifasida “Bajardim” tugmasi chiqadi. A bosqichidagi birinchi urinish natijasiga qarab ${up} olasiz (kamida ${passPc(p,0)}).${fastFree(p,s.l)?'':slowTx(p)}`;
-  return `Mashqni oching va oxirigacha bajaring: javoblar tekshirilgach “Bajardim” tugmasi chiqadi. ${up} olasiz: kilometrlar birinchi tekshiruvdagi to‘g‘ri javoblarga qarab beriladi (kamida ${passPc(p,0)}).${fastFree(p,s.l)?'':slowTx(p)}`}
+  if(lbStep(s.l))return `Testni oching va 5 ta bosqichni (A–E) oxirigacha bajaring: hisobot sahifasida “Bajardim” tugmasi chiqadi. A bosqichidagi birinchi urinish natijasiga qarab ${up} olasiz (kamida ${passPc(p,0)}).${halfTx(p)}`;
+  return `Mashqni oching va oxirigacha bajaring: javoblar tekshirilgach “Bajardim” tugmasi chiqadi. ${up} olasiz: kilometrlar birinchi tekshiruvdagi to‘g‘ri javoblarga qarab beriladi (kamida ${passPc(p,0)}).${halfTx(p)}`}
 /* the XP a step will give when it is marked now = fair.ts stepEarn: the first checked attempt the server has (p.res), else the score
    on this device; 0 under half (a mock: under 3/10). The server's answer to "mark" then gives the exact number.
-   api v9: nothing checked = 0 km ('n'), a first attempt under 3 s per question = 0 km ('f'; v10: not for listening or a mock) */
+   api v9: nothing checked = 0 km ('n'); api v13: the first attempt that counts (at least half answered: realOk), no speed rule */
 function xpGuess(p,l,xp,info){const r=(p&&p.rules)||{},m=/^(?:mashq|grammar|lb)\.html#d=([a-z0-9-]+)&x=([\w-]+)/.exec(l||''),z=r.none===0?[0,null,null,'n']:[xp,null,null];
   if(!r.fair)return [xp,null,null];if(!m)return z;
-  const ex=m[2]==='all',x=ex?'exam':m[2],f=(p.res||[]).filter(q=>q.d===m[1]&&q.x===x&&q.of>0).sort((a,b)=>a.p-b.p)[0];
+  const ex=m[2]==='all',x=ex?'exam':m[2],f=(p.res||[]).filter(q=>q.d===m[1]&&q.x===x&&q.of>0&&realOk(p,q)).sort((a,b)=>a.p-b.p)[0];
   let ok=0,of=0;if(f){ok=f.ok;of=f.of}else String(info||'').replace(/(\d+)\s*\/\s*(\d+)/g,(_,a,b)=>{ok+=+a;of+=+b;return ''});
   if(!(of>0))return z;ok=Math.min(ok,of);
-  if(r.none===0&&r.fast&&f&&f.sec!=null&&f.sec<r.fast*of&&!fastFree(p,l))return [0,ok,of,'f'];
   const ps=((r.pass||[])[ex?1:0])||(ex?[3,10]:[1,2]);
   return [ps[1]*ok>=ps[0]*of?Math.round(xp*ok/of):0,ok,of]}
 function xpAdd(p,n){p.xp.A+=n;p.xp.an++;const q=Math.min(Math.max(0,n),+p.xp.Q||0);if(q)p.xp.Q-=q;p.xp.T+=n-q;meBoard(p)}   /* v11: new km pay the qarz first */
@@ -1220,7 +1214,7 @@ const resText=r=>r?`${r.ok}/${r.of} · ${r.ball} ball · ${r.lv||'B1 dan past'}`
 /* a mock that is running on this device and has no result yet (30.11.2026): {t0, m}; mashq saves the minutes (m) since 30.11.2026 */
 function examRun(l){if(!isExam(l)||!U||!U.id)return null;try{const x=JSON.parse(store(ST+'mashq:'+U.id+':'+examDoc(l)+':exam')||'null');return x&&x.t0&&!x.r?{t0:+x.t0,m:+x.m||0}:null}catch(e){return null}}
 function examSheet(p,t,run,left){
-  const xp=`Natija sahifasida “Bajardim”ni bossangiz sertifikat va to‘g‘ri javoblarga qarab ${t.xpEach} ${XU} gacha olasiz (faqat birinchi urinish, kamida ${passPc(p,1)} to‘g‘ri bo‘lsa).`;
+  const xp=`Natija sahifasida “Bajardim”ni bossangiz sertifikat va to‘g‘ri javoblarga qarab ${t.xpEach} ${XU} gacha olasiz (faqat birinchi urinish, kamida ${passPc(p,1)} to‘g‘ri bo‘lsa).${halfTx(p)}`;
   if(!run)return `Barcha qismlar bitta testda. Vaqt to‘xtamaydi va test vaqt tugaganda yakunlanadi. ${xp}`;
   if(left!=null&&left<=0)return `Vaqt tugadi. Natijani ko‘rish uchun testni oching. ${xp}`;
   return `Test davom etmoqda${left!=null?`: ${Math.ceil(left/60000)} daqiqa qoldi`:''}. Vaqt tugaganda test o‘zi yakunlanadi va natija chiqadi. ${xp}`}
@@ -1244,8 +1238,8 @@ function tracks(p){
   const st=bstats(p.booster);
   const b={aid:BOOSTER_AID,title:'Reading Part 1 Booster',sub:'30 ta matn, har birida A–E mashqlari',booster:true,cover:'booster',
     steps:Array.from({length:BOOSTER_TESTS},(_,i)=>{const t=st.tests[i+1];const done=!!(t&&t.kwt&&t.res);const v=done&&p.bs&&p.bs[i+1];   /* v: the server's [XP, first reading score] (api v7) */
-      return{t:'Test '+(i+1),done,score:v?v[1]:t&&t.res?t.res.score:null,xp:done?(v?v[0]:bxFast(p,t.res)?0:bxp(p,t.res.score)):null,pack:Math.floor(i/10)+1,
-        why:done?(v?v[2]||null:bxFast(p,t.res)?'f':null):null}})};   /* why: 'f' = the first reading was under 3 s per question (api v9) */
+      return{t:'Test '+(i+1),done,score:v?v[1]:t&&t.res?t.res.score:null,xp:done?(v?v[0]:bxp(p,t.res.score)):null,pack:Math.floor(i/10)+1,
+        why:done&&v?v[2]||null:null}})};   /* why: api v9-v12 could say 'f' (too fast); api v13 sends no reason */
   const own=(p.assignments||[]).filter(mineA).filter(a=>!isSoon(a)).map(a=>({aid:a.aid,title:a.title,sub:a.note||'',xpEach:a.xp,cover:a.cover||'',
     steps:a.steps.map((s,i)=>({t:s.t||('Bosqich '+(i+1)),l:s.l,done:((p.progress||{})[a.aid+':'+i])==='done',xp:xsOf(p,a.aid+':'+i,a.xp),xs:(p.xs&&p.xs[a.aid+':'+i])||null,info:((p.info||{})[a.aid+':'+i])||''}))}));
   return (G3?own:[b,...own]).map(t=>{const d=t.steps.filter(s=>s.done).length;const cur=t.steps.findIndex(s=>!s.done);return{...t,done:d,total:t.steps.length,cur,finished:d===t.steps.length}});
@@ -1286,13 +1280,14 @@ function xpNewCard(p){if(v9(p))return kmNewCard(p);if(!fairOn(p)||!U||store(ST+'
     <p><b>XP endi kilometr (km)</b> deb ataladi: 1 XP = 1 km, raqamlaringiz o‘zgarmadi. Har dushanba yangi <b>Hafta poygasi</b> boshlanadi: kim bir haftada ko‘proq km yugursa, o‘sha oldinda.</p>
     <p>Kilometrlar faqat <b>to‘g‘ri javoblar</b> uchun beriladi va faqat <b>birinchi urinish</b> hisoblanadi: mashq va grammatikada kamida ${passPc(p,0)}, mock testda kamida ${passPc(p,1)} to‘g‘ri bo‘lishi kerak. Mock testni vaqt tugamaguncha yakunlab bo‘lmaydi.</p>
     <div class="xpn-b"><a class="btn ghost" href="#/me/liga" id="xpnMore">Poygani ko‘rish</a><button class="btn red" id="xpnOk" type="button">Tushunarli</button></div></section>`}
-/* once (api v9, 30.11.2026): everyone's km were counted again with the new rules, so some students see fewer km. It replaces the
-   card above (closing it sets km1 and xpv7 too) */
-function kmNewCard(p){if(!U||store(ST+'km2:'+U.id))return '';
+/* once (api v9, 30.11.2026, key km2; api v13, 01.12.2026, key km3): everyone's km were counted again with the new rules. It replaces
+   the card above (closing it sets km1 and xpv7 too) */
+function kmNewCard(p){if(!U||store(ST+'km3:'+U.id))return '';
   return `<section class="card xpnew" aria-label="Kilometrlar qayta hisoblandi"><b>📏 Kilometrlar qayta hisoblandi</b>
     <p>Endi km faqat <b>javoblari tekshiriladigan ishlar</b> uchun beriladi: mashq, grammatika, Listening booster, mock test va AI tekshirgan yozish — birinchi urinishdagi to‘g‘ri javoblarga qarab.</p>
-    <p><b>Dars, so‘z ro‘yxati va izohlar</b> uchun km berilmaydi: ular keyingi bosqichni ochadi. ${(p.rules||{}).fx?`Birinchi urinishda savoliga ${(p.rules||{}).fast||3} soniyadan kam vaqt ketsa ham 0 km (mashq, grammatika va Reading Part 1 Booster; Listening va mock testlarda bu qoida yo‘q).`:`Birinchi urinishda savoliga ${(p.rules||{}).fast||3} soniyadan kam vaqt ketsa ham 0 km.`} Eski natijalar ham shu qoida bilan qayta hisoblandi, shuning uchun ba’zilarning kilometri kamaydi.</p>
-    <div class="xpn-b"><a class="btn ghost" href="#/me/liga" id="xpnMore" data-rules="1">Qoidalarni ko‘rish</a><button class="btn red" id="xpnOk" type="button" data-k="km2">Tushunarli</button></div></section>`}
+    <p><b>Dars, so‘z ro‘yxati va izohlar</b> uchun km berilmaydi: ular keyingi bosqichni ochadi.</p>
+    <p><b>Yangi:</b> “juda tez” qoidasi olib tashlandi — tez ishlasangiz ham km olasiz. <b>Bo‘sh urinish hisoblanmaydi:</b> savollarning yarmidan kamiga javob berilgan urinish (masalan, mock test ochilib, javobsiz vaqti tugasa) km bermaydi va birinchi urinish o‘rnini egallamaydi. Eski natijalar ham shu qoida bilan qayta hisoblandi: ba’zilarning kilometri ko‘paydi.</p>
+    <div class="xpn-b"><a class="btn ghost" href="#/me/liga" id="xpnMore" data-rules="1">Qoidalarni ko‘rish</a><button class="btn red" id="xpnOk" type="button" data-k="km3">Tushunarli</button></div></section>`}
 function drawMe(){
   const tab=ui.stab;rulesSync(P);
   if(tab!=='liga'){ui.lgX=null;ui.lgHtml=null}   /* the race: back on the Reyting, the runners run from the start line again */
@@ -1954,12 +1949,12 @@ function xpRulesHTML(p){const r=p.rules||{};
     <p><b>Reading Part 1 Booster:</b> o‘qishda 6 tadan kamida ${r.bpass||3} ta to‘g‘ri bo‘lsa ${bxp(p,r.bpass||3)}–${bxp(p,6)} km, kam bo‘lsa 0 km.</p>
     ${v9(p)?`<p><b>Dars, so‘z ro‘yxati va izohlar:</b> km berilmaydi. O‘qib chiqib “Bajardim” desangiz, keyingi bosqich ochiladi.</p>
     <p><b>Yozish topshirig‘i:</b> km birinchi AI tekshiruvi bahosiga qarab: bosqich kilometri × AI bahosi / ${aiOf(p)}, kamida ${aiPass(p)}/${aiOf(p)}. AI tekshiruvisiz — 0 km.</p>
-    <p><b>Juda tez ishlash:</b> birinchi urinishda savoliga ${r.fast||3} soniyadan kam vaqt ketsa — 0 km ${r.fx?'(mashq, grammatika va Reading Part 1 Booster). Listening mashqlari, Listening booster va mock testlarda bu qoida yo‘q.':'(mashq, mock test va Booster).'}</p>`
+    ${r.real?`<p><b>Bo‘sh urinish:</b> savollarning yarmidan kamiga javob berilgan urinish hisoblanmaydi — km bermaydi, birinchi urinish ham bo‘lmaydi va unda to‘g‘ri javoblar ko‘rsatilmaydi. Masalan, mock testni ochib, javob bermay vaqti tugasa, keyingi to‘liq urinishingiz birinchi urinish bo‘ladi. Tez ishlash uchun km kamaymaydi.</p>`:''}`
     :`<p><b>Dars, so‘zlar va yozish bosqichlari:</b> o‘qib yoki yozib “Bajardim” desangiz — belgilangan km.</p>`}
     ${hwOn(p)?`<p><b>Vazifalar:</b> ustoz muddat bilan beradi. Muddatida bajarsangiz — odatdagi km (xarita bosqichlari o‘z km’ini beradi, yozma vazifada — ustoz belgilagan km). Bajarilmasa — vazifa km’ining ${hwPen(p)} baravari ayriladi; muddatdan keyin ${hwBack(p)} kun ichida bajarsangiz, jarimaning yarmi qaytadi. Ustoz uzrli deb belgilasa — km berilmaydi ham, olinmaydi ham.</p>
     <p><b>Qarz:</b> km 0 dan pastga tushmaydi: qolgani “qarz” bo‘ladi va yangi km avval qarzni to‘laydi. Hafta poygasi har dushanba yangidan boshlanadi.</p>`:''}
     <p><b>Ketma-ket kirgan kunlar uchun sovg‘a:</b> ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} km — har biri faqat bir marta.</p>
-    <p class="muted">30-noyabrdan oldingi natijalar ham shu qoida bilan qayta hisoblangan.</p></div>`}
+    <p class="muted">Oldingi natijalar ham shu qoidalar bilan qayta hisoblangan.</p></div>`}
 
 /* ================= PROFILE (Multi-Level, 25.11.2026): avatar + frame, days in a row, gifts, graphs ================= */
 const AVS={fox:['🦊','#FFE3D1','Tulki'],lion:['🦁','#FFF0C2','Sher'],tiger:['🐯','#FFE6CC','Yo‘lbars'],panda:['🐼','#E6E9EF','Panda'],koala:['🐨','#E3E8F0','Koala'],owl:['🦉','#EFE2D3','Boyqush'],
@@ -2169,7 +2164,7 @@ function xpPop(n,fin,why){const d=document.createElement('div');d.className='xpp
    api v9 says why itself (xs[3]: nothing to check, too fast, …): the reason of the step the student has just finished */
 function xpWhy(p,t,nw,gained){if(gained||!fairOn(p)||!nw.length)return '';
   const z=nw[nw.length-1];
-  if(t.booster)return z.why==='f'?fastWhy(p):`O‘qishda to‘g‘ri javoblar ${p.rules.bpass||3} tadan kam edi`;
+  if(t.booster)return `O‘qishda to‘g‘ri javoblar ${p.rules.bpass||3} tadan kam edi`;
   if(z.xs&&z.xs[3])return zeroWhy(p,z);
   if(!nw.every(s=>s.xs&&s.xs[2]>0))return '';   /* a step without a checked score (or a 0 XP step): no reason to give */
   const pass=s=>{const x=s.xs,ps=(p.rules.pass||[[1,2],[3,10]])[isExam(s.l)?1:0];return ps[1]*x[1]>=ps[0]*x[2]};
@@ -2179,7 +2174,7 @@ function openSheet(p,t,i){
   let body;
   if(t.booster){const n=i+1;
     body=`<div class="shk">${n}-test · ${s.pack}-to‘plam</div><h3>Reading Part 1, Test ${n}</h3>
-      <p class="muted">${s.done?`Bajarilgan: o‘qish ${s.score}/6, ${s.xp} ${XU}${s.why==='f'&&!s.xp?' — '+fastWhy(p).replace(/^J/,'j'):''}. Xohlasangiz qayta ishlashingiz mumkin${fairOn(p)?(G3?' (XP o‘zgarmaydi)':' (kilometrlar o‘zgarmaydi)'):''}.`:fairOn(p)?`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. O‘qishda 6 tadan kamida ${p.rules.bpass||3} ta to‘g‘ri bo‘lsa ${bxp(p,p.rules.bpass||3)}–${bxp(p,6)} ${XU} olasiz (faqat birinchi urinish).${v9(p)?slowTx(p):''}`:`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. Tugatsangiz ${bxp(p,0)}–${bxp(p,6)} ${XU} olasiz.`}</p>
+      <p class="muted">${s.done?`Bajarilgan: o‘qish ${s.score}/6, ${s.xp} ${XU}. Xohlasangiz qayta ishlashingiz mumkin${fairOn(p)?(G3?' (XP o‘zgarmaydi)':' (kilometrlar o‘zgarmaydi)'):''}.`:fairOn(p)?`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. O‘qishda 6 tadan kamida ${p.rules.bpass||3} ta to‘g‘ri bo‘lsa ${bxp(p,p.rules.bpass||3)}–${bxp(p,6)} ${XU} olasiz (faqat birinchi urinish).${p.rules.real?' O‘qishni tugatish uchun kamida 3 ta bo‘sh joyni to‘ldiring.':''}`:`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. Tugatsangiz ${bxp(p,0)}–${bxp(p,6)} ${XU} olasiz.`}</p>
       <div class="shb"><a class="btn red big block" href="#/me/b/${n}" id="shGo">${s.done?'Qayta ishlash':'Boshlash'}</a></div>`}
   else{const ex=isExam(s.l),er=ex?examRes(s.l):null,inf=er?resText(er):s.info,run=ex&&!s.done&&!er&&fairOn(p)?examRun(s.l):null,left=run&&run.m?run.t0+run.m*60000-Date.now():null;
     body=`<div class="shk">${ex?'Mock test · bitta o‘tirishda':`${i+1}-bosqich / ${t.total}`}</div><h3>${esc(s.t)}</h3>
@@ -2877,7 +2872,7 @@ function bxTest(t){
     <div class="bx-help"><b>Har bir bo‘sh joyga BITTA so‘z yozing.</b> Kerakli so‘z matnning boshqa joyida albatta bor. Nuqtali chiziq ostidagi so‘zni bossangiz, o‘zbekcha ma’nosi chiqadi.<small>Fill each gap with ONE word from the text.</small></div>
     <article class="bx-pass"><h2>${esc(t.title)}</h2>${paras}
       ${pr.started?'':`<div class="bx-cover"><div class="bx-start"><small>Test ${t.id} · 6 savol · ~8 daqiqa</small><h3>${esc(t.title)}</h3>
-        <ul><li>6 ta bo‘sh joy — har biriga matndan bitta so‘z</li><li>Ekranda taymer yo‘q, lekin vaqtingiz yoziladi</li><li>Bitta urinish: tugatgach javoblarni ko‘rasiz</li></ul>
+        <ul><li>6 ta bo‘sh joy — har biriga matndan bitta so‘z</li><li>Ekranda taymer yo‘q, lekin vaqtingiz yoziladi</li><li>Bitta urinish: tugatgach javoblarni ko‘rasiz</li>${((P&&P.rules)||{}).real?'<li>Tugatish uchun kamida 3 ta bo‘sh joyni to‘ldiring</li>':''}</ul>
         <button class="btn red big block" id="bxGo">Boshlash</button></div></div>`}</article>
     <div class="bx-bar"><span id="bxCnt"></span><button class="btn red big" id="bxFin" ${pr.started?'':'disabled'}>Tugatish</button></div></div>`;
   const upd=()=>{const c=pr.ans.filter(a=>a.trim()).length;$('#bxCnt').innerHTML=`<b>${c}</b> / 6 javob`;document.querySelectorAll('#bxDots i').forEach((d,i)=>d.classList.toggle('f',!!pr.ans[i].trim()))};upd();
@@ -2887,6 +2882,8 @@ function bxTest(t){
   document.querySelectorAll('.bx-gl').forEach(el=>el.onclick=e=>{e.stopPropagation();bxPop(el,g[el.dataset.k]);if(pr.started){pr.uz++;sv()}});
   ui.bxVis=()=>{if(!pr.started||!document.body.contains($('#bxFin')))return;if(document.hidden){sv();pr.blurs++;store(k,JSON.stringify(pr))}else pr.seg=Date.now()};
   $('#bxFin').onclick=()=>{const blank=pr.ans.filter(a=>!a.trim()).length,multi=pr.ans.some(a=>a.trim().split(/\s+/).length>1);
+    /* api v13 (Multi-Level): under half answered is not an attempt, so it cannot be finished (finishing shows the right answers) */
+    if(((P&&P.rules)||{}).real&&(6-blank)*2<6){sfx('warn');toast('Tugatish uchun kamida 3 ta bo‘sh joyni to‘ldiring: yarmidan kam javob berilgan urinish hisoblanmaydi');return}
     modal(`<h3>Testni tugatasizmi?</h3>${blank?`<p style="margin-top:8px">⚠️ <b>${blank} ta bo‘sh joy</b> qoldi. Bo‘sh qoldirmang — taxmin ham to‘g‘ri chiqishi mumkin.</p>`:''}${multi?'<p style="margin-top:8px">⚠️ Ba’zi javoblarda bir nechta so‘z bor. Faqat BITTA so‘z yozing.</p>':''}${!blank&&!multi?'<p class="muted" style="margin-top:8px">Shundan keyin javoblarni o‘zgartirib bo‘lmaydi.</p>':''}`,
       [{t:'Qaytish'},{t:'Tugatish',cls:'red',f:()=>{sv();const ans=pr.ans.map(a=>a.trim()),cat=ans.map((a,i)=>bxCls(t,i,a));
         const S=bxS();S.tests[t.id]=Object.assign(S.tests[t.id]||{},{res:{ans,cat,score:cat.filter(c=>c==='ok').length,time:Math.max(1000,pr.acc),blurs:pr.blurs,uz:pr.uz,at:Date.now()}});
@@ -2982,7 +2979,7 @@ function bxE(t,acc){const e=t.extra.e;
 /* ---------- finish: save, XP, then the final page ---------- */
 function bxDone(t,acc){const S=bxS(),d=S.tests[t.id]=S.tests[t.id]||{};const first=!d.kwt;
   if(first){d.kwt={tFirst:acc.b||0,tTotal:(t.table||[]).length||8,hFirst:0,hTotal:0,at:Date.now()};if(t.extra)d.kwt.extra={c:acc.c||0,cT:6,d:acc.d||0,dT:t.extra.d.length,e:acc.e||0,eT:6};
-    let gained=0;if(d.res){gained=bxFast(P,d.res)?0:bxp(P,d.res.score);P.xp.B+=gained;P.xp.bn++;P.xp.T+=gained;meBoard(P)}
+    let gained=0;if(d.res){gained=bxp(P,d.res.score);P.xp.B+=gained;P.xp.bn++;P.xp.T+=gained;meBoard(P)}
     bxSave();
     if(!G3&&d.res){const c=celGet(P.student.id,BOOSTER_AID);if(c)celPut(P.student.id,BOOSTER_AID,c.concat([t.id-1]))}   /* its "+XP" shows on this page: the map does not show it again */
     bxFinal(t,true,gained)}else bxFinal(t,false)}
@@ -2996,7 +2993,7 @@ function bxFinal(t,fresh,gained){
       <div class="bx-tw"><table class="bx-tbl"><thead><tr><th>#</th><th>Matnda</th><th>Ma’nosi yaqin</th><th>O‘zbekcha</th></tr></thead><tbody>${(t.table||[]).map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="u">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></div>
     ${t.extra?`<div class="card sec"><h3>So‘z juftliklarim</h3><div class="bx-tw"><table class="bx-tbl"><tbody>${t.extra.d.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r[0])}</b> <span class="red">${esc(r[1])}</span></td></tr>`).join('')}</tbody></table></div></div>`:''}
     <div class="bx-bar"><button class="btn ghost" id="bxAns">Javoblar</button><button class="btn ghost" id="bxAgain">Mashqlarni qayta ishlash</button>${nx?`<button class="btn red big" id="bxNext">Test ${nx} →</button>`:`<button class="btn red big" id="bxMap2">Xaritaga</button>`}</div></div>`;
-  if(fresh){confetti();sfx('grand');if(gained)xpPop(gained,false);else if(bxFast(P,r))xpPop(0,false,fastWhy(P))}
+  if(fresh){confetti();sfx('grand');if(gained)xpPop(gained,false)}
   $('#bxAns').onclick=()=>{if(r)bxResult(t,true)};$('#bxAgain').onclick=()=>{HL.clear(bxHP(t,'e'));bxB(t,{})};
   const nb=$('#bxNext');if(nb)nb.onclick=()=>go('#/me/b/'+nx);const mb=$('#bxMap2');if(mb)mb.onclick=()=>go('#/me/a/'+BOOSTER_AID);
 }

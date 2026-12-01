@@ -673,12 +673,24 @@ function runA(t,run){
     $$('.opt').forEach(b=>{if(b.dataset.v===st.ans[st.i])b.classList.add('sel');
       b.onclick=()=>{st.ans[st.i]=b.dataset.v;$$('.opt').forEach(x=>x.classList.toggle('sel',x===b));nx.disabled=false;$('#dkn').textContent=st.ans.filter(Boolean).length;keep()}});
     playItem(t,it,{two:true,end:()=>countdown(6,next,'Javobni tanlang')})}
-  function finish(){LEAVE=null;st.acc+=Date.now()-seg0;const ok=st.ans.filter((a,i)=>a===t.items[i].k).length;const d=sget(t.id);delete d.run;
+  function finish(){LEAVE=null;if(voidA(t,st.ans.filter(Boolean).length,8,()=>stageA(t)))return;
+    st.acc+=Date.now()-seg0;const ok=st.ans.filter((a,i)=>a===t.items[i].k).length;const d=sget(t.id);delete d.run;
     d.n=d.n||1;d.a={ans:st.ans,ok,secs:Math.max(1,Math.round(st.acc/1000)),ex:st.ex,at:Date.now()};sput(t.id,d);
     sendRes({kind:'ex',doc:DID,sec:t.id,aid:isStep(t.id)?STEP.a:'',step:isStep(t.id)?STEP.s:null,title:DOC.title+' · Test '+t.n+(d.n>1?' · '+d.n+'-urinish':''),ok,of:8,secs:d.a.secs,
       det:t.items.map((it,i)=>[String(i+1),textOf(it,st.ans[i]),st.ans[i]===it.k?1:0,textOf(it,it.k)])});
     resA(t,true)}
   draw()}
+/* api v13 (01.12.2026; a student's 0 km after her first full mock, his "a fair and honest not harming rule"): a test with fewer
+   than half of its questions answered (the audio ran on while the student was away) is not an attempt: the server skips it
+   (fair.ts realTry), so this page does not save or send it and shows no answers; the test starts again. Only a signed-in student's
+   attempts count, so the teacher and the preview keep the old way. voidA returns true when it took over */
+function voidA(t,a,of,restart){if(!isStu()||!(of>0)||a*2>=of)return false;
+  LEAVE=null;const d=sget(t.id);delete d.run;sput(t.id,d);
+  view(`${stepper('A')}<section class="card cover"><span class="eb">Test ${t.n}</span><h2>Bu urinish hisoblanmadi</h2>
+    <p class="q">Savollarning yarmidan kamiga javob berilgan edi: <b>${a} / ${of}</b>. Bunday urinish saqlanmaydi: km bermaydi, birinchi urinish ham hisoblanmaydi va to‘g‘ri javoblar ko‘rsatilmaydi.</p>
+    <p class="q">Tayyor bo‘lganingizda testni qaytadan boshlang: kamida <b>${Math.ceil(of/2)} ta</b> savolga javob bersangiz, natija va tahlil chiqadi.</p></section>`,
+    `<button type="button" class="btn pri" id="again">Qaytadan boshlash ${ic('arr')}</button>`);
+  $('#again').onclick=restart;return true}
 function trapsOf(t,ans){const c={};ans.forEach((a,i)=>{const it=t.items[i];if(a===it.k)return;const k=a?it.traps[a][0]:'blank';c[k]=(c[k]||0)+1});return c}
 function tipsA(t,r){const f=[],c=trapsOf(t,r.ans);
   f.push(r.ok===8?['trophy','A’lo! Hamma javob to‘g‘ri.']:r.ok>=6?['check','Yaxshi! Xato javoblardagi tuzoqlarni pastda ko‘rib chiqing.']:['pin','Bu test qiyin bo‘ldi. Pastda har bir gapni qayta tinglab, tahlilini o‘qing.']);
@@ -915,6 +927,7 @@ function p2runA(t){const d0=sget(t.id),ex=d0.run&&d0.run.s==='A'?(d0.run.ex||0)+
       blocked:()=>{if(!sg.isConnected)return;sg.classList.remove('play');const tp=$('#tap');tp.hidden=false;tp.onclick=()=>{tp.hidden=true;play(k)}}})};
   fin.onclick=()=>{if(ph==='read')play(1);else if(ph==='chk')finish()};
   function finish(){if(ended)return;ended=true;LEAVE=null;clearTimers();stopAu();const ans={},cat={};
+    if(voidA(t,t.items.filter(it=>((ins.find(i=>+i.dataset.n===it.n)||{}).value||'').trim()).length,t.items.length,()=>ENG[DOC.kind].open(t)))return;   /* api v13 */
     t.items.forEach(it=>{const v=((ins.find(i=>+i.dataset.n===it.n)||{}).value||'').trim();ans[it.n]=v;cat[it.n]=p2cls(it,v)});
     const ok=t.items.filter(it=>cat[it.n]==='ok').length,d=sget(t.id);delete d.run;d.n=d.n||1;d.a={ans,cat,ok,secs:Math.max(1,Math.round((Date.now()-t0)/1000)),ex,at:Date.now()};sput(t.id,d);
     sendRes({kind:'ex',doc:DID,sec:t.id,aid:isStep(t.id)?STEP.a:'',step:isStep(t.id)?STEP.s:null,title:DOC.title+' · Test '+t.n+(d.n>1?' · '+d.n+'-urinish':''),ok,of:6,secs:d.a.secs,
@@ -1117,6 +1130,7 @@ function p3runA(t){const d0=sget(t.id),ex=d0.run&&d0.run.s==='A'?(d0.run.ex||0)+
       blocked:()=>{if(!sg.isConnected)return;sg.classList.remove('play');const tp=$('#tap');tp.hidden=false;tp.onclick=()=>{tp.hidden=true;play(k)}}})};
   fin.onclick=()=>{if(ph==='read')play(1);else if(ph==='chk')finish()};
   function finish(){if(ended)return;ended=true;LEAVE=null;clearTimers();stopAu();
+    if(voidA(t,ans.filter(Boolean).length,t.key.length,()=>ENG[DOC.kind].open(t)))return;   /* api v13 */
     const ok=ans.filter((a,i)=>a===t.key[i]).length,d=sget(t.id);delete d.run;d.n=d.n||1;d.a={ans:ans.slice(),ok,secs:Math.max(1,Math.round((Date.now()-t0)/1000)),ex,at:Date.now()};sput(t.id,d);
     sendRes({kind:'ex',doc:DID,sec:t.id,aid:isStep(t.id)?STEP.a:'',step:isStep(t.id)?STEP.s:null,title:DOC.title+' · Test '+t.n+(d.n>1?' · '+d.n+'-urinish':''),ok,of:4,secs:d.a.secs,
       det:t.sp.map((s,i)=>[String(15+i),p3lab(t,ans[i]),ans[i]===t.key[i]?1:0,p3lab(t,t.key[i])])});
@@ -1352,6 +1366,7 @@ function p4runA(t){const d0=sget(t.id),ex=d0.run&&d0.run.s==='A'?(d0.run.ex||0)+
       blocked:()=>{if(!sg.isConnected)return;sg.classList.remove('play');const tp=$('#tap');tp.hidden=false;tp.onclick=()=>{tp.hidden=true;play(k)}}})};
   fin.onclick=()=>{if(ph==='read')play(1);else if(ph==='chk')finish()};
   function finish(){if(ended)return;ended=true;LEAVE=null;clearTimers();stopAu();
+    if(voidA(t,ans.filter(Boolean).length,t.qs.length,()=>ENG[DOC.kind].open(t)))return;   /* api v13 */
     const ok=ans.filter((a,q)=>a===t.key[q]).length,d=sget(t.id);delete d.run;d.n=d.n||1;d.a={ans:ans.slice(),ok,secs:Math.max(1,Math.round((Date.now()-t0)/1000)),ex,at:Date.now()};sput(t.id,d);
     sendRes({kind:'ex',doc:DID,sec:t.id,aid:isStep(t.id)?STEP.a:'',step:isStep(t.id)?STEP.s:null,title:DOC.title+' · Test '+t.n+(d.n>1?' · '+d.n+'-urinish':''),ok,of:5,secs:d.a.secs,
       det:t.qs.map(([n],q)=>[String(n),ans[q],ans[q]===t.key[q]?1:0,t.key[q]])});
@@ -1581,6 +1596,7 @@ function p5runA(t){const d0=sget(t.id),ex=d0.run&&d0.run.s==='A'?(d0.run.ex||0)+
       blocked:()=>{if(!sg.isConnected)return;sg.classList.remove('play');const tp=$('#tap');tp.hidden=false;tp.onclick=()=>{tp.hidden=true;play(k,n)}}})};
   fin.onclick=()=>{if(/^read/.test(ph))play(+ph.slice(4),1);else if(ph==='chk')finish()};
   function finish(){if(ended)return;ended=true;LEAVE=null;clearTimers();stopAu();
+    if(voidA(t,ans.filter(Boolean).length,t.qs.length,()=>ENG[DOC.kind].open(t)))return;   /* api v13 */
     const ok=ans.filter((a,i)=>a===t.qs[i].k).length,d=sget(t.id);delete d.run;d.n=d.n||1;d.a={ans:ans.slice(),ok,secs:Math.max(1,Math.round((Date.now()-t0)/1000)),ex,at:Date.now()};sput(t.id,d);
     sendRes({kind:'ex',doc:DID,sec:t.id,aid:isStep(t.id)?STEP.a:'',step:isStep(t.id)?STEP.s:null,title:DOC.title+' · Test '+t.n+(d.n>1?' · '+d.n+'-urinish':''),ok,of:6,secs:d.a.secs,
       det:t.qs.map((q,i)=>[String(q.n),p5lab(q,ans[i]),ans[i]===q.k?1:0,p5lab(q,q.k)])});
@@ -1840,8 +1856,9 @@ function rbRunA(t){const N=t.qs.length,d0=sget(t.id);let run=d0.run&&d0.run.s===
     e.textContent=rbMin(left);e.classList.toggle('low',left<=60);
     if(left<=60&&!warned){warned=true;if(left>0)toast('1 daqiqa qoldi')}
     if(left<=0){toast('Vaqt tugadi');finish();return}later(tick,1000-(Date.now()%1000)+5)};
-  $('#fin').onclick=()=>{const n=ans.filter(Boolean).length;if(n<N)modal('Testni tugatasizmi?',`${N-n} ta savol javobsiz qoldi. Tugatsangiz, natija hisoblanadi.`,[{t:'Davom etish'},{t:'Tugatish',cls:'pri',f:finish}]);else finish()};
+  $('#fin').onclick=()=>{const n=ans.filter(Boolean).length;if(isStu()&&n*2<N){toast(`Tugatish uchun kamida ${Math.ceil(N/2)} ta savolga javob bering: yarmidan kam javob berilgan urinish hisoblanmaydi`);return}if(n<N)modal('Testni tugatasizmi?',`${N-n} ta savol javobsiz qoldi. Tugatsangiz, natija hisoblanadi.`,[{t:'Davom etish'},{t:'Tugatish',cls:'pri',f:finish}]);else finish()};
   function finish(){if(ended)return;ended=true;LEAVE=null;clearTimers();closeModal();
+    if(voidA(t,ans.filter(Boolean).length,N,()=>ENG[DOC.kind].open(t)))return;   /* api v13 */
     const ok=t.qs.filter((q,i)=>rbOk(q,ans[i])).length,d=sget(t.id),t0=run.t0||run.end-DOC.mins*60000,secs=Math.max(1,Math.round((Math.min(Date.now(),run.end)-t0)/1000));
     delete d.run;d.n=d.n||1;d.a={ans:ans.slice(),ok,secs,at:Date.now()};sput(t.id,d);
     sendRes({kind:'ex',doc:DID,sec:t.id,aid:isStep(t.id)?STEP.a:'',step:isStep(t.id)?STEP.s:null,title:DOC.title+' · Test '+t.n+(d.n>1?' · '+d.n+'-urinish':''),ok,of:N,secs,

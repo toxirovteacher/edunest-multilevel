@@ -246,6 +246,7 @@ body.exam main{padding-top:12px}
 .xres table{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:15px;text-align:left}
 .xres td{padding:9px 6px;border-bottom:1px solid var(--line)}.xres td:last-child{text-align:right;font-weight:800;white-space:nowrap}
 .xres .lg{font-size:13px;color:var(--slate);margin:0 0 16px}
+.xvoid p{margin:0 0 14px;line-height:1.5;font-size:15.5px}
 .ov{position:fixed;inset:0;z-index:60;background:rgba(20,27,45,.55);display:grid;place-items:center;padding:16px}
 .ov .md{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:22px}
 .ov h3{margin:0 0 6px;font-size:20px}.ov p{margin:0 0 16px;color:var(--slate);line-height:1.5}

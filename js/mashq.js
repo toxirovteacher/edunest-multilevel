@@ -1235,10 +1235,10 @@ function xDate(t){if(!t)return '';const d=new Date(t),n=new Date(),k=Math.round(
 const xIn=e=>XB.st==='fixed'?e.fixed:XB.st==='rep'?!e.fixed&&e.wrong>1:!e.fixed;
 const xSkOk=g=>XB.sk==='all'||g.sk===XB.sk,xDocOk=g=>!H.m||g.d===H.m;
 const xHasExam=d=>{try{const s=JSON.parse(ls(ST+'mashq:'+UID+':'+d+':exam')||'null');return !!(s&&s.r)}catch(e){return false}};
-/* the material: a promise per document (the Booster's tests are one file); Listening Booster tests have their own format: their list shows the saved answers only */
+/* the material: a promise per document (the Booster's tests are one file); the Listening Booster and Reading Part 2-5 Booster tests (lb.html: lb…, rb2-rb5) have their own format: their list shows the saved answers only */
 function xDoc(g){const id=g.k==='bx'?'#rb1':g.d;
   if(!XB.docs[id])XB.docs[id]=(async()=>{if(g.k==='bx'){const r=await fetch('rb1.json?v=2',{cache:'force-cache'});if(!r.ok)throw new Error('net');return r.json()}
-    if(/^lb\d/.test(g.d)||!/^[a-z0-9-]+$/.test(g.d))return null;return loadDoc(g.d)})().catch(e=>{delete XB.docs[id];throw e});
+    if(/^[lr]b\d/.test(g.d)||!/^[a-z0-9-]+$/.test(g.d))return null;return loadDoc(g.d)})().catch(e=>{delete XB.docs[id];throw e});
   return XB.docs[id]}
 /* one question, from the material: t = opt (buttons) / sel (a list) / gap (one box) / gaps (several boxes, grammar) / none (only shown) */
 function xGapCtx(x,n){let t=String(x||'');const re=new RegExp('\\{\\{'+n+'(?::[^}]*)?\\}\\}');
@@ -1324,7 +1324,7 @@ function xOpt(Q,v){const o=Q&&Q.opts&&Q.opts.find(o=>norm(o[0])===norm(v));if(!o
 function xLab(g,Q,v){const raw=String(v==null?'':v);if(!norm(raw))return '<i class="xc-em">javob yozilmagan</i>';return (g.k!=='gr'&&xOpt(Q,raw))||esc(raw)}
 function xRight(g,Q,e){if(Q&&Q.t==='gap'&&Q.acc)return Q.acc.map(esc).join(' / ');if(Q&&(Q.t==='opt'||Q.t==='sel')&&Q.acc)return xOpt(Q,Q.acc[0])||esc(Q.acc[0]);return esc(e.c)}
 function xLinks(g,e){const u=encodeURIComponent,L=[];
-  if(g.k==='ex')L.push(/^lb\d/.test(g.d)?`<a href="lb.html#d=${u(g.d)}&x=${u(g.x)}">Testni ochish →</a>`:`<a href="#d=${u(g.d)}&x=${u(g.x)}&q=${u(e.n)}">Mashqda ko‘rish →</a>`);
+  if(g.k==='ex')L.push(/^[lr]b\d/.test(g.d)?`<a href="lb.html#d=${u(g.d)}&x=${u(g.x)}">Testni ochish →</a>`:`<a href="#d=${u(g.d)}&x=${u(g.x)}&q=${u(e.n)}">Mashqda ko‘rish →</a>`);
   if(g.k==='exam'&&xHasExam(g.d))L.push(`<a href="#d=${u(g.d)}&x=all&q=${u(e.n)}">Testda ko‘rish →</a>`);
   if(g.k==='gr')L.push(`<a href="grammar.html#d=${u(g.d)}&x=${u(g.x)}">Grammatika sahifasida ishlash →</a>`);
   if(g.k==='bx')L.push(`<a href="./#/me/b/${u(g.x)}">Booster testini ochish →</a>`);

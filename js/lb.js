@@ -591,10 +591,10 @@ function testState(t){const d=sget(t.id);
 function hub(){LEAVE=null;setBar(DOC.title,PREVIEW?'Namuna · '+DOC.tests.length+' ta test':"EDUNEST · A'zamjon Toxirov");setBack(PREVIEW?'':mapHref(),STEP?'Xarita':'Orqaga');
   const E=ENG[DOC.kind],ds=DOC.tests.map(t=>sget(t.id)).filter(d=>d.done),avg=k=>ds.length?ds.reduce((s,d)=>s+d[k].ok,0)/ds.length:null;
   view(`<section class="hero"><div class="dec" aria-hidden="true">${[30,55,80,45,100,70,38,62,90,50,28,66,84,42].map(h=>`<i style="--h:${h}%"></i>`).join('')}</div>
-      <span class="eb">Multi-Level · Listening</span><h1>${esc(DOC.title)}</h1>
+      <span class="eb">Multi-Level · ${esc(DOC.sec||'Listening')}</span><h1>${esc(DOC.title)}</h1>
       <p>${E.intro}</p>
       <div class="hstats"><div><b>${ds.length}/${DOC.tests.length}</b><span>test bajarildi</span></div><div><b>${f1(avg('a'))}${ds.length?'/'+E.of:''}</b><span>o‘rtacha Test</span></div><div><b>${f1(avg('e'))}${ds.length?'/'+E.of:''}</b><span>o‘rtacha Tezkor raund</span></div></div></section>
-    ${PREVIEW?`<div class="note"><b>Bu ko‘rib chiqish uchun namuna (${DOC.tests.length} ta test).</b> Natijalar faqat shu qurilmada saqlanadi. Platformada XP, xarita va ustoz hisoboti ham bo‘ladi.</div>`:''}
+    ${PREVIEW?`<div class="note"><b>Bu ko‘rib chiqish uchun namuna (${DOC.tests.length} ta test).</b> Natijalar faqat shu qurilmada saqlanadi. Platformada km, xarita va ustoz hisoboti ham bo‘ladi.</div>`:''}
     <h2 class="sech">Testlar</h2>
     <div class="tl">${(()=>{const sts=DOC.tests.map(E.state),nxt=sts.findIndex(s=>s.k!=='done');return DOC.tests.map((t,q)=>{const s=sts[q];return `<button type="button" class="tc ${s.k}${q===nxt?' next':''}" data-t="${t.id}"><span class="no">${s.k==='done'?ic('check'):String(t.n).padStart(2,'0')}</span>
       <span class="tx"><small>Test ${t.n}</small><b>${esc(t.mock)}</b><span>${esc(s.st)}</span><span class="pd" aria-hidden="true">${E.stg.map((_,j)=>`<i class="${j<s.n?'d':j===s.n&&s.k==='run'?'c':''}"></i>`).join('')}</span></span>
@@ -811,6 +811,15 @@ function report(t,fresh){const d=sget(t.id),a=d.a,e=d.e,tr=trapsOf(t,a.ans),tr2=
    ====================================================================================================================== */
 const P2STG=[['A','Test','head'],['B','Bo‘sh joy turi','target'],['C','Kalit so‘zlar','msg'],['D','Eshitib yozing','pen'],['E','Tezkor raund','bolt']];
 const P2CAT={ok:'To‘g‘ri',blank:'Bo‘sh qoldirilgan',trap:'Tuzoq',plural:'Birlik / ko‘plik xatosi',spell:'Imlo xatosi',multi:'Ortiqcha so‘z',wrong:'Boshqa so‘z'};
+/* Part 6 (doc kind lb6: a part of a lecture, notes with 6 gaps, ONE WORD; the owner asked on 01.12.2026 to finish the Listening
+   boosters) runs on this engine too. What differs is here, and the paper's instruction comes with the doc (DOC.instr); a Part 2
+   doc has no DOC.part and gets exactly the Part 2 texts. */
+const P2TX={2:{instr:'You will hear someone giving a talk. For each question, fill in the missing information in the numbered space. Write ONE WORD and / or A NUMBER for each answer.',
+    read:30,mins:20,rule:'bitta so‘z va/yoki son',trap:'Tuzoq: so‘zlovchi bir nechta vaqt, kun yoki narsani aytadi. Savoldagi so‘zlarga mos kelganini yozing.',
+    b:'Vaqtmi, kunmi, narsami?',d:'<b>Nutqdan parchani tinglang va tushib qolgan so‘z yoki sonni yozing.</b> Kerak bo‘lsa, qayta tinglang. Sonlar, vaqtlar va nomlarga alohida e’tibor bering.'},
+  6:{read:45,mins:25,rule:'bitta so‘z',trap:'Tuzoq: so‘zlovchi bir nechta narsa yoki fikrni aytadi. Savoldagi so‘zlarga aynan mos kelganini yozing.',
+    b:'Narsami, sifatmi, atamami?',d:'<b>Ma’ruzadan parchani tinglang va tushib qolgan so‘zni yozing.</b> Kerak bo‘lsa, qayta tinglang. So‘zning imlosiga alohida e’tibor bering.'}};
+const p2no=()=>DOC.part||2,p2x=()=>P2TX[p2no()];
 /* answers are compared without capitals, spaces, dots and hyphens (make-up = makeup = make up); a time keeps its
    separator, written either way (8.40 = 8:40, but not 840) */
 const canon=s=>String(s==null?'':s).toLowerCase().replace(/[’‘`']/g,'').replace(/(\d)\s*[.:]\s*(?=\d)/g,'$1:').replace(/[\s.,;\-–]/g,'');
@@ -828,7 +837,7 @@ const p2cnt=cat=>{const c={};Object.values(cat).forEach(k=>c[k]=(c[k]||0)+1);ret
 function p2notes(t,gap){const part=p=>typeof p==='number'?gap(p):esc(p);
   const body=t.lay==='table'?`<div class="ntab">${t.notes.map(([lab,ps])=>`<div class="lab">${esc(lab)}</div><div>${ps.map(part).join('')}</div>`).join('')}</div>`
     :t.notes.map(l=>`<p class="nl${l.some(p=>typeof p==='number')?'':' ex0'}">${l.map(part).join('')}</p>`).join('');
-  return `<section class="card notes"><span class="eb">${esc(t.mock)} · Part 2</span><h3>${esc(t.topic)}</h3>${body}</section>`}
+  return `<section class="card notes"><span class="eb">${esc(t.mock)} · Part ${p2no()}</span><h3>${esc(t.topic)}</h3>${body}</section>`}
 /* the one line of the notes that has gap n */
 function p2line(t,n,fill){const part=p=>typeof p==='number'?(p===n?fill:'…'):esc(p);
   if(t.lay==='table'){const r=t.notes.find(([,ps])=>ps.includes(n));return esc(r[0])+' '+r[1].map(part).join('')}
@@ -856,7 +865,7 @@ function playSpan(k,a,b,o){const sg=$('#stage');if(!sg)return;
 function p2state(t){const d=sget(t.id);
   if(d.done)return{k:'done',st:`Bajarilgan · Test ${d.a.ok}/6 → Tezkor raund ${d.e.ok}/6`,go:'Hisobot',n:5};
   if(d.a){const n=d.d?4:d.c?3:d.b?2:1;return{k:'run',st:`Davom etmoqda: Test ${d.a.ok}/6 bajarildi, ${d.d?'E bosqich qoldi':d.c?'D bosqichdan davom eting':d.b?'C bosqichdan davom eting':'B bosqichdan davom eting'}`,go:'Davom ettirish',n}}
-  return{k:'new',st:`Yangi · ${t.topic} · 6 ta savol · taxminan 20 daqiqa`,go:'Boshlash',n:0}}
+  return{k:'new',st:`Yangi · ${t.topic} · 6 ta savol · taxminan ${p2x().mins} daqiqa`,go:'Boshlash',n:0}}
 ENG.lb2={stg:P2STG,of:6,keys:t=>[t.src],state:p2state,
   intro:'Nutqni tinglab, yozuvlardagi bo‘sh joylarni to‘ldirasiz. Bu shunchaki mashq emas: testdan keyin har bir javobni audio matni bilan tahlil qilasiz va shu nutq ustida yana to‘rt xil usulda ishlaysiz.',
   how:['Imtihondagidek: savollarni o‘qish uchun vaqt, nutq ikki marta qo‘yiladi, bitta urinish. Keyin har bir javob tahlili: audio matni, tarjima va tuzoqlar.',
@@ -865,15 +874,22 @@ ENG.lb2={stg:P2STG,of:6,keys:t=>[t.src],state:p2state,
     'Nutqdan parchalarni tinglab, tushib qolgan so‘z yoki sonni yozasiz. Quloq aniq eshitishga o‘rganadi.',
     'O‘sha 6 ta javob, lekin savollar boshqacha yozilgan, parcha bir marta qo‘yiladi, 12 soniya vaqt. A bosqich bilan solishtirasiz.'],
   open(t){const d=sget(t.id);if(d.done)p2report(t,false);else if(!d.a)p2A(t);else if(!d.b)p2resA(t);else if(!d.c)p2C(t);else if(!d.d)p2D(t);else if(!d.e)p2E(t);else p2report(t,false)}};
+ENG.lb6={...ENG.lb2,
+  intro:'Ma’ruzani tinglab, yozuvlardagi bo‘sh joylarni to‘ldirasiz. Bu shunchaki mashq emas: testdan keyin har bir javobni audio matni bilan tahlil qilasiz va shu ma’ruza ustida yana to‘rt xil usulda ishlaysiz.',
+  how:['Imtihondagidek: savollarni o‘qish uchun vaqt, ma’ruza ikki marta qo‘yiladi, bitta urinish. Keyin har bir javob tahlili: audio matni, tarjima va tuzoqlar.',
+    'Tinglashdan oldin taxmin qilasiz: bo‘sh joyga narsami, sifatmi yoki atamami kerak? Shunda audioda nimani kutishni bilasiz.',
+    'Savoldagi so‘zlarni audiodagi muqobili bilan juftlaysiz: javob qachon aytilishini oldindan sezasiz.',
+    'Ma’ruzadan parchalarni tinglab, tushib qolgan so‘zni yozasiz. Quloq aniq eshitishga, qo‘l esa to‘g‘ri yozishga o‘rganadi.',
+    'O‘sha 6 ta javob, lekin savollar boshqacha yozilgan, parcha bir marta qo‘yiladi, 12 soniya vaqt. A bosqich bilan solishtirasiz.']};
 
 /* ----- A · the test, like the exam ----- */
 function p2A(t){LEAVE=null;
-  view(`${stepper('A')}<section class="card cover"><span class="eb">Test ${t.n} · 6 ta savol · taxminan ${Math.round((t.dur*2+70)/60)} daqiqa</span><h2>${esc(t.mock)} · Part 2</h2>
-    <p class="q">You will hear someone giving a talk. For each question, fill in the missing information in the numbered space. Write ONE WORD and / or A NUMBER for each answer.</p>
-    <ul class="rules"><li><span class="ri">${ic('clock')}</span><span>Avval savollarni o‘qish uchun <b>30 soniya</b> beriladi</span></li>
+  view(`${stepper('A')}<section class="card cover"><span class="eb">Test ${t.n} · 6 ta savol · taxminan ${Math.round((t.dur*2+p2x().read+40)/60)} daqiqa</span><h2>${esc(t.mock)} · Part ${p2no()}</h2>
+    <p class="q">${esc(DOC.instr||p2x().instr)}</p>
+    <ul class="rules"><li><span class="ri">${ic('clock')}</span><span>Avval savollarni o‘qish uchun <b>${p2x().read} soniya</b> beriladi</span></li>
       <li><span class="ri">${ic('rep')}</span><span>Nutq <b>ikki marta</b> qo‘yiladi, xuddi imtihondagidek</span></li>
       <li><span class="ri">${ic('ban')}</span><span>Audioni to‘xtatib yoki qayta qo‘yib bo‘lmaydi</span></li>
-      <li><span class="ri">${ic('pen')}</span><span>Har bir javob: <b>bitta so‘z va/yoki son</b></span></li>
+      <li><span class="ri">${ic('pen')}</span><span>Har bir javob: <b>${p2x().rule}</b></span></li>
       <li><span class="ri">${ic('hl')}</span><span>Matnni <b>belgilash</b> (highlight) mumkin: so‘zlarni belgilang va «Highlight»ni bosing (telefonda so‘zni bosib turing, keyin suring).</span></li>
       <li><span class="ri">${ic('flag')}</span><span>Bitta urinish: oxirida javoblar va tahlilni ko‘rasiz</span></li></ul>
     <div class="sndchk"><button type="button" class="btn sm" id="chk">${ic('vol')} Ovozni tekshirish</button><span>Ovoz eshitilmasa, qurilma ovozini balandlating.</span></div></section>`,
@@ -904,13 +920,13 @@ function p2runA(t){const d0=sget(t.id),ex=d0.run&&d0.run.s==='A'?(d0.run.ex||0)+
     sendRes({kind:'ex',doc:DID,sec:t.id,aid:isStep(t.id)?STEP.a:'',step:isStep(t.id)?STEP.s:null,title:DOC.title+' · Test '+t.n+(d.n>1?' · '+d.n+'-urinish':''),ok,of:6,secs:d.a.secs,
       det:t.items.map(it=>[String(it.n),ans[it.n],cat[it.n]==='ok'?1:0,it.show])});
     p2resA(t,true)}
-  countdown(30,()=>play(1),'Savollarni o‘qing')}
+  countdown(p2x().read,()=>play(1),'Savollarni o‘qing')}
 function p2tips(r){const c=p2cnt(r.cat),f=[];
   f.push(r.ok===6?['trophy','A’lo! Hamma javob to‘g‘ri.']:r.ok>=4?['check','Yaxshi! Xato javoblarni pastda audio matni bilan solishtiring.']:['pin','Bu test qiyin bo‘ldi. Pastda har bir javobni tinglab, audio matni bilan solishtiring.']);
-  if(c.trap)f.push(['warn','Tuzoq: so‘zlovchi bir nechta vaqt, kun yoki narsani aytadi. Savoldagi so‘zlarga mos kelganini yozing.']);
+  if(c.trap)f.push(['warn',p2x().trap]);
   if(c.spell)f.push(['pen','Imlo: to‘g‘ri eshitilgan, lekin xato yozilgan javob hisoblanmaydi. Bu so‘zlarni daftarga yozib oling.']);
   if(c.plural)f.push(['q','Birlik va ko‘plik: so‘z oxiridagi -s ni eshiting va savoldagi «a / an»ga qarang.']);
-  if(c.multi)f.push(['ban','Javob: bitta so‘z va/yoki son. Ortiqcha so‘z yozilsa, javob hisoblanmaydi.']);
+  if(c.multi)f.push(['ban',`Javob: ${p2x().rule}. Ortiqcha so‘z yozilsa, javob hisoblanmaydi.`]);
   if(c.wrong)f.push(['comp','Javobni eshitmay qolsangiz, to‘xtab qolmang: keyingi savolga o‘ting, ikkinchi tinglashda qaytasiz.']);
   if(c.blank)f.push(['flag','Hech qachon bo‘sh qoldirmang: taxmin ham to‘g‘ri chiqishi mumkin.']);
   return f}
@@ -936,7 +952,7 @@ function p2resA(t,fresh,back){const r=sget(t.id).a,c=p2cnt(r.cat);LEAVE=null;
 
 /* ----- B · before listening: what kind of information does the gap need? ----- */
 function p2B(t){let i=0,ok=0;LEAVE=null;
-  view(`${stepper('B')}${help('target','<b>Tinglashdan oldin o‘ylang: bo‘sh joyga qanday ma’lumot kerak?</b> Vaqtmi, kunmi, narsami? Buni oldindan bilsangiz, audioda aynan shuni kutasiz.','Before you listen: what kind of information is missing?')}<div id="pane"></div>`,
+  view(`${stepper('B')}${help('target',`<b>Tinglashdan oldin o‘ylang: bo‘sh joyga qanday ma’lumot kerak?</b> ${p2x().b} Buni oldindan bilsangiz, audioda aynan shuni kutasiz.`,'Before you listen: what kind of information is missing?')}<div id="pane"></div>`,
     `<div class="dk-l"><b id="dkn">0</b> to‘g‘ri</div><button type="button" class="btn pri" id="nx" disabled></button>`);
   const nx=$('#nx');
   const draw=()=>{const it=t.items[i],ops=shuf(it.type.map((k,j)=>[k,j===0]));let did=false;
@@ -956,7 +972,7 @@ function p2C(t){matchStage(t,{step:'C',rows:t.pairs,bank:'Audiodagi iboralar',pi
 
 /* ----- D · listen to a piece of the talk and write the missing word or number ----- */
 function p2D(t){let i=0,ok=0,listens=0;LEAVE=null;
-  view(`${stepper('D')}${help('pen','<b>Nutqdan parchani tinglang va tushib qolgan so‘z yoki sonni yozing.</b> Kerak bo‘lsa, qayta tinglang. Sonlar, vaqtlar va nomlarga alohida e’tibor bering.','Listen and type the missing word or number.')}<div id="pane"></div>`,
+  view(`${stepper('D')}${help('pen',p2x().d,p2no()===6?'Listen and type the missing word.':'Listen and type the missing word or number.')}<div id="pane"></div>`,
     `<div class="dk-l"><b id="dkn">0</b> to‘g‘ri</div><button type="button" class="btn pri" id="ck">Tekshirish</button>`);
   const ck=$('#ck');
   const draw=()=>{const it=t.dict[i];let did=false,heard=0;
@@ -1478,6 +1494,499 @@ function p4report(t,fresh){const d=sget(t.id),a=d.a,e=d.e,nx=DOC.tests[DOC.tests
   if(fresh){FEEL.play('celebrate');confetti()}
   $('#pa').onclick=()=>{if(AUP){stopAu();return}ensureAudio(t).then(()=>playAu(t.src,{len:t.dur}),()=>toast('Audio yuklanmadi. Internetni tekshiring.'))};
   $('#ra').onclick=()=>p4resA(t,false,true);
+  $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});openTest(t)}}]);
+  const dn=$('#dn');if(dn)dn.onclick=goDone;
+  const b=$('#nt');if(b)b.onclick=()=>go(nx.id);const h=$('#hm');if(h)h.onclick=()=>go('')}
+/* ======================================================================================================================
+   LISTENING PART 5 BOOSTER (doc kind lb5): three extracts (a dialogue each), two questions each, options A-C
+   A Test (time to read, each extract twice, one attempt) -> B Savolni o‘qish -> C Dalil yoki tuzoq -> D Eshitib yozing -> E Tezkor raund
+   One audio file per test (audio/lb5-<src>.mp3): the three extracts one after another, one playing each. An extract is
+   h..b in it (h = the announcement "Extract one. You hear ...", a = the first word of the dialogue); the second playing is a..b.
+   Uses tm, canon and playSpan of the Part 2 engine and some looks of Part 3 (both come first in the page).
+   ====================================================================================================================== */
+const P5STG=[['A','Test','head'],['B','Savolni o‘qish','q'],['C','Dalil yoki tuzoq','target'],['D','Eshitib yozing','pen'],['E','Tezkor raund','bolt']];
+const P5READ=15,P5GAP=5;   /* seconds to read an extract's two questions; the pause between the two playings */
+HLU.push('.p5in','.p5x .ctx','.p5q .qt','.p5o li>span');   /* the highlighter: the instruction, the extracts' lines, the questions and the options */
+const p5txt=(q,L)=>{const o=q.o.find(x=>x[0]===L);return o?o[1]:''};
+const p5lab=(q,L)=>L?L+') '+p5txt(q,L):'';
+const p5who=(t,q,w)=>(t.ex[q.x].sp||{})[w]||w;
+/* an excerpt or a script: lines [who, text]; the marked phrases in yellow */
+function p5lines(t,x,ls,hl){const sp=t.ex[x].sp||{};return ls.map(([w,s])=>{let h=esc(s);(hl||[]).forEach(m=>{h=h.replace(esc(m),'<mark>'+esc(m)+'</mark>')});return `<p><b class="p5w">${esc(sp[w]||w)}:</b> ${h}</p>`}).join('')}
+function p5state(t){const d=sget(t.id);
+  if(d.done)return{k:'done',st:`Bajarilgan · Test ${d.a.ok}/6 → Tezkor raund ${d.e.ok}/6`,go:'Hisobot',n:5};
+  if(d.a){const n=d.d?4:d.c?3:d.b?2:1;return{k:'run',st:`Davom etmoqda: Test ${d.a.ok}/6 bajarildi, ${d.d?'E bosqich qoldi':d.c?'D bosqichdan davom eting':d.b?'C bosqichdan davom eting':'B bosqichdan davom eting'}`,go:'Davom ettirish',n}}
+  return{k:'new',st:'Yangi · 3 ta suhbat · 6 ta savol · taxminan 25 daqiqa',go:'Boshlash',n:0}}
+ENG.lb5={stg:P5STG,of:6,keys:t=>[t.src],state:p5state,
+  intro:'Uchta suhbatni tinglab, har biriga ikkitadan savolga javob berasiz. Bu shunchaki mashq emas: testdan keyin har bir javobning dalilini audio matnida ko‘rasiz, kim nima deganini ajratasiz va shu suhbatlar ustida yana to‘rt xil usulda ishlaysiz.',
+  how:['Imtihondagidek: har bir suhbat oldidan savollarni o‘qish uchun vaqt, suhbat ikki marta tinglanadi, bitta urinish. Keyin har bir javob tahlili: dalil, tarjima va tuzoqlar.',
+    'Audiosiz: savol aynan nimani so‘rayapti? Kimning fikri, maqsadmi yoki his-tuyg‘umi? Buni bilsangiz, nimani tinglashni bilasiz.',
+    'Suhbat qismini qayta tinglab, uchta gapdan qaysi biri javobni isbotlashini topasiz. Qolgan ikkitasi tuzoq yoki shunchaki tafsilot.',
+    'Suhbatlardan parchalarni tinglab, tushib qolgan so‘zni yozasiz. Fikr va munosabat bildiradigan iboralarni eshitishga o‘rganasiz.',
+    'O‘sha 6 ta savol aralash tartibda: suhbatning kerakli qismi bir marta tinglanadi, variantlar ham aralashgan, 10 soniya vaqt. A bosqich bilan solishtirasiz.'],
+  open(t){const d=sget(t.id);if(d.done)p5report(t,false);else if(!d.a)p5A(t);else if(!d.b)p5resA(t);else if(!d.c)p5C(t);else if(!d.d)p5D(t);else if(!d.e)p5E(t);else p5report(t,false)}};
+
+/* ----- A · the test, like the exam ----- */
+function p5A(t){LEAVE=null;const mins=Math.round((t.ex.reduce((s,x)=>s+(x.b-x.h)+(x.b-x.a)+P5READ+P5GAP,0)+20)/60);
+  view(`${stepper('A')}<section class="card cover"><span class="eb">Test ${t.n} · 3 ta suhbat · 6 ta savol · taxminan ${mins} daqiqa</span><h2>${esc(t.mock)} · Part 5</h2>
+    <p class="q">${esc(t.instr)}</p>
+    <ul class="rules"><li><span class="ri">${ic('clock')}</span><span>Har bir suhbat oldidan uning ikki savolini o‘qish uchun <b>${P5READ} soniya</b> beriladi</span></li>
+      <li><span class="ri">${ic('rep')}</span><span>Har bir suhbat <b>ikki marta</b> tinglanadi, xuddi imtihondagidek</span></li>
+      <li><span class="ri">${ic('ban')}</span><span>Audioni to‘xtatib yoki qayta qo‘yib bo‘lmaydi</span></li>
+      <li><span class="ri">${ic('q')}</span><span>Savolni diqqat bilan o‘qing: <b>kimning</b> fikri so‘ralyapti, erkaknikimi, ayolnikimi yoki ikkalasinikimi?</span></li>
+      <li><span class="ri">${ic('hl')}</span><span>Matnni <b>belgilash</b> (highlight) mumkin: so‘zlarni belgilang va «Highlight»ni bosing (telefonda so‘zni bosib turing, keyin suring).</span></li>
+      <li><span class="ri">${ic('flag')}</span><span>Bitta urinish: oxirida javoblar va tahlilni ko‘rasiz</span></li></ul>
+    <div class="sndchk"><button type="button" class="btn sm" id="chk">${ic('vol')} Ovozni tekshirish</button><span>Ovoz eshitilmasa, qurilma ovozini balandlating.</span></div></section>`,
+    `<div class="dk-l" id="ld">Audio yuklanmoqda…</div><button type="button" class="btn pri" id="go" disabled>Boshlash ${ic('arr')}</button>`);
+  $('#chk').onclick=chime;
+  const ready=()=>{$('#ld').innerHTML='<b>3</b> ta suhbat · audio tayyor'};
+  $('#go').onclick=()=>{const b=$('#go');if(b._retry){b._retry=false;b.innerHTML='Boshlash '+ic('arr');prep(t,ready);return}p5runA(t)};
+  prep(t,ready)}
+function p5card(t){return `<section class="stage" id="stage" data-ph="0" data-sp="0" aria-label="Audio">
+  <div class="sg-top"><b id="spn">3 ta suhbat</b><span class="segs"></span><span class="tt" id="tt"></span></div>
+  <div class="trks p3t">${t.ex.map((x,i)=>`<div class="trk" id="tk${i+1}"><div class="wv">${bars(x.pk,24)}</div><small>Extract ${i+1}</small></div>`).join('')}</div>
+  <div class="sg-foot"><span class="live"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sgt" aria-live="polite"></span></span>
+    <span class="cd" id="cd" hidden><svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19"/><circle cx="23" cy="23" r="19" class="cdr" id="cdr"/></svg><b id="cdn"></b></span></div>
+  <button type="button" class="tapplay" id="tap" hidden>${ic('play')} Tinglash uchun bosing</button>
+</section>`}
+const P5NUM=['One','Two','Three'];
+/* the question paper: each extract with its line and two questions; a letter (or the option's text) chooses */
+function p5paper(t){return `<section class="card p5p"><span class="eb">${esc(t.mock)} · Part 5</span><p class="p5in">${esc(t.instr)}</p>
+  ${t.ex.map((x,i)=>`<div class="p5x" data-x="${i}"><h3>Extract ${P5NUM[i]}</h3><p class="ctx">${esc(x.ctx)}</p>
+    ${t.qs.filter(q=>q.x===i).map(q=>{const j=t.qs.indexOf(q);return `<div class="p5q" data-q="${j}"><p class="qt"><i class="num">${q.n}</i><span>${esc(q.q)}</span></p>
+      <ol class="p5o">${q.o.map(([L,s])=>`<li data-q="${j}" data-v="${L}"><button type="button" class="p5b" data-q="${j}" data-v="${L}" aria-pressed="false">${L}</button><span>${esc(s)}</span></li>`).join('')}</ol></div>`}).join('')}</div>`).join('')}</section>`}
+function p5runA(t){const d0=sget(t.id),ex=d0.run&&d0.run.s==='A'?(d0.run.ex||0)+1:0;d0.run={s:'A',ex};sput(t.id,d0);
+  const t0=Date.now(),ans=t.qs.map(()=>'');let ph='read0',ended=false;
+  LEAVE={h:'Test tugamagan',p:'Chiqsangiz, test boshidan boshlanadi.'};
+  HL.clear(ST+'hl:'+UID+':'+DID+':'+t.id+':');   /* a new attempt starts with a clean paper */
+  view(`${stepper('A')}${p5card(t)}${p5paper(t)}`,
+    `<div class="dk-l"><b id="dkn">0</b> / 6 javob</div><button type="button" class="btn pri" id="fin">Tinglashni boshlash ${ic('arr')}</button>`,t.id+':a');
+  const sg=$('#stage'),fin=$('#fin');
+  const sync=()=>{$$('.p5b').forEach(b=>{const on=ans[+b.dataset.q]===b.dataset.v;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',String(on))});
+    $$('.p5o li').forEach(li=>li.classList.toggle('sel',ans[+li.dataset.q]===li.dataset.v));$('#dkn').textContent=ans.filter(Boolean).length};
+  const pick=(j,v)=>{ans[j]=ans[j]===v?'':v;sync()};
+  $$('.p5b').forEach(b=>b.onclick=()=>pick(+b.dataset.q,b.dataset.v));
+  $$('.p5o li>span').forEach(s=>s.onclick=e=>{const g=getSelection();if(g&&!g.isCollapsed)return;if(e.target.closest&&e.target.closest('mark.uh[data-g]'))return;const li=s.parentElement;pick(+li.dataset.q,li.dataset.v)});   /* a tap on the text chooses too; selecting words (to highlight) does not, nor a tap on a highlight (that opens its own menu) */
+  const mark=k=>{sg.dataset.sp=String(k);$('#spn').innerHTML=k?`Extract ${k} <em>/ 3</em>`:'3 ta suhbat';$$('.p5x').forEach(e=>e.classList.toggle('now',+e.dataset.x===k-1))};
+  /* extract k (0-2): read its two questions, the first playing (with the announcement), a pause, the second playing */
+  const read=k=>{ph='read'+k;clearTimers();mark(k+1);fin.disabled=false;fin.innerHTML='Tinglashni boshlash '+ic('arr');
+    const el=document.querySelector(`.p5x[data-x="${k}"]`);if(el&&k)el.scrollIntoView({behavior:'smooth',block:'start'});
+    countdown(P5READ,()=>play(k,1),`Extract ${k+1}: savollarni o‘qing`)};
+  const play=(k,n)=>{ph='p'+k+n;clearTimers();const x=t.ex[k],a=n===1?x.h:x.a;$('#cd').hidden=true;fin.disabled=true;fin.innerHTML='Testni tugatish';
+    sg.classList.add('play');sg.dataset.ph=String(n);paint('tk'+(k+1),0);$('#sgt').textContent=`Extract ${k+1} · ${n}-marta`;
+    playAu(t.src,{from:a,until:x.b,tick:c=>{if(!sg.isConnected)return;paint('tk'+(k+1),(c-a)/(x.b-a));const z=tm(c-a)+' / '+tm(x.b-a),e=$('#tt');if(e.textContent!==z)e.textContent=z},
+      end:()=>{if(!sg.isConnected)return;sg.classList.remove('play');paint('tk'+(k+1),1);
+        if(n===1){ph='gap'+k;countdown(P5GAP,()=>play(k,2),'Pauza. Hozir ikkinchi marta tinglaysiz')}
+        else if(k<2)read(k+1);
+        else{ph='chk';mark(0);fin.disabled=false;countdown(20,finish,'Javoblarni tekshiring')}},
+      blocked:()=>{if(!sg.isConnected)return;sg.classList.remove('play');const tp=$('#tap');tp.hidden=false;tp.onclick=()=>{tp.hidden=true;play(k,n)}}})};
+  fin.onclick=()=>{if(/^read/.test(ph))play(+ph.slice(4),1);else if(ph==='chk')finish()};
+  function finish(){if(ended)return;ended=true;LEAVE=null;clearTimers();stopAu();
+    const ok=ans.filter((a,i)=>a===t.qs[i].k).length,d=sget(t.id);delete d.run;d.n=d.n||1;d.a={ans:ans.slice(),ok,secs:Math.max(1,Math.round((Date.now()-t0)/1000)),ex,at:Date.now()};sput(t.id,d);
+    sendRes({kind:'ex',doc:DID,sec:t.id,aid:isStep(t.id)?STEP.a:'',step:isStep(t.id)?STEP.s:null,title:DOC.title+' · Test '+t.n+(d.n>1?' · '+d.n+'-urinish':''),ok,of:6,secs:d.a.secs,
+      det:t.qs.map((q,i)=>[String(q.n),p5lab(q,ans[i]),ans[i]===q.k?1:0,p5lab(q,q.k)])});
+    p5resA(t,true)}
+  read(0)}
+function p5tips(t,r){const wrong=r.ans.filter((a,i)=>a&&a!==t.qs[i].k).length,blank=r.ans.filter(a=>!a).length,f=[];
+  f.push(r.ok===6?['trophy','A’lo! Hamma javob to‘g‘ri.']:r.ok>=4?['check','Yaxshi! Xato javoblarni pastda dalil bilan solishtiring.']:['pin','Bu test qiyin bo‘ldi. Pastda har bir savolning dalilini o‘qing va suhbatni qayta tinglang.']);
+  if(wrong)f.push(['warn','Tuzoq: suhbatda boshqa variantlardagi so‘zlar ham aytiladi, ba’zan esa ikkinchi kishining fikri sifatida. Kimning gapi ekanini va asosiy fikrni tinglang.']);
+  if(r.ok<6)f.push(['q','Savolni o‘qiyotganda belgilang: kim haqida (erkak, ayol yoki ikkalasi) va nima haqida (fikr, maqsad, his-tuyg‘u).']);
+  if(blank)f.push(['flag','Hech qachon javobsiz qoldirmang: taxmin ham to‘g‘ri chiqishi mumkin.']);
+  return f}
+function p5resA(t,fresh,back){const r=sget(t.id).a,wrong=r.ans.filter((a,i)=>a&&a!==t.qs[i].k).length,blank=r.ans.filter(a=>!a).length;LEAVE=null;
+  view(`${back?'':stepper('A')}<section class="card"><div class="res"><div class="ring">${ring(r.ok,6,col(r.ok,6))}<div><b>${r.ok}/6</b><small>to‘g‘ri</small></div></div>
+      <div><div class="mini"><div><b>${Math.round(r.ok/6*100)}%</b><span>aniqlik</span></div><div><b>${wrong}</b><span>tuzoqqa tushish</span></div><div><b>${blank}</b><span>javobsiz</span></div></div></div></div>
+      <ul class="tips">${p5tips(t,r).map(f=>`<li><span class="hi">${ic(f[0])}</span><span>${f[1]}</span></li>`).join('')}</ul></section>
+    <h2 class="sech">Javoblar va tahlil<button type="button" class="tgl" id="tgl">Hammasini ochish</button></h2>
+    <div>${t.qs.map((q,i)=>{const a=r.ans[i],k=q.k,good=a===k;return `<div class="rv ${good?'good':'open'}"><button type="button" class="rvh" aria-expanded="${good?'false':'true'}"><span class="rvn">${good?ic('check'):q.n}</span><b>${esc(q.q)} → ${esc(p5lab(q,k))}</b><span class="ch">${ic('chev')}</span></button>
+      <div class="rvb"><div><div class="rvi">${good?'':`<div class="you">${a?`<span>Siz tanladingiz:</span><s>${esc(p5lab(q,a))}</s><span class="tg you">Tuzoq</span>`:'<span class="tg you">Javob bermadingiz</span>'}</div>`}
+        <div class="rvl"><button type="button" class="lsn" data-p="${i}" aria-label="Tinglash">${ic('vol')}</button><div class="exc p5e">${p5lines(t,q.x,q.exl,q.hl)}</div></div>
+        <span class="uz">${esc(q.uz)}</span>
+        <div class="why"><b>Nega ${k}?</b> ${esc(q.why)}${a&&!good?' <b style="color:var(--bad)">Siz tanlagan '+a+':</b> '+esc(q.traps[a]||''):''}</div></div></div></div></div>`}).join('')}</div>`,
+    back?`<div class="dk-l"></div><button type="button" class="btn pri" id="nb">Hisobotga qaytish</button>`:`<div class="dk-l">Keyingi bosqich: savolni o‘qish</div><button type="button" class="btn pri" id="nb">B · Savolni o‘qish ${ic('arr')}</button>`);
+  anim();if(fresh)FEEL.play(r.ok>=4?'success':'complete');
+  const sync=()=>{const all=$$('.rv').every(x=>x.classList.contains('open'));$('#tgl').textContent=all?'Hammasini yopish':'Hammasini ochish'};
+  $$('.rvh').forEach(h=>h.onclick=()=>{const v=h.parentElement,on=v.classList.toggle('open');h.setAttribute('aria-expanded',String(on));sync()});
+  $('#tgl').onclick=()=>{const all=$$('.rv').every(x=>x.classList.contains('open'));$$('.rv').forEach(x=>{x.classList.toggle('open',!all);x.firstElementChild.setAttribute('aria-expanded',String(!all))});sync()};sync();
+  const listen=i=>{const q=t.qs[i];playAu(t.src,{from:q.ea,until:q.eb})};   /* the evidence only; the question's part of the dialogue comes again in stage C */
+  $$('[data-p]').forEach(b=>b.onclick=()=>{const i=+b.dataset.p;if(AUP){stopAu();return}if(AUD.has(t.src))listen(i);else ensureAudio(t).then(()=>listen(i),()=>toast('Audio yuklanmadi. Internetni tekshiring.'))});
+  ensureAudio(t).catch(()=>{});
+  $('#nb').onclick=()=>back?p5report(t,false):p5B(t)}
+
+/* ----- B · no audio: what exactly does the question ask? (whose view, a purpose, a feeling, what both agree on) ----- */
+function p5B(t){let i=0,ok=0;LEAVE=null;
+  view(`${stepper('B')}${help('q','<b>Javobni tinglashdan oldin savolni to‘g‘ri o‘qing.</b> Part 5 savollari ko‘pincha <b>kimning</b> fikri ekanini (erkak, ayol yoki ikkalasi) va <b>nimani</b> (fikr, maqsad, his-tuyg‘u) so‘raydi. Savol nimani so‘rayotganini tanlang.','What exactly does the question ask you to listen for?')}<div id="pane"></div>`,
+    `<div class="dk-l"><b id="dkn">0</b> to‘g‘ri</div><button type="button" class="btn pri" id="nx" disabled></button>`);
+  const nx=$('#nx');
+  const draw=()=>{const q=t.qs[i],x=t.ex[q.x],ops=shuf(q.look.map((s,j)=>[s,j===0]));let did=false;
+    pane(`<section class="card p5f"><span class="eb">Savol ${i+1} / 6 · Extract ${q.x+1}</span><p class="ctx">${esc(x.ctx)}</p><p class="qt"><i class="num">${q.n}</i><span>${esc(q.q)}</span></p>
+      <ol class="p5o dim">${q.o.map(([L,s])=>`<li><i class="p5l">${L}</i><span>${esc(s)}</span></li>`).join('')}</ol></section>
+      <p class="p5ask">Bu savol nimani so‘rayapti?</p>`+optsHTML(ops.map(([s],j)=>[String(j),String(j+1),s]))+`<div class="fbk" id="fb"><div></div></div>`);
+    nx.disabled=true;nx.innerHTML=(i<5?'Keyingi savol':'C · Dalil yoki tuzoq')+' '+ic('arr');
+    $$('.opt').forEach(b=>b.onclick=()=>{if(did)return;did=true;const good=ops[+b.dataset.v][1];if(good)ok++;FEEL.play(good?'correct':'wrong');
+      $$('.opt').forEach((y,j)=>{y.disabled=true;if(ops[j][1])y.classList.add('ok');else if(y===b)y.classList.add('no');else y.classList.add('dim')});
+      $('#fb').firstElementChild.innerHTML=`<div class="cfb ${good?'ok':'no'}" role="status"><div class="hd">${ic(good?'check':'x')}<span>${good?'To‘g‘ri!':esc(q.look[0])}</span></div><span class="rl">${esc(q.clue)}</span></div>`;
+      $('#fb').classList.add('on');$('#dkn').textContent=ok;nx.disabled=false;
+      later(()=>{const f=$('#fb');if(f)f.scrollIntoView({behavior:'smooth',block:'nearest'})},430)});
+    nx.onclick=()=>{if(i<5){i++;draw()}else{const d=sget(t.id);d.b={ok,of:6,at:Date.now()};sput(t.id,d);p5C(t)}}};
+  draw()}
+
+/* ----- C · which sentence proves the answer? (the others: a trap that sounds like another option, or just a detail) ----- */
+function p5C(t){let i=0,ok=0;LEAVE=null;
+  view(`${stepper('C')}${help('target','<b>Javobni bilasiz. Endi dalilni toping:</b> suhbatning qaysi gapi shu javobni isbotlaydi? Qolgan gaplar boshqa variantga o‘xshab ko‘rinadigan tuzoq yoki shunchaki tafsilot.','Which sentence proves the answer?')}<div id="pane"></div>`,
+    `<div class="dk-l"><b id="dkn">0</b> to‘g‘ri</div><button type="button" class="btn pri" id="nx" disabled></button>`);
+  const nx=$('#nx');
+  const draw=()=>{const q=t.qs[i],ops=shuf(q.quotes),k=q.k;let did=false,heard=0;
+    pane(stageCard({n:i+1,of:6,it:{pk:[q.pk]},replay:true,lab:'Savol'})+`<section class="card p5f"><p class="qt"><i class="num">${q.n}</i><span>${esc(q.q)}</span></p></section><div class="p3ans"><i>${k}</i><div><small>To‘g‘ri javob</small>${esc(p5txt(q,k))}</div></div>`
+      +optsHTML(ops.map((z,j)=>[String(j),String(j+1),p5who(t,q,z[0])+': “'+z[1]+'”']))+`<div class="fbk" id="fb"><div></div></div>`);
+    nx.disabled=true;nx.innerHTML=(i<5?'Keyingi savol':'D · Eshitib yozing')+' '+ic('arr');
+    const pl=()=>{heard++;playSpan(t.src,q.qa,q.qb,{txt:heard+' marta tingladingiz'})};$('#rp').onclick=pl;
+    $$('.opt').forEach(b=>b.onclick=()=>{if(did)return;did=true;const good=ops[+b.dataset.v][2]==='ok';if(good)ok++;stopAu();$('#stage').classList.remove('play');FEEL.play(good?'correct':'wrong');
+      $$('.opt').forEach((y,j)=>{y.disabled=true;if(ops[j][2]==='ok')y.classList.add('ok');else if(y===b)y.classList.add('no');else y.classList.add('dim')});
+      $('#fb').firstElementChild.innerHTML=`<div class="cfb ${good?'ok':'no'}" role="status"><div class="hd">${ic(good?'check':'x')}<span>${good?'To‘g‘ri! Dalil shu gap.':'Dalil boshqa gapda'}</span></div>
+        <ul class="q3">${ops.map(z=>`<li class="${z[2]==='ok'?'ok':z[2]==='-'?'dt':'tr'}"><b>${z[2]==='ok'?'Dalil':z[2]==='-'?'Shunchaki tafsilot':'Tuzoq: '+z[2]+' variantiga o‘xshaydi'}</b><q>${esc(z[1])}</q> ${esc(z[3])}</li>`).join('')}</ul></div>`;
+      $('#fb').classList.add('on');$('#dkn').textContent=ok;nx.disabled=false;
+      later(()=>{const f=$('#fb');if(f)f.scrollIntoView({behavior:'smooth',block:'nearest'})},430)});
+    nx.onclick=()=>{if(i<5){i++;draw()}else{const d=sget(t.id);d.c={ok,of:6,at:Date.now()};sput(t.id,d);p5D(t)}};
+    pl()};
+  ensureAudio(t).then(draw,()=>{toast('Audio yuklanmadi. Internetni tekshiring.');go('')})}
+
+/* ----- D · listen to a piece of a dialogue and write the missing word ----- */
+function p5D(t){let i=0,ok=0,listens=0;const n=t.dict.length;LEAVE=null;
+  view(`${stepper('D')}${help('pen','<b>Suhbatdan parchani tinglang va tushib qolgan so‘zni yozing.</b> Kerak bo‘lsa, qayta tinglang. Bu so‘zlar fikr, munosabat yoki rozilik bildiradi: Part 5 javoblari aynan shunday so‘zlarda yashiringan.','Listen and type the missing word.')}<div id="pane"></div>`,
+    `<div class="dk-l"><b id="dkn">0</b> to‘g‘ri</div><button type="button" class="btn pri" id="ck">Tekshirish</button>`);
+  const ck=$('#ck');
+  const draw=()=>{const it=t.dict[i];let did=false,heard=0;
+    pane(stageCard({n:i+1,of:n,it:{pk:[it.pk]},replay:true,lab:'Parcha'})+`<section class="card sentc"><p class="sent">${esc(it.gs).replace('___','<input class="gap" id="g" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Tushib qolgan so‘z">')}</p><div class="fbk" id="fb"><div></div></div></section>`);
+    ck.innerHTML='Tekshirish';
+    const fine=matchMedia('(hover:hover) and (pointer:fine)').matches,g=$('#g');
+    const pl=()=>{heard++;listens++;playSpan(t.src,it.a,it.b,{txt:heard+' marta tingladingiz'})};
+    $('#rp').onclick=()=>{pl();if(!did&&fine)g.focus()};
+    g.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ck.click()}};
+    if(fine)g.focus();
+    ck.onclick=()=>{if(did){if(i<n-1){i++;draw()}else{const d=sget(t.id);d.d={ok,of:n,listens,at:Date.now()};sput(t.id,d);p5E(t)}return}
+      if(!canon(g.value)){FEEL.play('warn');toast('Avval so‘zni yozing');g.focus();return}
+      did=true;const good=it.gap.map(canon).includes(canon(g.value));if(good)ok++;stopAu();$('#stage').classList.remove('play');FEEL.play(good?'correct':'wrong');
+      g.readOnly=true;g.classList.add(good?'ok':'no');g.blur();
+      $('#fb').firstElementChild.innerHTML=`<div class="cfb ${good?'ok':'no'}" role="status"><div class="hd">${ic(good?'check':'x')}<span>${good?'To‘g‘ri!':'To‘g‘ri javob: '+esc(it.gap[0])}</span></div><span class="en">${esc(it.s)}</span><span class="uz">${esc(it.uz)}</span></div>`;
+      $('#fb').classList.add('on');$('#dkn').textContent=ok;ck.innerHTML=(i<n-1?'Keyingi parcha':'E · Tezkor raund')+' '+ic('arr')};
+    pl()};
+  ensureAudio(t).then(draw,()=>{toast('Audio yuklanmadi. Internetni tekshiring.');go('')})}
+
+/* ----- E · speed round: the six questions in another order, the question's part once, shuffled options, 10 seconds ----- */
+function p5E(t){LEAVE=null;
+  view(`${stepper('E')}<section class="card cover"><span class="eb">Tezkor raund · 6 ta savol</span><h2>O‘sha savollar, lekin endi tezroq</h2>
+    <ul class="rules"><li><span class="ri">${ic('head')}</span><span>Suhbatning savolga oid qismi <b>bir marta</b> tinglanadi</span></li>
+      <li><span class="ri">${ic('shuf')}</span><span>Savollar va variantlar tartibi <b>aralashtirilgan</b></span></li>
+      <li><span class="ri">${ic('clock')}</span><span>Parcha tugagach javob uchun <b>10 soniya</b></span></li>
+      <li><span class="ri">${ic('up')}</span><span>Natija A bosqichdagi testingiz bilan solishtiriladi</span></li></ul></section>`,
+    `<div class="dk-l" id="ld">Audio yuklanmoqda…</div><button type="button" class="btn pri" id="go" disabled>Boshlash ${ic('arr')}</button>`);
+  const ready=()=>{$('#ld').innerHTML='<b>6</b> ta savol · audio tayyor'};
+  $('#go').onclick=()=>{const b=$('#go');if(b._retry){b._retry=false;b.innerHTML='Boshlash '+ic('arr');prep(t,ready);return}p5runE(t)};
+  prep(t,ready)}
+function p5runE(t){const order=shuf([...t.qs.keys()]),ans=t.qs.map(()=>'');let p=0;
+  const score=()=>ans.filter((a,i)=>a===t.qs[i].k).length;
+  LEAVE={h:'Tezkor raund tugamagan',p:'Chiqsangiz, tezkor raund boshidan boshlanadi.'};
+  view(`${stepper('E')}<div id="pane"></div>`,`<div class="dk-l"><b id="dkn">0</b> to‘g‘ri</div>`);
+  const next=()=>{p++;if(p>=6){LEAVE=null;const d=sget(t.id);d.e={ans:ans.slice(),ok:score(),at:Date.now()};d.done=true;d.at=Date.now();
+      d.r={ok:d.a.ok,of:6,inf:`A ${d.a.ok}/6 · B ${d.b.ok}/6 · C ${d.c.ok}/6 · D ${d.d.ok}/${d.d.of} · E ${d.e.ok}/6`};sput(t.id,d);p5report(t,true);return}draw()};
+  function draw(){const i=order[p],q=t.qs[i],k=q.k,ops=shuf(q.o);let did=false;
+    pane(stageCard({n:p+1,of:6,it:{pk:[q.pk]},lab:'Savol'})+`<section class="card p5f"><p class="ctx">${esc(t.ex[q.x].ctx)}</p><p class="qt"><span>${esc(q.q)}</span></p></section>`+optsHTML(ops.map(([L,s],j)=>[String(j),String(j+1),s])));   /* numbers, not the letters of the paper */
+    const pick=v=>{if(did)return;did=true;clearTimers();stopAu();const sg=$('#stage');if(sg)sg.classList.remove('play');ans[i]=v;const good=v===k;
+      $$('.opt').forEach((y,j)=>{y.disabled=true;const L=ops[j][0];if(L===k)y.classList.add('ok');else if(L===v)y.classList.add('no');else y.classList.add('dim')});
+      $('#dkn').textContent=score();FEEL.play(good?'correct':'wrong');later(next,good?900:1900)};
+    $$('.opt').forEach((b,j)=>b.onclick=()=>pick(ops[j][0]));
+    playSpan(t.src,q.qa,q.qb,{txt:'Tinglang',end:()=>{if(!did)countdown(10,()=>pick(''),'Javobni tanlang')}})}
+  draw()}
+
+/* ----- the report of one test ----- */
+function p5report(t,fresh){const d=sget(t.id),a=d.a,e=d.e,nx=DOC.tests[DOC.tests.indexOf(t)+1],up=e.ok-a.ok,st=isStep(t.id);LEAVE=null;
+  const sb=[['A','Test',a.ok,6],['B','Savolni o‘qish',d.b.ok,6],['C','Dalil yoki tuzoq',d.c.ok,6],['D','Eshitib yozing',d.d.ok,d.d.of],['E','Tezkor raund',e.ok,6]];
+  const cell=(v,k)=>`<td class="c ${v===k?'rt':'wr'}">${v||'—'}</td>`;
+  view(`<section class="win"><span class="eb">Test ${t.n} · ${esc(t.mock)}</span><h1>${fresh?'Test yakunlandi!':'Bu test bajarilgan'}</h1>
+      <div class="cmp"><div class="cb"><small>Test</small><b>${a.ok}<em>/6</em></b></div>${ic('arr')}<div class="cb"><small>Tezkor raund</small><b>${e.ok}<em>/6</em></b></div></div>
+      ${up>0?`<span class="upb">${ic('up')} +${up} o‘sish</span>`:up===0&&e.ok===6?`<span class="upb">${ic('check')} barqaror a’lo</span>`:''}</section>
+    <section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
+      <p class="sub" style="margin:12px 0 0">D bosqichda ${d.d.listens} marta tingladingiz.</p></section>
+    <section class="card"><h3>Mening javoblarim</h3><div class="tw"><table><thead><tr><th>#</th><th>To‘g‘ri javob</th><th class="c">A · Test</th><th class="c">E · Tezkor raund</th></tr></thead><tbody>${t.qs.map((q,i)=>`<tr><td class="n">${q.n}</td><td>${esc(p5lab(q,q.k))}</td>${cell(a.ans[i],q.k)}${cell(e.ans[i],q.k)}</tr>`).join('')}</tbody></table></div></section>
+    <section class="card"><h3>Mening kalit so‘zlar jadvalim</h3><p class="sub">To‘g‘ri variant va suhbatda u qanday aytilgani. Bu jadvalni lug‘at daftaringizga ko‘chiring.</p>
+      <div class="tw"><table><thead><tr><th>#</th><th>Variantda</th><th>Suhbatda</th></tr></thead><tbody>${t.qs.map(q=>`<tr><td class="n">${q.n}</td><td><b>${esc(p5txt(q,q.k))}</b></td><td class="u">${esc(q.hl.join(' … '))}</td></tr>`).join('')}</tbody></table></div></section>
+    <section class="card scr"><h3>Audio matni</h3><p class="sub">Har bir javobning dalili sariq rangda. <button type="button" class="btn sm" id="pa" style="margin-left:6px">${ic('vol')} Tinglash</button></p>
+      ${t.ex.map((x,i)=>{const hl=[].concat(...t.qs.filter(q=>q.x===i).map(q=>q.hl));return `<h4>Extract ${P5NUM[i]}<span>${t.qs.filter(q=>q.x===i).map(q=>q.n+' → '+q.k).join(' · ')}</span></h4><p class="ctx">${esc(x.ctx)}</p><div class="p5s">${p5lines(t,i,x.lines,hl)}</div>`}).join('')}</section>`,
+    `<button type="button" class="btn" id="ra">${ic('list')}<span>Tahlil</span></button><button type="button" class="btn" id="again">${ic('redo')}<span>Qayta<span class="lg"> ishlash</span></span></button>`+
+    (st?`<button type="button" class="btn pri" id="dn">Bajardim ${ic('check')}</button>`:nx?`<button type="button" class="btn pri" id="nt">Test ${nx.n} ${ic('arr')}</button>`:`<button type="button" class="btn pri" id="hm">Testlar</button>`));
+  dockin.classList.add('three');anim();
+  if(fresh){FEEL.play('celebrate');confetti()}
+  $('#pa').onclick=()=>{if(AUP){stopAu();return}ensureAudio(t).then(()=>playAu(t.src,{len:t.dur}),()=>toast('Audio yuklanmadi. Internetni tekshiring.'))};
+  $('#ra').onclick=()=>p5resA(t,false,true);
+  $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});openTest(t)}}]);
+  const dn=$('#dn');if(dn)dn.onclick=goDone;
+  const b=$('#nt');if(b)b.onclick=()=>go(nx.id);const h=$('#hm');if(h)h.onclick=()=>go('')}
+/* ======================================================================================================================
+   READING BOOSTERS, Parts 2-5 (doc kinds rb2 rb3 rb4 rb5; 01.12.2026, the owner: "after that, finish the reading"): the
+   Reading parts of four full mocks in the exam's own layout, the text and the questions side by side (on a phone two
+   tabs, «Matn» and «Savollar»). No audio.  A Test -> B Dalilni toping -> C Kalit so‘zlar -> D So‘z ma’nosi -> E Tezkor raund
+   The doc (data/n28/build_rb.py): {kind, title, part, sec:'Reading', mins, es, tests}; a test:
+     {id, n, mock, instr, fmt, title, B, ops, tfo, sumt, sum, qs, pairs, voc}
+     B   the text in blocks {h, t, s:[sentences]} (the builder cuts the sentences): Part 3 the paragraphs I-VI, Parts 4-5 the
+         paragraphs, Part 2 the texts A-J (fmt 'people': the people 7-14 choose a text) or the adverts 7-14 (fmt 'ads': each
+         advert chooses one of the statements A-J); big = how many first pieces of an advert are its heading
+     a question {n, ty:'pick'|'mc'|'tf'|'gap', k, q, o, b, acc, ctx, lead, ev:[[block, sentence]], hl, why, traps:{L: why not},
+         ex:[2 letters for E], rw (E's reworded question), x:[2 words for E]}
+     pairs [[the question's words, the text's words]] (stage C), voc [{w, c, m, x:[2 wrong]}] (stage D)
+   ====================================================================================================================== */
+Object.assign(ICP,{book:'<path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/>',
+  find:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'});
+const RBSTG=[['A','Test','head'],['B','Dalilni toping','find'],['C','Kalit so‘zlar','link'],['D','So‘z ma’nosi','msg'],['E','Tezkor raund','bolt']];
+HLU.push('.rbt .rbti','.rbt .rbsb','.rbt .rbtx','.rbt .rbk h4 span','.rbt .sg','.rbq .rbin','.rbq .qt','.rbq .rbol li>span','.rbq .rbo li>span','.rbq .rbsum h4','.rbq .rbsum .tx');   /* the highlighter: the text, the instructions, the questions and the options */
+/* per part: the rule of its questions (A's start page), its usual trap (A's tips), what the quick round shows */
+const RBT={
+  2:{rule:'Har bir raqamga bitta harf. Har bir harf faqat <b>bir marta</b> ishlatiladi, <b>ikkita</b> harf ortiqcha',
+     trap:'Tuzoq: matnda savoldagi so‘z aynan uchrashi mumkin, lekin talablarning hammasiga mos kelmaydi. Har bir talabni (kim, nima, qachon, qayerda) alohida tekshiring.',
+     e:'Savol o‘rnida odamning tavsifi yoki e’londagi dalil beriladi'},
+  3:{rule:'8 ta sarlavhadan <b>6 tasi</b> kerak, har biri <b>bir marta</b>. Sarlavha xatboshining <b>asosiy fikri</b> bo‘lishi kerak',
+     trap:'Tuzoq: sarlavhadagi bitta so‘z xatboshida uchrasa ham, bu yetarli emas. Sarlavha butun xatboshining asosiy fikrini aytishi kerak.',
+     e:'Savol o‘rnida xatboshidan dalil gap beriladi'},
+  4:{rule:'21–24: <b>A, B, C yoki D</b>. 25–29: <b>True</b> (matn tasdiqlaydi), <b>False</b> (matn aksini aytadi) yoki <b>No Information</b> (matnda bu haqda ma’lumot yo‘q)',
+     trap:'Tuzoq: variantdagi so‘zlar matnda bor, lekin ma’nosi boshqacha. False bilan No Information ni farqlang: matn aksini aytsa False, umuman aytmasa No Information.',
+     e:'Savollar boshqa so‘zlar bilan qayta yozilgan (parafraz)'},
+  5:{rule:'30–33: matndan <b>bitta so‘z va/yoki son</b>, imlosi to‘g‘ri bo‘lsin. 34–35: <b>A, B, C yoki D</b>',
+     trap:'Tuzoq: bo‘sh joyga mos so‘z ma’no va grammatika jihatdan ham to‘g‘ri kelishi kerak; imloga e’tibor bering. Sarlavha savolida butun matnning asosiy fikrini tanlang.',
+     e:'Savollar boshqa so‘zlar bilan qayta yozilgan, bo‘sh joylar uchta so‘z bilan'}};
+const rbOps=(t,q)=>q.ty==='tf'?t.tfo:(q.o||t.ops);
+const rbTx=(t,q,L)=>{const o=rbOps(t,q).find(x=>x[0]===L);return o?o[1]:''};
+const rbLab=(t,q,v)=>!v?'':q.ty==='gap'?v:v+') '+rbTx(t,q,v);
+const rbOk=(q,v)=>q.ty==='gap'?!!v&&q.acc.some(a=>norm(a)===norm(v)):!!v&&v===q.k;
+const rbCut=(s,n)=>s.length<=n?s:s.slice(0,s.lastIndexOf(' ',n)>n*.6?s.lastIndexOf(' ',n):n)+'…';
+const rbMin=s=>s==null?'—':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+/* a sentence with its marked phrases in yellow (the first time each comes) */
+function rbHl(s,hl){let h=esc(s);(hl||[]).forEach(m=>{const e=esc(m);const i=e?h.indexOf(e):-1;if(i>=0)h=h.slice(0,i)+'<mark>'+e+'</mark>'+h.slice(i+e.length)});return h}
+/* one or two letters off the key (a spelling slip, not a different word) */
+function rbNear(a,acc){const x=norm(a);return acc.some(k=>{const y=norm(k);if(!x||x===y||Math.abs(x.length-y.length)>2)return false;
+  const d=[...Array(y.length+1).keys()];for(let i=1;i<=x.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=y.length;j++){const c=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(x[i-1]===y[j-1]?0:1));p=c}}return d[y.length]<=2})}
+/* the text of a test. o.tap: the sentences are tap targets (stage B); o.mark: {"block:sentence": "15"} marked yellow with the
+   question's number (the report); o.only: the blocks to show */
+function rbText(t,o){o=o||{};
+  const sn=(b,s,x)=>{const m=o.mark&&o.mark[b+':'+s];return o.tap?`<span class="sn" data-b="${b}" data-s="${s}">${esc(x)}</span>`:m?`<mark class="ev"><sup>${m}</sup>${esc(x)}</mark>`:esc(x)};
+  const body=b=>t.B[b].s.map((x,s)=>sn(b,s,x)).join(' ');
+  const show=o.only||t.B.map((_,b)=>b);
+  if(t.fmt==='people')return (t.title&&!o.only?`<h3 class="rbti">${esc(t.title)}</h3>`:'')+show.map(b=>`<div class="rbk" data-b="${b}"><h4><i>${esc(t.B[b].h)}</i><span>${esc(t.B[b].t)}</span></h4><p class="rbtx">${body(b)}</p></div>`).join('');
+  if(t.fmt==='ads')return `<div class="rbads">${show.map(b=>`<div class="rbad" data-b="${b}"><i class="no">${esc(t.B[b].h)}</i><div class="ab">${t.B[b].s.map((x,s)=>`<span class="sg${s<(t.B[b].big||0)?' big':''}">${sn(b,s,x)}</span>`).join('')}</div></div>`).join('')}</div>`;
+  return (t.title&&!o.only?`<h3 class="rbti">${esc(t.title)}</h3>${t.sub?`<p class="rbsb">${esc(t.sub)}</p>`:''}`:'')+show.map(b=>`<p class="rbtx" data-b="${b}">${t.B[b].h?`<b class="pl">${esc(t.B[b].h)}</b>`:''}${body(b)}</p>`).join('')}
+/* the summary of Part 5 with its gaps: boxes to type in (the test) or the right words */
+function rbSum(t,inp){return `<div class="rbsum">${t.sumt?`<h4>${esc(t.sumt)}</h4>`:''}<p class="tx">${t.sum.map(x=>{if(typeof x!=='number')return esc(x);const j=t.qs.findIndex(q=>q.n===x);
+  return inp?`<span class="gq"><i>${x}</i><input class="rgin" data-q="${j}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${x}"></span>`:`<span class="gq"><i>${x}</i><b>${esc(t.qs[j].k)}</b></span>`}).join('')}</p></div>`}
+/* the question paper (A) */
+function rbQs(t){let h=`<p class="rbin">${esc(t.instr)}</p>`,sum=false;
+  const pickRow=(q,j)=>`<div class="rbl${rbOps(t,q).length>8?' n10':''}" role="group" aria-label="${q.n}">${rbOps(t,q).map(([v])=>`<button type="button" class="rbb" data-q="${j}" data-v="${v}" aria-pressed="false">${v}</button>`).join('')}</div>`;
+  if(DOC.part<=3){if(t.fmt!=='people')h+=`<ol class="rbol">${t.ops.map(([L,s])=>`<li data-v="${L}"><i>${L}</i><span>${esc(s)}</span></li>`).join('')}</ol>`;
+    return h+t.qs.map((q,j)=>`<div class="rbqq" data-q="${j}"><p class="qt"><i class="num">${q.n}</i><span>${esc(q.q)}</span></p>${pickRow(q,j)}</div>`).join('')}
+  t.qs.forEach((q,j)=>{if(q.lead)h+=`<p class="rbin">${esc(q.lead)}</p>`;
+    if(q.ty==='gap'){if(!sum){sum=true;h+=rbSum(t,true)}return}
+    if(q.ty==='tf'){h+=`<div class="rbqq" data-q="${j}"><p class="qt"><i class="num">${q.n}</i><span>${esc(q.q)}</span></p><div class="rbtf" role="group" aria-label="${q.n}">${t.tfo.map(([L,s])=>`<button type="button" class="rbb wide" data-q="${j}" data-v="${L}" aria-pressed="false"><b>${L}</b> ${esc(s)}</button>`).join('')}</div></div>`;return}
+    h+=`<div class="rbqq" data-q="${j}"><p class="qt"><i class="num">${q.n}</i><span>${esc(q.q)}</span></p><ol class="rbo">${q.o.map(([L,s])=>`<li data-q="${j}" data-v="${L}"><button type="button" class="rbb" data-q="${j}" data-v="${L}" aria-pressed="false">${L}</button><span>${esc(s)}</span></li>`).join('')}</ol></div>`});
+  return h}
+function rbState(t){const d=sget(t.id),N=t.qs.length;
+  if(d.done)return{k:'done',st:`Bajarilgan · Test ${d.a.ok}/${N} → Tezkor raund ${d.e.ok}/${N}`,go:'Hisobot',n:5};
+  if(d.a){const n=d.d?4:d.c?3:d.b?2:1;return{k:'run',st:`Davom etmoqda: Test ${d.a.ok}/${N} bajarildi, ${d.d?'E bosqich qoldi':d.c?'D bosqichdan davom eting':d.b?'C bosqichdan davom eting':'B bosqichdan davom eting'}`,go:'Davom ettirish',n}}
+  if(d.run&&d.run.s==='A')return{k:'run',st:'Test boshlangan: vaqt ketmoqda',go:'Davom ettirish',n:0};
+  return{k:'new',st:`Yangi · ${N} ta savol · ${DOC.mins} daqiqa`,go:'Boshlash',n:0}}
+const rbEng=(of,intro,a)=>({stg:RBSTG,of,keys:()=>[],state:rbState,intro,
+  how:[a,'Har bir javob uchun matndan uni isbotlaydigan gapni topib bosasiz. Javobni taxmin bilan emas, dalil bilan tanlashga o‘rganasiz.',
+    'Savoldagi so‘zlar matnda boshqacha aytiladi. Ularni juftlab, parafrazni tanishga o‘rganasiz.',
+    'Matndagi muhim so‘zlarning aynan shu gapdagi ma’nosini tanlaysiz va lug‘atingizni boyitasiz.',
+    'O‘sha savollar aralash tartibda, uchta variant va qisqa vaqt bilan. A bosqich bilan solishtirasiz.'],
+  open(t){const d=sget(t.id);if(d.done)rbReport(t,false);else if(!d.a){if(d.run&&d.run.s==='A')rbRunA(t);else rbA(t)}else if(!d.b)rbResA(t);else if(!d.c)rbC(t);else if(!d.d)rbD(t);else if(!d.e)rbE(t);else rbReport(t,false)}});
+ENG.rb2=rbEng(8,'Qisqa matnlarni o‘qib, har bir raqamga mos variantni topasiz. Bu shunchaki mashq emas: testdan keyin har bir javobning dalilini matnda ko‘rasiz, tuzoqlarni ajratasiz va shu matnlar ustida yana to‘rt xil usulda ishlaysiz.',
+  'Imtihondagidek: 8 ta savol, 10 ta variant (2 tasi ortiqcha), 10 daqiqa, bitta urinish. Keyin har bir javob tahlili: dalil, izoh va tuzoqlar.');
+ENG.rb3=rbEng(6,'Matnni o‘qib, har bir xatboshiga mos sarlavhani tanlaysiz. Bu shunchaki mashq emas: testdan keyin har bir xatboshining asosiy fikri qayerda ekanini ko‘rasiz va shu matn ustida yana to‘rt xil usulda ishlaysiz.',
+  'Imtihondagidek: 6 ta xatboshi, 8 ta sarlavha (2 tasi ortiqcha), 12 daqiqa, bitta urinish. Keyin har bir javob tahlili: dalil, izoh va tuzoqlar.');
+ENG.rb4=rbEng(9,'Uzun matnni o‘qib, 4 ta A–D savolga va 5 ta True / False / No Information savoliga javob berasiz. Testdan keyin har bir javobning dalilini matnda ko‘rasiz va shu matn ustida yana to‘rt xil usulda ishlaysiz.',
+  'Imtihondagidek: 9 ta savol, 18 daqiqa, bitta urinish. Keyin har bir javob tahlili: dalil, izoh, False va No Information farqi.');
+ENG.rb5=rbEng(6,'Matnni o‘qib, xulosadagi 4 ta bo‘sh joyni to‘ldirasiz va 2 ta A–D savolga javob berasiz. Testdan keyin har bir javobning dalilini matnda ko‘rasiz va shu matn ustida yana to‘rt xil usulda ishlaysiz.',
+  'Imtihondagidek: 6 ta savol, 15 daqiqa, bitta urinish. Keyin har bir javob tahlili: dalil, izoh va tuzoqlar.');
+
+/* ----- A · the test, like the exam ----- */
+function rbA(t){LEAVE=null;const N=t.qs.length;
+  view(`${stepper('A')}<section class="card cover"><span class="eb">Test ${t.n} · ${N} ta savol · ${DOC.mins} daqiqa</span><h2>${esc(t.mock)} · Part ${DOC.part}</h2>
+    <p class="q">${esc(t.instr)}</p>
+    <ul class="rules"><li><span class="ri">${ic('clock')}</span><span>Vaqt: <b>${DOC.mins} daqiqa</b>. Vaqt tugasa, test o‘zi yakunlanadi</span></li>
+      <li><span class="ri">${ic('q')}</span><span>${RBT[DOC.part].rule}</span></li>
+      <li><span class="ri">${ic('book')}</span><span>Telefonda <b>«Matn»</b> va <b>«Savollar»</b> tugmalari bilan almashtiring, kompyuterda ikkalasi yonma-yon</span></li>
+      <li><span class="ri">${ic('hl')}</span><span>Matnni <b>belgilash</b> (highlight) mumkin: so‘zlarni belgilang va «Highlight»ni bosing (telefonda so‘zni bosib turing, keyin suring).</span></li>
+      <li><span class="ri">${ic('flag')}</span><span>Bitta urinish: oxirida javoblar va tahlilni ko‘rasiz</span></li></ul></section>`,
+    `<div class="dk-l"><b>${N}</b> ta savol · ${DOC.mins} daqiqa</div><button type="button" class="btn pri" id="go">Boshlash ${ic('arr')}</button>`);
+  $('#go').onclick=()=>rbRunA(t)}
+function rbRunA(t){const N=t.qs.length,d0=sget(t.id);let run=d0.run&&d0.run.s==='A'?d0.run:null;
+  if(!run){run={s:'A',t0:Date.now(),end:Date.now()+DOC.mins*60000,ans:t.qs.map(()=>'')};d0.run=run;sput(t.id,d0);HL.clear(ST+'hl:'+UID+':'+DID+':'+t.id+':')}   /* a new attempt starts with a clean paper */
+  const ans=Array.isArray(run.ans)&&run.ans.length===N?run.ans.slice():t.qs.map(()=>''),pos={t:0,q:0};let ended=false,warned=false,tab='t';
+  LEAVE={h:'Test davom etmoqda',p:'Chiqsangiz ham vaqt to‘xtamaydi. Qaytsangiz, shu joydan davom etasiz.'};
+  view(`${stepper('A')}<div class="rbsw" role="tablist"><button type="button" role="tab" data-v="t" class="on" aria-selected="true">${ic('book')}Matn</button><button type="button" role="tab" data-v="q" aria-selected="false">${ic('q')}Savollar <em id="sq">0/${N}</em></button></div>
+    <div class="rbx" data-v="t"><section class="card rbt"><span class="eb">${esc(t.mock)} · Part ${DOC.part}</span>${rbText(t)}</section>
+      <section class="card rbq"><span class="eb">Savollar ${t.qs[0].n}–${t.qs[N-1].n}</span>${rbQs(t)}</section></div>`,
+    `<div class="dk-l rbclk"><span class="tmr" id="tmr">${rbMin(Math.max(0,Math.round((run.end-Date.now())/1000)))}</span><span><b id="dkn">0</b> / ${N}</span></div><button type="button" class="btn pri" id="fin">Testni tugatish</button>`,t.id+':a');
+  const save=()=>{const d=sget(t.id);if(d.run&&d.run.s==='A'){d.run.ans=ans.slice();sput(t.id,d)}};
+  const sync=()=>{$$('.rbb').forEach(b=>{const on=ans[+b.dataset.q]===b.dataset.v;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',String(on))});
+    $$('.rbo li').forEach(li=>li.classList.toggle('sel',ans[+li.dataset.q]===li.dataset.v));
+    if(DOC.part<=3){const used=new Set(ans.filter(Boolean));$$('.rbb').forEach(b=>b.classList.toggle('used',!b.classList.contains('sel')&&used.has(b.dataset.v)));$$('.rbol li').forEach(li=>li.classList.toggle('used',used.has(li.dataset.v)))}
+    const n=ans.filter(Boolean).length;$('#dkn').textContent=n;$('#sq').textContent=n+'/'+N};
+  const pick=(j,v)=>{ans[j]=ans[j]===v?'':v;sync();save()};
+  $$('.rbb').forEach(b=>b.onclick=()=>pick(+b.dataset.q,b.dataset.v));
+  $$('.rbo li>span').forEach(s=>s.onclick=e=>{const g=getSelection();if(g&&!g.isCollapsed)return;if(e.target.closest&&e.target.closest('mark.uh[data-g]'))return;const li=s.parentElement;pick(+li.dataset.q,li.dataset.v)});   /* a tap on an option's text chooses it; selecting words (to highlight) does not, nor a tap on a highlight */
+  $$('.rgin').forEach(g=>{const j=+g.dataset.q;g.value=ans[j]||'';g.oninput=()=>{ans[j]=g.value.replace(/\s+/g,' ').trim();sync();save()}});
+  const sw=v=>{if(v===tab)return;pos[tab]=scrollY;tab=v;$('.rbx').dataset.v=v;$$('.rbsw button').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))});FEEL.play('open');scrollTo({top:pos[v]})};
+  $$('.rbsw button').forEach(b=>b.onclick=()=>sw(b.dataset.v));
+  const tick=()=>{if(ended)return;const left=Math.max(0,Math.round((run.end-Date.now())/1000)),e=$('#tmr');if(!e)return;
+    e.textContent=rbMin(left);e.classList.toggle('low',left<=60);
+    if(left<=60&&!warned){warned=true;if(left>0)toast('1 daqiqa qoldi')}
+    if(left<=0){toast('Vaqt tugadi');finish();return}later(tick,1000-(Date.now()%1000)+5)};
+  $('#fin').onclick=()=>{const n=ans.filter(Boolean).length;if(n<N)modal('Testni tugatasizmi?',`${N-n} ta savol javobsiz qoldi. Tugatsangiz, natija hisoblanadi.`,[{t:'Davom etish'},{t:'Tugatish',cls:'pri',f:finish}]);else finish()};
+  function finish(){if(ended)return;ended=true;LEAVE=null;clearTimers();closeModal();
+    const ok=t.qs.filter((q,i)=>rbOk(q,ans[i])).length,d=sget(t.id),t0=run.t0||run.end-DOC.mins*60000,secs=Math.max(1,Math.round((Math.min(Date.now(),run.end)-t0)/1000));
+    delete d.run;d.n=d.n||1;d.a={ans:ans.slice(),ok,secs,at:Date.now()};sput(t.id,d);
+    sendRes({kind:'ex',doc:DID,sec:t.id,aid:isStep(t.id)?STEP.a:'',step:isStep(t.id)?STEP.s:null,title:DOC.title+' · Test '+t.n+(d.n>1?' · '+d.n+'-urinish':''),ok,of:N,secs,
+      det:t.qs.map((q,i)=>[String(q.n),rbLab(t,q,ans[i]),rbOk(q,ans[i])?1:0,rbLab(t,q,q.k)])});
+    rbResA(t,true)}
+  sync();tick()}
+/* where a sentence is: "C · <the text's name>", "Advert 9", "Paragraph IV", "3-xatboshi" */
+const rbWhereLab=(t,b)=>t.fmt==='people'?t.B[b].h+' · '+t.B[b].t:t.fmt==='ads'?t.B[b].h+'-matn':DOC.part===3?'Paragraph '+t.B[b].h:(b+1)+'-xatboshi';
+/* where a question's evidence is; in Parts 4-5 it may span paragraphs: "4- va 5-xatboshi" */
+const rbWhereEv=(t,q)=>{const bs=[...new Set(q.ev.map(e=>e[0]))];return bs.length>1&&DOC.part>=4?bs.slice(0,-1).map(b=>(b+1)+'-').join(', ')+' va '+(bs[bs.length-1]+1)+'-xatboshi':rbWhereLab(t,bs[0])};
+/* the head line of a question (the analysis): the question, short */
+const rbHead=(t,q)=>q.ty==='gap'?q.n+'-bo‘sh joy':t.fmt==='ads'?q.n+'-matn · '+q.q:rbCut(q.q,90);
+const RBNOT={people:'Bu matn bu odamning talablariga mos kelmaydi.',ads:'Bu gap shu matnda aytilgan narsaga mos kelmaydi.',3:'Bu sarlavha shu xatboshining asosiy fikri emas.'};
+function rbTips(t,r){const N=t.qs.length,wrong=r.ans.filter((a,i)=>a&&!rbOk(t.qs[i],a)).length,blank=r.ans.filter(a=>!a).length,f=[];
+  f.push(r.ok===N?['trophy','A’lo! Hamma javob to‘g‘ri.']:r.ok>=Math.ceil(N*2/3)?['check','Yaxshi! Xato javoblarni pastda dalil bilan solishtiring.']:['pin','Bu test qiyin bo‘ldi. Pastda har bir savolning dalilini o‘qing: javob matnning qaysi gapida ekanini ko‘ring.']);
+  if(wrong)f.push(['warn',RBT[DOC.part].trap]);
+  if(r.secs>=DOC.mins*60-2)f.push(['clock','Vaqt yetmadi. Avval savollarni o‘qing va kalit so‘zlarni belgilang, keyin matndan aynan shularni qidiring.']);
+  if(blank)f.push(['flag','Hech qachon javobsiz qoldirmang: taxmin ham to‘g‘ri chiqishi mumkin.']);
+  return f}
+function rbRv(t,q,a){const good=rbOk(q,a),k=q.k,near=q.ty==='gap'&&!good&&!!a&&rbNear(a,q.acc);
+  const you=good?'':`<div class="you">${a?`<span>Siz:</span><s>${esc(rbLab(t,q,a))}</s><span class="tg you">${near?'Imlo xatosi':'Xato'}</span>`:'<span class="tg you">Javob bermadingiz</span>'}</div>`;
+  const not=a&&!good&&q.ty!=='gap'?(q.traps&&q.traps[a])||(q.ty==='pick'?RBNOT[t.fmt==='people'?'people':t.fmt==='ads'?'ads':3]:''):'';
+  const nm=v=>q.ty==='tf'?rbTx(t,q,v):v;   /* True / False / No Information by name, not by letter */
+  return `<div class="rv ${good?'good':'open'}"><button type="button" class="rvh" aria-expanded="${good?'false':'true'}"><span class="rvn">${good?ic('check'):q.n}</span><b>${esc(rbHead(t,q))} → ${esc(rbLab(t,q,k))}</b><span class="ch">${ic('chev')}</span></button>
+    <div class="rvb"><div><div class="rvi">${you}
+      <div class="rbev"><small>Dalil · ${esc(rbWhereEv(t,q))}</small><div class="exc">${q.ev.map(([b,s])=>rbHl(t.B[b].s[s],q.hl)).join(' … ')}</div></div>
+      <div class="why"><b>Nega ${q.ty==='gap'?'«'+esc(k)+'»':esc(nm(k))}?</b> ${esc(q.why)}${near?` <b style="color:var(--bad)">Imlo:</b> to‘g‘ri yozilishi «${esc(k)}».`:''}${not?` <b style="color:var(--bad)">Siz tanlagan ${esc(nm(a))}:</b> ${esc(not)}`:''}</div></div></div></div></div>`}
+function rbResA(t,fresh,back){const r=sget(t.id).a,N=t.qs.length,wrong=r.ans.filter((a,i)=>a&&!rbOk(t.qs[i],a)).length;LEAVE=null;
+  view(`${back?'':stepper('A')}<section class="card"><div class="res"><div class="ring">${ring(r.ok,N,col(r.ok,N))}<div><b>${r.ok}/${N}</b><small>to‘g‘ri</small></div></div>
+      <div><div class="mini"><div><b>${Math.round(r.ok/N*100)}%</b><span>aniqlik</span></div><div><b>${wrong}</b><span>xato</span></div><div><b>${rbMin(r.secs)}</b><span>vaqt</span></div></div></div></div>
+      <ul class="tips">${rbTips(t,r).map(f=>`<li><span class="hi">${ic(f[0])}</span><span>${f[1]}</span></li>`).join('')}</ul></section>
+    <h2 class="sech">Javoblar va tahlil<button type="button" class="tgl" id="tgl">Hammasini ochish</button></h2>
+    <div class="rbrvs">${t.qs.map((q,i)=>rbRv(t,q,r.ans[i])).join('')}</div>`,
+    back?`<div class="dk-l"></div><button type="button" class="btn pri" id="nb">Hisobotga qaytish</button>`:`<div class="dk-l">Keyingi bosqich: dalilni topish</div><button type="button" class="btn pri" id="nb">B · Dalilni toping ${ic('arr')}</button>`);
+  anim();if(fresh)FEEL.play(r.ok>=Math.ceil(N*2/3)?'success':'complete');
+  const sync=()=>{const all=$$('.rv').every(x=>x.classList.contains('open'));$('#tgl').textContent=all?'Hammasini yopish':'Hammasini ochish'};
+  $$('.rvh').forEach(h=>h.onclick=()=>{const v=h.parentElement,on=v.classList.toggle('open');h.setAttribute('aria-expanded',String(on));sync()});
+  $('#tgl').onclick=()=>{const all=$$('.rv').every(x=>x.classList.contains('open'));$$('.rv').forEach(x=>{x.classList.toggle('open',!all);x.firstElementChild.setAttribute('aria-expanded',String(!all))});sync()};sync();
+  $('#nb').onclick=()=>back?rbReport(t,false):rbB(t)}
+
+/* ----- B · find the sentence that proves the answer (the answer is given) ----- */
+/* the blocks to search: the right text (Part 2, people), the advert itself (Part 2, adverts), the paragraph (Part 3), all (4-5) */
+const rbWhere=(t,q)=>t.fmt==='people'?[t.B.findIndex(b=>b.h===q.k)]:(t.fmt==='ads'||DOC.part===3)?[q.b]:null;
+function rbAsk(t,q){if(t.fmt==='people')return `«${q.k}» matni: bu odamga mos keladigan gapni bosing`;
+  if(t.fmt==='ads')return `${q.n}-matn: «${q.k}» gapiga mos keladigan qismni bosing`;
+  if(DOC.part===3)return `Paragraph ${t.B[q.b].h}: sarlavhaning fikrini beradigan gapni bosing`;
+  if(q.ty==='tf'&&q.k==='C')return 'Javob «No Information»: matnda shu mavzuga eng yaqin gapni bosing (u savoldagi fikrni na tasdiqlaydi, na inkor qiladi)';
+  return 'Matnda javobni isbotlaydigan gapni bosing'}
+function rbQCard(t,q){if(t.fmt==='ads')return `<p class="qt"><i class="num">${q.n}</i><span>${esc(q.k+') '+rbTx(t,q,q.k))}</span></p>`;
+  if(q.ty==='gap')return `<p class="qt"><i class="num">${q.n}</i><span>${esc(q.ctx).replace('____','<b class="gb">'+esc(q.k)+'</b>')}</span></p>`;
+  return `<p class="qt"><i class="num">${q.n}</i><span>${esc(q.q)}</span></p><p class="rbans">${ic('check')}<span>${esc(rbLab(t,q,q.k))}</span></p>`}
+function rbB(t){let i=0,ok=0;const N=t.qs.length;LEAVE=null;
+  view(`${stepper('B')}${help('find','<b>Javobni isbotlovchi gapni toping.</b> To‘g‘ri javob ko‘rsatilgan. Matnda uni isbotlaydigan gapni bosing: shunda javobni taxmin bilan emas, dalil bilan tanlashga o‘rganasiz.','Tap the sentence that proves the answer.')}<div id="pane"></div>`,
+    `<div class="dk-l"><b id="dkn">0</b> to‘g‘ri</div><button type="button" class="btn pri" id="nx" disabled></button>`);
+  const nx=$('#nx');
+  const draw=()=>{const q=t.qs[i];let tries=0,did=false;
+    pane(`<section class="card rbf"><span class="eb">Savol ${i+1} / ${N}</span>${rbQCard(t,q)}</section>
+      <p class="rbask">${esc(rbAsk(t,q))}</p><section class="card rbs">${rbText(t,{tap:true,only:rbWhere(t,q)})}</section>`);
+    nx.disabled=true;nx.innerHTML=(i<N-1?'Keyingi savol':'C · Kalit so‘zlar')+' '+ic('arr');
+    const isEv=(b,s)=>q.ev.some(e=>e[0]===b&&e[1]===s);
+    const reveal=good=>{did=true;$$('.rbs .sn').forEach(x=>{if(isEv(+x.dataset.b,+x.dataset.s))x.classList.add(good?'ok':'rev')});
+      const e=q.ev[q.ev.length-1],host=document.querySelector(`.rbs [data-b="${e[0]}"]`),fb=document.createElement('div');fb.className='fbk';
+      fb.innerHTML=`<div><div class="cfb ${good?'ok':'no'}" role="status"><div class="hd">${ic(good?'check':'x')}<span>${good?(tries?'To‘g‘ri, endi topdingiz!':'To‘g‘ri!'):'Dalil shu gapda'}</span></div><span class="rl">${esc(q.why)}</span></div></div>`;
+      host.after(fb);void fb.offsetWidth;fb.classList.add('on');$('#dkn').textContent=ok;nx.disabled=false;
+      later(()=>{const x=$('.rbs .sn.ok,.rbs .sn.rev');if(x)x.scrollIntoView({behavior:'smooth',block:'center'})},120)};
+    $$('.rbs .sn').forEach(x=>x.onclick=()=>{if(did||x.classList.contains('no'))return;const g=getSelection();if(g&&!g.isCollapsed)return;
+      if(isEv(+x.dataset.b,+x.dataset.s)){if(!tries)ok++;FEEL.play('correct');reveal(true);return}
+      tries++;FEEL.play('wrong');x.classList.add('no','shake');
+      if(tries>=2)reveal(false);else toast('Bu gap emas. Yana bir urinib ko‘ring')});
+    nx.onclick=()=>{if(i<N-1){i++;draw()}else{const d=sget(t.id);d.b={ok,of:N,at:Date.now()};sput(t.id,d);rbC(t)}}};
+  draw()}
+
+/* ----- C · the question's words and the text's words that mean the same (tap-to-match) ----- */
+function rbC(t){matchStage(t,{step:'C',rows:t.pairs,
+  help:help('link','<b>Savoldagi so‘zlar matnda boshqacha aytiladi.</b> Chapda savol yoki variantdagi so‘zlar, pastda matndagi so‘zlar. Ma’nosi bir xil bo‘lganlarini juftlang: Reading’da javob aynan shu juftliklar orqali topiladi.','Match the words of the questions with the words of the text that mean the same.'),
+  bank:'Matndagi so‘zlar',pick:'Matndagi so‘zni bosing, keyin katakni',
+  done:(f,n)=>{const d=sget(t.id);d.c={ok:f,of:n,at:Date.now()};sput(t.id,d)},nextLabel:'D · So‘z ma’nosi',next:()=>rbD(t)})}
+
+/* ----- D · what a word of the text means in its sentence ----- */
+function rbD(t){let i=0,ok=0;const V=t.voc,N=V.length;LEAVE=null;
+  view(`${stepper('D')}${help('msg','<b>So‘zning aynan shu gapdagi ma’nosini tanlang.</b> Bitta so‘z turli gaplarda turli ma’no berishi mumkin. To‘g‘ri ma’noni toping va yangi so‘zlarni daftaringizga yozing.','Choose what the word means in this sentence.')}<div id="pane"></div>`,
+    `<div class="dk-l"><b id="dkn">0</b> to‘g‘ri</div><button type="button" class="btn pri" id="nx" disabled></button>`);
+  const nx=$('#nx');
+  const draw=()=>{const v=V[i],ops=shuf([[v.m,1],[v.x[0],0],[v.x[1],0]]);let did=false;
+    pane(`<section class="card rbf"><span class="eb">So‘z ${i+1} / ${N}</span><p class="rbvw">${esc(v.w)}</p><p class="rbvc">${rbHl(v.c,[v.w])}</p></section>
+      <p class="rbask">Bu gapda «${esc(v.w)}» nimani anglatadi?</p>`+optsHTML(ops.map(([s],j)=>[String(j),String(j+1),s]))+`<div class="fbk" id="fb"><div></div></div>`);
+    nx.disabled=true;nx.innerHTML=(i<N-1?'Keyingi so‘z':'E · Tezkor raund')+' '+ic('arr');
+    $$('.opt').forEach(b=>b.onclick=()=>{if(did)return;did=true;const good=!!ops[+b.dataset.v][1];if(good)ok++;FEEL.play(good?'correct':'wrong');
+      $$('.opt').forEach((y,j)=>{y.disabled=true;if(ops[j][1])y.classList.add('ok');else if(y===b)y.classList.add('no');else y.classList.add('dim')});
+      $('#fb').firstElementChild.innerHTML=`<div class="cfb ${good?'ok':'no'}" role="status"><div class="hd">${ic(good?'check':'x')}<span>${good?'To‘g‘ri!':'Xato'}</span></div><span class="rl"><b>${esc(v.w)}</b> — ${esc(v.m)}</span></div>`;
+      $('#fb').classList.add('on');$('#dkn').textContent=ok;nx.disabled=false;later(()=>{const f=$('#fb');if(f)f.scrollIntoView({behavior:'smooth',block:'nearest'})},430)});
+    nx.onclick=()=>{if(i<N-1){i++;draw()}else{const d=sget(t.id);d.d={ok,of:N,at:Date.now()};sput(t.id,d);rbE(t)}}};
+  draw()}
+
+/* ----- E · the quick round: the same questions mixed, three options, a few seconds each ----- */
+function rbE(t){LEAVE=null;const N=t.qs.length;
+  view(`${stepper('E')}<section class="card cover"><span class="eb">Tezkor raund · ${N} ta savol</span><h2>O‘sha savollar, lekin endi tezroq</h2>
+    <ul class="rules"><li><span class="ri">${ic('shuf')}</span><span>Savollar <b>aralash</b> tartibda, har birida <b>3 ta</b> variant</span></li>
+      <li><span class="ri">${ic('clock')}</span><span>Har bir savolga <b>${DOC.es} soniya</b></span></li>
+      <li><span class="ri">${ic('q')}</span><span>${RBT[DOC.part].e}</span></li>
+      <li><span class="ri">${ic('up')}</span><span>Natija A bosqichdagi testingiz bilan solishtiriladi</span></li></ul></section>`,
+    `<div class="dk-l"><b>${N}</b> ta savol · ${DOC.es} soniyadan</div><button type="button" class="btn pri" id="go">Boshlash ${ic('arr')}</button>`);
+  $('#go').onclick=()=>rbRunE(t)}
+const rbEOps=(t,q)=>q.ty==='tf'?t.tfo.slice():q.ty==='gap'?[q.k,...q.x].map(w=>[w,w]):[q.k,...q.ex].map(L=>[L,rbTx(t,q,L)]);
+function rbEP(t,q){const ev=q.ev.map(([b,s])=>esc(t.B[b].s[s])).join(' … ');
+  if(t.fmt==='people')return `<p class="qt"><span>${esc(q.q)}</span></p><p class="rbask">Bu odamga qaysi matn mos?</p>`;
+  if(t.fmt==='ads')return `<p class="rbep">${ev}</p><p class="rbask">Bu matndan parcha. Qaysi gap unga mos?</p>`;
+  if(DOC.part===3)return `<p class="rbep">${ev}</p><p class="rbask">Bu gap qaysi sarlavhaga mos?</p>`;
+  if(q.ty==='gap')return `<p class="rbep">${esc(q.ctx).replace('____','<b class="gb">______</b>')}</p><p class="rbask">Bo‘sh joyga qaysi so‘z mos?</p>`;
+  return `<p class="qt"><span>${esc(q.rw)}</span></p>`}
+function rbRunE(t){const N=t.qs.length,order=shuf([...t.qs.keys()]),ans=t.qs.map(()=>''),S=DOC.es;let p=0;
+  const score=()=>ans.filter((a,i)=>!!a&&a===t.qs[i].k).length;
+  LEAVE={h:'Tezkor raund tugamagan',p:'Chiqsangiz, tezkor raund boshidan boshlanadi.'};
+  view(`${stepper('E')}<div id="pane"></div>`,`<div class="dk-l"><b id="dkn">0</b> to‘g‘ri</div>`);
+  const next=()=>{p++;if(p>=N){LEAVE=null;const d=sget(t.id);d.e={ans:ans.slice(),ok:score(),at:Date.now()};d.done=true;d.at=Date.now();
+      d.r={ok:d.a.ok,of:N,inf:`A ${d.a.ok}/${N} · B ${d.b.ok}/${N} · C ${d.c.ok}/${d.c.of} · D ${d.d.ok}/${d.d.of} · E ${d.e.ok}/${N}`};sput(t.id,d);rbReport(t,true);return}draw()};
+  function draw(){const i=order[p],q=t.qs[i],ops=shuf(rbEOps(t,q));let did=false;
+    pane(`<section class="card rbf"><span class="eb">Savol ${p+1} / ${N}${q.ty==='tf'||q.ty==='mc'?' · '+q.n:''}</span>${rbEP(t,q)}<div class="rbtm" aria-hidden="true"><i style="animation-duration:${S}s"></i></div></section>`+optsHTML(ops.map(([v,s],j)=>[String(j),String(j+1),s])));   /* numbers, not the letters of the paper */
+    const pick=v=>{if(did)return;did=true;clearTimers();ans[i]=v;const good=!!v&&v===q.k,bar=$('.rbtm');if(bar)bar.classList.add('stop');
+      $$('.opt').forEach((y,j)=>{y.disabled=true;const L=ops[j][0];if(L===q.k)y.classList.add('ok');else if(L===v)y.classList.add('no');else y.classList.add('dim')});
+      $('#dkn').textContent=score();FEEL.play(good?'correct':'wrong');later(next,good?900:1900)};
+    $$('.opt').forEach((b,j)=>b.onclick=()=>pick(ops[j][0]));
+    later(()=>pick(''),S*1000)}
+  draw()}
+
+/* ----- the report of one test ----- */
+function rbReport(t,fresh){const d=sget(t.id),a=d.a,e=d.e,N=t.qs.length,nx=DOC.tests[DOC.tests.indexOf(t)+1],up=e.ok-a.ok,st=isStep(t.id);LEAVE=null;
+  const sb=[['A','Test',a.ok,N],['B','Dalilni toping',d.b.ok,N],['C','Kalit so‘zlar',d.c.ok,d.c.of],['D','So‘z ma’nosi',d.d.ok,d.d.of],['E','Tezkor raund',e.ok,N]];
+  const cell=(q,v)=>`<td class="c ${rbOk(q,v)?'rt':'wr'}">${esc(v||'—')}</td>`;
+  const mk={};t.qs.forEach(q=>q.ev.forEach(([b,s])=>{const k=b+':'+s;mk[k]=mk[k]?mk[k]+', '+q.n:String(q.n)}));
+  view(`<section class="win"><span class="eb">Test ${t.n} · ${esc(t.mock)}</span><h1>${fresh?'Test yakunlandi!':'Bu test bajarilgan'}</h1>
+      <div class="cmp"><div class="cb"><small>Test</small><b>${a.ok}<em>/${N}</em></b></div>${ic('arr')}<div class="cb"><small>Tezkor raund</small><b>${e.ok}<em>/${N}</em></b></div></div>
+      ${up>0?`<span class="upb">${ic('up')} +${up} o‘sish</span>`:up===0&&e.ok===N?`<span class="upb">${ic('check')} barqaror a’lo</span>`:''}</section>
+    <section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
+      <p class="sub" style="margin:12px 0 0">Testga ${rbMin(a.secs)} daqiqa sarfladingiz (vaqt: ${DOC.mins} daqiqa).</p></section>
+    <section class="card"><h3>Mening javoblarim</h3><div class="tw"><table><thead><tr><th>#</th><th>To‘g‘ri javob</th><th class="c">A · Test</th><th class="c">E · Tezkor raund</th></tr></thead><tbody>${t.qs.map((q,i)=>`<tr><td class="n">${q.n}</td><td>${esc(rbLab(t,q,q.k))}</td>${cell(q,a.ans[i])}${cell(q,e.ans[i])}</tr>`).join('')}</tbody></table></div></section>
+    <section class="card"><h3>Mening kalit so‘zlar jadvalim</h3><p class="sub">Savoldagi so‘z va matnda u qanday aytilgani. Bu jadvalni lug‘at daftaringizga ko‘chiring.</p>
+      <div class="tw"><table><thead><tr><th>Savolda</th><th>Matnda</th></tr></thead><tbody>${t.pairs.map(([x,y])=>`<tr><td><b>${esc(x)}</b></td><td class="u">${esc(y)}</td></tr>`).join('')}</tbody></table></div></section>
+    <section class="card"><h3>Yangi so‘zlar</h3><div class="tw"><table><thead><tr><th>So‘z</th><th>Ma’nosi</th></tr></thead><tbody>${t.voc.map(v=>`<tr><td><b>${esc(v.w)}</b></td><td>${esc(v.m)}</td></tr>`).join('')}</tbody></table></div></section>
+    <section class="card scr"><h3>Matn</h3><p class="sub">Har bir javobning dalili sariq rangda, oldida savol raqami.</p>${rbText(t,{mark:mk})}${DOC.part===5?rbSum(t,false):''}</section>`,
+    `<button type="button" class="btn" id="ra">${ic('list')}<span>Tahlil</span></button><button type="button" class="btn" id="again">${ic('redo')}<span>Qayta<span class="lg"> ishlash</span></span></button>`+
+    (st?`<button type="button" class="btn pri" id="dn">Bajardim ${ic('check')}</button>`:nx?`<button type="button" class="btn pri" id="nt">Test ${nx.n} ${ic('arr')}</button>`:`<button type="button" class="btn pri" id="hm">Testlar</button>`));
+  dockin.classList.add('three');anim();
+  if(fresh){FEEL.play('celebrate');confetti()}
+  $('#ra').onclick=()=>rbResA(t,false,true);
   $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});openTest(t)}}]);
   const dn=$('#dn');if(dn)dn.onclick=goDone;
   const b=$('#nt');if(b)b.onclick=()=>go(nx.id);const h=$('#hm');if(h)h.onclick=()=>go('')}

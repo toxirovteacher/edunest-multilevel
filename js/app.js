@@ -1117,6 +1117,15 @@ const xsOf=(p,k,full)=>{const v=p&&p.xs&&p.xs[k];return v?v[0]:full};
    a first attempt under 3 s per question gives 0. The server counts so when p.rules.none===0 (an older server: everything as before) */
 const v9=p=>fairOn(p)&&p.rules.none===0;
 const NOCHK={"adj1":{"b1":"s","b2":"s","c1":"s","c2":"s"},"g3u5a":{"n1":"n"},"g3u5b":{"n1":"n"},"gr1":{"n1":"n"},"gr2":{"n1":"n"},"gr3":{"n1":"n"},"gr4":{"n1":"n"},"gr5":{"n1":"n"},"iv1":{"s1":"s","s2":"s","s3":"s","s4":"s","s5":"s","s6":"s","s7":"s","s8":"s"},"lp4":{"v1":"n","v2":"n"},"sp3a":{"n1":"n"},"voc1":{"cp1":"s","cp2":"s","ft1":"s","ft2":"s","ws1":"s","ws2":"s"},"wps1":{"n1":"n","w1":"w"},"wr1":{"q1":"w","q10":"w","q11":"w","q12":"w","q13":"w","q14":"w","q15":"w","q16":"w","q17":"w","q18":"w","q19":"w","q2":"w","q20":"w","q21":"w","q22":"w","q23":"w","q24":"w","q25":"w","q26":"w","q27":"w","q28":"w","q29":"w","q3":"w","q30":"w","q4":"w","q5":"w","q6":"w","q7":"w","q8":"w","q9":"w"},"wr1d":{"q1":"w","q10":"w","q11":"w","q12":"w","q13":"w","q14":"w","q15":"w","q2":"w","q3":"w","q4":"w","q5":"w","q6":"w","q7":"w","q8":"w","q9":"w"},"wr2":{"t1":"w","t10":"w","t11":"w","t12":"w","t13":"w","t14":"w","t15":"w","t2":"w","t3":"w","t4":"w","t5":"w","t6":"w","t7":"w","t8":"w","t9":"w"}};   /* build.py, from the materials: the sections with nothing to check (s = a word list, n = a lesson or notes, w = a writing task) */
+/* api v14 (01.12.2026, his "we used to give 75km for a mock test, and this is inflation, student need to get 2 km per correct answer, apply
+   this to all mock tests"): a mock test gives p.rules.mock km per right answer of its first attempt that counts (0 under 3/10 right, as
+   before). MOCKQ = each mock's questions (build.py, from the catalogue's "35 savol", checked against the materials), so a mock that is not
+   done yet shows its top; MOCK_KM = the same km for the teacher panel (= fair.ts MOCK_PER_OK, build.py checks); MOCK_Q = the questions
+   of every mock test (= fair.ts MOCK_Q, build.py checks): at most that many right answers count, as on the server */
+const MOCKQ={"lf19":35,"lm01":35,"lm02":35,"lm03":35,"lm04":35,"lm05":35,"lm06":35,"lm07":35,"lm08":35,"lm09":35,"lm10":35,"ml1":35,"ml13":35,"ml2":35,"ml4":35,"ml8":35,"ml9":35,"nm1":35,"nm2":35,"nm3":35,"nm4":35,"rm1":35,"rm12":35,"rm14":35,"rm15":35,"rm5":35,"rn1":35,"rn2":35,"rn3":35,"rn4":35,"rt12":35,"rt6":35},MOCK_KM=2,MOCK_Q=35;
+const mockOn=p=>fairOn(p)&&p.rules.mock>0;
+const mockTop=(p,l)=>{const q=MOCKQ[examDoc(l)];return q&&mockOn(p)?p.rules.mock*q:0};   /* the most km a mock can give (0: not known) */
+const mockNeed=(p,q)=>{const x=(((p&&p.rules)||{}).pass||[[1,2],[3,10]])[1];return Math.ceil(q*x[0]/x[1])};   /* right answers needed for km */
 /* a step link: x = a mock, c = checked (an exercise, a grammar set, a Listening booster test), s / n / w as above, o = an outside link */
 function stepKind(l){if(isExam(l))return 'x';const m=/^(?:mashq|grammar|lb)\.html#d=([a-z0-9-]+)&x=([\w-]+)/.exec(l||'');return m?(NOCHK[m[1]]||{})[m[2]]||'c':'o'}
 const noKm=k=>k==='s'||k==='n'||k==='o';
@@ -1154,6 +1163,7 @@ function xpGuess(p,l,xp,info){const r=(p&&p.rules)||{},m=/^(?:mashq|grammar|lb)\
   let ok=0,of=0;if(f){ok=f.ok;of=f.of}else String(info||'').replace(/(\d+)\s*\/\s*(\d+)/g,(_,a,b)=>{ok+=+a;of+=+b;return ''});
   if(!(of>0))return z;ok=Math.min(ok,of);
   const ps=((r.pass||[])[ex?1:0])||(ex?[3,10]:[1,2]);
+  if(ex&&r.mock>0)return [ps[1]*ok>=ps[0]*of?r.mock*Math.min(ok,MOCK_Q):0,ok,of];   /* api v14: a mock test, 2 km per right answer (fair.ts mockKm) */
   return [ps[1]*ok>=ps[0]*of?Math.round(xp*ok/of):0,ok,of]}
 function xpAdd(p,n){p.xp.A+=n;p.xp.an++;const q=Math.min(Math.max(0,n),+p.xp.Q||0);if(q)p.xp.Q-=q;p.xp.T+=n-q;meBoard(p)}   /* v11: new km pay the qarz first */
 /* the student's own row in the ranking follows the new total; this week's XP (api v8) grows by the same amount (30.11.2026) */
@@ -1213,8 +1223,9 @@ function examRes(l){if(!isExam(l)||!U||!U.id)return null;try{const x=JSON.parse(
 const resText=r=>r?`${r.ok}/${r.of} · ${r.ball} ball · ${r.lv||'B1 dan past'}`:'';
 /* a mock that is running on this device and has no result yet (30.11.2026): {t0, m}; mashq saves the minutes (m) since 30.11.2026 */
 function examRun(l){if(!isExam(l)||!U||!U.id)return null;try{const x=JSON.parse(store(ST+'mashq:'+U.id+':'+examDoc(l)+':exam')||'null');return x&&x.t0&&!x.r?{t0:+x.t0,m:+x.m||0}:null}catch(e){return null}}
-function examSheet(p,t,run,left){
-  const xp=`Natija sahifasida “Bajardim”ni bossangiz sertifikat va to‘g‘ri javoblarga qarab ${t.xpEach} ${XU} gacha olasiz (faqat birinchi urinish, kamida ${passPc(p,1)} to‘g‘ri bo‘lsa).${halfTx(p)}`;
+function examSheet(p,t,run,left,l){
+  const q=MOCKQ[examDoc(l)],xp=mockOn(p)?`Natija sahifasida “Bajardim”ni bossangiz sertifikat va har bir to‘g‘ri javob uchun ${p.rules.mock} ${XU} olasiz${q?` (${q} ta savol — ${p.rules.mock*q} ${XU} gacha)`:''}: faqat birinchi urinish, kamida ${passPc(p,1)} to‘g‘ri bo‘lsa.${halfTx(p)}`
+    :`Natija sahifasida “Bajardim”ni bossangiz sertifikat va to‘g‘ri javoblarga qarab ${t.xpEach} ${XU} gacha olasiz (faqat birinchi urinish, kamida ${passPc(p,1)} to‘g‘ri bo‘lsa).${halfTx(p)}`;
   if(!run)return `Barcha qismlar bitta testda. Vaqt to‘xtamaydi va test vaqt tugaganda yakunlanadi. ${xp}`;
   if(left!=null&&left<=0)return `Vaqt tugadi. Natijani ko‘rish uchun testni oching. ${xp}`;
   return `Test davom etmoqda${left!=null?`: ${Math.ceil(left/60000)} daqiqa qoldi`:''}. Vaqt tugaganda test o‘zi yakunlanadi va natija chiqadi. ${xp}`}
@@ -1280,14 +1291,21 @@ function xpNewCard(p){if(v9(p))return kmNewCard(p);if(!fairOn(p)||!U||store(ST+'
     <p><b>XP endi kilometr (km)</b> deb ataladi: 1 XP = 1 km, raqamlaringiz o‘zgarmadi. Har dushanba yangi <b>Hafta poygasi</b> boshlanadi: kim bir haftada ko‘proq km yugursa, o‘sha oldinda.</p>
     <p>Kilometrlar faqat <b>to‘g‘ri javoblar</b> uchun beriladi va faqat <b>birinchi urinish</b> hisoblanadi: mashq va grammatikada kamida ${passPc(p,0)}, mock testda kamida ${passPc(p,1)} to‘g‘ri bo‘lishi kerak. Mock testni vaqt tugamaguncha yakunlab bo‘lmaydi.</p>
     <div class="xpn-b"><a class="btn ghost" href="#/me/liga" id="xpnMore">Poygani ko‘rish</a><button class="btn red" id="xpnOk" type="button">Tushunarli</button></div></section>`}
-/* once (api v9, 30.11.2026, key km2; api v13, 01.12.2026, key km3): everyone's km were counted again with the new rules. It replaces
-   the card above (closing it sets km1 and xpv7 too) */
-function kmNewCard(p){if(!U||store(ST+'km3:'+U.id))return '';
+/* once (api v9, 30.11.2026, key km2; api v13, 01.12.2026, key km3; api v14, 01.12.2026, key km4: a mock test gives 2 km per right
+   answer): everyone's km were counted again with the new rules. It replaces the card above (closing it sets km1 and xpv7 too) */
+function kmNewCard(p){if(mockOn(p))return kmMockCard(p);if(!U||store(ST+'km3:'+U.id))return '';
   return `<section class="card xpnew" aria-label="Kilometrlar qayta hisoblandi"><b>📏 Kilometrlar qayta hisoblandi</b>
     <p>Endi km faqat <b>javoblari tekshiriladigan ishlar</b> uchun beriladi: mashq, grammatika, Listening booster, mock test va AI tekshirgan yozish — birinchi urinishdagi to‘g‘ri javoblarga qarab.</p>
     <p><b>Dars, so‘z ro‘yxati va izohlar</b> uchun km berilmaydi: ular keyingi bosqichni ochadi.</p>
     <p><b>Yangi:</b> “juda tez” qoidasi olib tashlandi — tez ishlasangiz ham km olasiz. <b>Bo‘sh urinish hisoblanmaydi:</b> savollarning yarmidan kamiga javob berilgan urinish (masalan, mock test ochilib, javobsiz vaqti tugasa) km bermaydi va birinchi urinish o‘rnini egallamaydi. Eski natijalar ham shu qoida bilan qayta hisoblandi: ba’zilarning kilometri ko‘paydi.</p>
     <div class="xpn-b"><a class="btn ghost" href="#/me/liga" id="xpnMore" data-rules="1">Qoidalarni ko‘rish</a><button class="btn red" id="xpnOk" type="button" data-k="km3">Tushunarli</button></div></section>`}
+/* api v14 (key km4): the mock test rule first, then the rules of api v9 and v13 in short (many students had not closed the km3 card yet) */
+function kmMockCard(p){if(!U||store(ST+'km4:'+U.id))return '';
+  return `<section class="card xpnew" aria-label="Kilometrlar qayta hisoblandi"><b>📏 Kilometrlar qayta hisoblandi</b>
+    <p><b>Mock test:</b> endi har bir to‘g‘ri javob uchun <b>${p.rules.mock} km</b> (${MOCK_Q} savol — ${p.rules.mock*MOCK_Q} km gacha). Faqat birinchi urinish hisoblanadi va kamida ${passPc(p,1)} to‘g‘ri bo‘lishi kerak. Oldingi mock testlaringiz ham shu qoida bilan qayta hisoblandi.</p>
+    <p>Km faqat <b>javoblari tekshiriladigan ishlar</b> uchun beriladi: mashq, grammatika, Listening booster, mock test va AI tekshirgan yozish. Dars, so‘z ro‘yxati va izohlar uchun km berilmaydi.</p>
+    <p>“Juda tez” qoidasi yo‘q — tez ishlasangiz ham km olasiz. <b>Bo‘sh urinish hisoblanmaydi:</b> savollarning yarmidan kamiga javob berilgan urinish km bermaydi va birinchi urinish o‘rnini egallamaydi.</p>
+    <div class="xpn-b"><a class="btn ghost" href="#/me/liga" id="xpnMore" data-rules="1">Qoidalarni ko‘rish</a><button class="btn red" id="xpnOk" type="button" data-k="km4">Tushunarli</button></div></section>`}
 function drawMe(){
   const tab=ui.stab;rulesSync(P);
   if(tab!=='liga'){ui.lgX=null;ui.lgHtml=null}   /* the race: back on the Reyting, the runners run from the start line again */
@@ -1462,7 +1480,7 @@ function nextHTML(p,T){const t=nextOf(T,p),ld=lastDone(p);
     <a class="dn-main" href="${t.booster?'#/me/b/'+(i+1):'#/me/a/'+encodeURIComponent(t.aid)+'/open/'+i}">
       <span class="dn-cov" style="--c1:${cv.c1||'#141B2D'};--c2:${cv.c2||'#E3101F'}" aria-hidden="true"><span>${esc(cv.l||'')}</span></span>
       <span class="dn-tx"><b>${esc(t.title)}</b><small>${t.booster?'Test '+(i+1)+' / '+t.total:(i+1)+'-bosqich / '+t.total+' · '+esc(s.t||'')}</small>
-        <span class="dn-meta"><em>${v9(p)&&!t.booster&&noKm(stepKind(s.l))?'0 '+XU:fairOn(p)?(t.booster?bxp(p,6):(t.xpEach||0))+' '+XU+' gacha':t.booster?bxp(p,0)+'–'+bxp(p,6)+' '+XU:'+'+(t.xpEach||0)+' '+XU}</em>${mins?`<em>${esc(mins)}</em>`:''}<em>${t.done}/${t.total} bajarildi</em></span></span>
+        <span class="dn-meta"><em>${v9(p)&&!t.booster&&noKm(stepKind(s.l))?'0 '+XU:fairOn(p)?(!t.booster&&isExam(s.l)&&mockOn(p)?(mockTop(p,s.l)?mockTop(p,s.l)+' '+XU+' gacha':p.rules.mock+' '+XU+' har to‘g‘ri javobga'):(t.booster?bxp(p,6):(t.xpEach||0))+' '+XU+' gacha'):t.booster?bxp(p,0)+'–'+bxp(p,6)+' '+XU:'+'+(t.xpEach||0)+' '+XU}</em>${mins?`<em>${esc(mins)}</em>`:''}<em>${t.done}/${t.total} bajarildi</em></span></span>
       <span class="dn-go">${t.done?'Davom etish':'Boshlash'}<i aria-hidden="true">→</i></span></a>
     ${last}</section>`}
 /* the "Keyingi qadam" square (30.11.2026): a long word ("Grammar", "Listening") gets a smaller font until the whole word fits (it was cut: "Grammai") */
@@ -1945,7 +1963,7 @@ function xpRulesHTML(p){const r=p.rules||{};
   return `<div class="card xprule" id="xpRules"><b>Kilometrlar qanday yig‘iladi</b>
     <p>Kilometrlar (km) faqat <b>to‘g‘ri javoblar</b> uchun beriladi va faqat <b>birinchi urinish</b> hisoblanadi. Qayta ishlash — mashq qilish uchun, u kilometrlarni o‘zgartirmaydi. Oldin ular XP deb atalardi: 1 XP = 1 km.</p>
     <p><b>Mashq, grammatika, Listening booster:</b> bosqich kilometri × to‘g‘ri javoblar ulushi. ${passPc(p,0)} dan kam bo‘lsa — 0 km. Masalan, 10 kilometrlik mashqda 8/10 → 8 km, 4/10 → 0 km.</p>
-    <p><b>Mock test:</b> 75 km × to‘g‘ri javoblar ulushi, kamida ${passPc(p,1)}. Masalan, 21/35 → 45 km, 10/35 → 0 km. Mock test vaqti tugamaguncha yakunlanmaydi.</p>
+    <p><b>Mock test:</b> ${r.mock>0?`har bir to‘g‘ri javob uchun ${r.mock} km, kamida ${passPc(p,1)} to‘g‘ri bo‘lsa. Masalan, ${MOCK_Q} savollik testda: 21 ta to‘g‘ri → ${r.mock*21} km, ${MOCK_Q} ta → ${r.mock*MOCK_Q} km, 10 ta → 0 km (kamida ${mockNeed(p,MOCK_Q)} ta kerak).`:`75 km × to‘g‘ri javoblar ulushi, kamida ${passPc(p,1)}. Masalan, 21/35 → 45 km, 10/35 → 0 km.`} Mock test vaqti tugamaguncha yakunlanmaydi.</p>
     <p><b>Reading Part 1 Booster:</b> o‘qishda 6 tadan kamida ${r.bpass||3} ta to‘g‘ri bo‘lsa ${bxp(p,r.bpass||3)}–${bxp(p,6)} km, kam bo‘lsa 0 km.</p>
     ${v9(p)?`<p><b>Dars, so‘z ro‘yxati va izohlar:</b> km berilmaydi. O‘qib chiqib “Bajardim” desangiz, keyingi bosqich ochiladi.</p>
     <p><b>Yozish topshirig‘i:</b> km birinchi AI tekshiruvi bahosiga qarab: bosqich kilometri × AI bahosi / ${aiOf(p)}, kamida ${aiPass(p)}/${aiOf(p)}. AI tekshiruvisiz — 0 km.</p>
@@ -2178,7 +2196,7 @@ function openSheet(p,t,i){
       <div class="shb"><a class="btn red big block" href="#/me/b/${n}" id="shGo">${s.done?'Qayta ishlash':'Boshlash'}</a></div>`}
   else{const ex=isExam(s.l),er=ex?examRes(s.l):null,inf=er?resText(er):s.info,run=ex&&!s.done&&!er&&fairOn(p)?examRun(s.l):null,left=run&&run.m?run.t0+run.m*60000-Date.now():null;
     body=`<div class="shk">${ex?'Mock test · bitta o‘tirishda':`${i+1}-bosqich / ${t.total}`}</div><h3>${esc(s.t)}</h3>
-      <p class="muted">${s.done?(fairOn(p)?`Bu bosqich bajarilgan: ${s.xp} ${XU}${s.xs&&s.xs[2]?(s.xs[3]==='w'?` (AI bahosi: ${s.xs[1]}/${s.xs[2]})`:` (birinchi urinish: ${s.xs[1]}/${s.xs[2]} to‘g‘ri)`):''}.${!s.xp&&zeroWhy(p,s)?' '+esc(zeroWhy(p,s))+'.':''}`:'Bu bosqich bajarilgan.')+(inf?' Natija: '+esc(inf)+'.':''):ex?(fairOn(p)?examSheet(p,t,run,left):`Barcha qismlar bitta testda, vaqt to‘xtamaydi. Testni yakunlab, natija sahifasida “Bajardim”ni bossangiz ${t.xpEach} ${XU} va sertifikat olasiz.`):v9(p)?stepTx9(p,t,s):grLesson(s.l)?`Darsni oching va oxirigacha o‘qing: oxirida “Bajardim” tugmasi chiqadi. ${t.xpEach} ${XU} olasiz.`:lbStep(s.l)?`Testni oching va 5 ta bosqichni (A–E) oxirigacha bajaring: hisobot sahifasida “Bajardim” tugmasi chiqadi. ${fairOn(p)?`A bosqichidagi birinchi urinish natijasiga qarab ${t.xpEach} ${XU} gacha olasiz (kamida ${passPc(p,0)}).`:t.xpEach+' '+XU+' olasiz.'}`:ownPage(s.l)?`Mashqni oching va oxirigacha bajaring: javoblar tekshirilgach “Bajardim” tugmasi chiqadi. ${fairOn(p)?`${t.xpEach} ${XU} gacha olasiz: mashqda ${G3?'XP':'kilometrlar'} birinchi tekshiruvdagi to‘g‘ri javoblarga qarab beriladi (kamida ${passPc(p,0)}).`:t.xpEach+' '+XU+' olasiz.'}`:`Topshiriqni bajaring va “Bajardim” ni bosing. ${t.xpEach} ${XU} olasiz.`}</p>
+      <p class="muted">${s.done?(fairOn(p)?`Bu bosqich bajarilgan: ${s.xp} ${XU}${s.xs&&s.xs[2]?(s.xs[3]==='w'?` (AI bahosi: ${s.xs[1]}/${s.xs[2]})`:` (birinchi urinish: ${s.xs[1]}/${s.xs[2]} to‘g‘ri)`):''}.${!s.xp&&zeroWhy(p,s)?' '+esc(zeroWhy(p,s))+'.':''}`:'Bu bosqich bajarilgan.')+(inf?' Natija: '+esc(inf)+'.':''):ex?(fairOn(p)?examSheet(p,t,run,left,s.l):`Barcha qismlar bitta testda, vaqt to‘xtamaydi. Testni yakunlab, natija sahifasida “Bajardim”ni bossangiz ${t.xpEach} ${XU} va sertifikat olasiz.`):v9(p)?stepTx9(p,t,s):grLesson(s.l)?`Darsni oching va oxirigacha o‘qing: oxirida “Bajardim” tugmasi chiqadi. ${t.xpEach} ${XU} olasiz.`:lbStep(s.l)?`Testni oching va 5 ta bosqichni (A–E) oxirigacha bajaring: hisobot sahifasida “Bajardim” tugmasi chiqadi. ${fairOn(p)?`A bosqichidagi birinchi urinish natijasiga qarab ${t.xpEach} ${XU} gacha olasiz (kamida ${passPc(p,0)}).`:t.xpEach+' '+XU+' olasiz.'}`:ownPage(s.l)?`Mashqni oching va oxirigacha bajaring: javoblar tekshirilgach “Bajardim” tugmasi chiqadi. ${fairOn(p)?`${t.xpEach} ${XU} gacha olasiz: mashqda ${G3?'XP':'kilometrlar'} birinchi tekshiruvdagi to‘g‘ri javoblarga qarab beriladi (kamida ${passPc(p,0)}).`:t.xpEach+' '+XU+' olasiz.'}`:`Topshiriqni bajaring va “Bajardim” ni bosing. ${t.xpEach} ${XU} olasiz.`}</p>
       <div class="shb">${s.l?`<a class="btn ${s.done?'ghost':'red'} big block" href="${esc(stepHref(s.l,t.aid,i))}" ${ownPage(s.l)?'':'target="_blank" rel="noopener"'} id="shOpen">${ex?(s.done||er||(left!=null&&left<=0)?'Natijani ko‘rish':run?'Testga qaytish':'Testni ochish'):'Ochish'}</a>`:''}
         ${s.done||ex||ownPage(s.l)?'':`<button class="btn ${s.l?'ghost':'red'} big block" id="shDone">Bajardim</button>`}</div>`}
   sh.innerHTML=`<div class="grab"></div>${body}<button class="btn ghost block" id="shClose">Yopish</button>`;
@@ -2529,7 +2547,7 @@ function tAssign(){
     <div class="field"><label>Kimlarga e’lon qilinsin</label><div class="gchips">${[...GROUPS.filter(g=>g!=='GUEST'),'ALL'].map(g=>`<button class="lgchip gchip ${g==='ALL'?'':'on'}" data-lg="${g}">${g==='ALL'?'Hammaga (mehmonlar ham)':g}</button>`).join('')}</div></div>
     <div class="liblist">${LIB.map((c,i)=>{const a=pub(c),cv=COVERS[c.cover]||{c1:'#141B2D',c2:'#E3101F'};return `<div class="libitem ${a?'on':''}">
       <span class="libsw" style="--c1:${cv.c1};--c2:${cv.c2}">${c.steps.length}</span>
-      <div class="libtx"><b>${esc(c.title)}</b><small>${c.steps.length} bosqich · har biri ${c.xp} ${XU} · ${esc(c.note)}</small><a class="liblink" href="${esc(c.steps.length>1?docHome(c.steps[0].l):c.steps[0].l)}" target="_blank" rel="noopener">Ko‘rib chiqish →</a></div>
+      <div class="libtx"><b>${esc(c.title)}</b><small>${c.steps.length} bosqich · ${mapKmTx(c)} · ${esc(c.note)}</small><a class="liblink" href="${esc(c.steps.length>1?docHome(c.steps[0].l):c.steps[0].l)}" target="_blank" rel="noopener">Ko‘rib chiqish →</a></div>
       ${a?`<span class="tag ok">${a.hidden?'E’lon qilingan (yashirilgan)':'✓ E’lon qilingan'}</span>`:`<button class="btn red libpub" data-lib="${i}">E’lon qilish</button>`}</div>`}).join('')}</div>
     ${LIB.some(c=>!pub(c))?`<button class="btn ghost" id="libAll" style="margin-top:12px">Hammasini e’lon qilish</button>`:''}
   </div>`;
@@ -2555,7 +2573,7 @@ function tAssign(){
       <div><span class="tag ok">${bRows.filter(x=>x.done>=BOOSTER_TESTS).length}/${bRows.length} tugatdi</span> <span class="tag">${bRows.filter(x=>x.done).length} boshladi</span></div></div></div>
     ${TD.assignments.slice().reverse().map(a=>{const c=cnt(a);return `<div class="card asg ${a.hidden?'hid':''}">
     <div class="aic">${a.hidden?'🙈':'🗺️'}</div>
-    <div class="atx"><div class="at">${esc(a.title)}</div><div class="as">${a.steps.length} bosqich, har biri ${a.xp} ${XU}, ${esc(a.groups==='ALL'?'hammaga':a.groups)}${a.note?', '+esc(a.note):''}</div>
+    <div class="atx"><div class="at">${esc(a.title)}</div><div class="as">${a.steps.length} bosqich, ${mapKmTx(a)}, ${esc(a.groups==='ALL'?'hammaga':a.groups)}${a.note?', '+esc(a.note):''}</div>
       <div><span class="tag ok">${c.fin}/${c.tot} tugatdi</span> <span class="tag">${c.st} boshladi</span></div></div>
     <div class="abtns"><button class="btn ghost" data-hide="${a.aid}" data-h="${a.hidden?0:1}">${a.hidden?'Ko‘rsatish':'Yashirish'}</button><button class="btn ghost" data-del="${a.aid}" aria-label="O‘chirish">🗑</button></div>
   </div>`}).join('')}</div>`;
@@ -2598,7 +2616,11 @@ const TKS={open:['⏳','Muddat bor',''],ok:['✓','O‘z vaqtida','ok'],late:['�
 const TKM=[['ok','✓','O‘z vaqtida bajardi'],['late','⏱','Kechikib bajardi'],['no','✗','Bajarmadi'],['ex','🤝','Uzrli']];
 const tkPad=n=>String(n).padStart(2,'0');
 const tkLocal=t=>{const d=new Date(t);return d.getFullYear()+'-'+tkPad(d.getMonth()+1)+'-'+tkPad(d.getDate())+'T'+tkPad(d.getHours())+':'+tkPad(d.getMinutes())};   /* <input type="datetime-local"> */
-const tkStepKm=(a,i)=>{const s=a&&a.steps[i];return s&&!noKm(stepKind(s.l))?(+a.xp||10):0};   /* a lesson, a word list, notes or an outside link: 0 */
+const tkStepKm=(a,i)=>{const s=a&&a.steps[i];if(!s||noKm(stepKind(s.l)))return 0;const q=!G3&&isExam(s.l)&&MOCKQ[examDoc(s.l)];return q?MOCK_KM*q:(+a.xp||10)};   /* a lesson, a word list, notes or an outside link: 0; api v14: a mock test, its top (2 km x its questions) */
+/* api v14: what a map gives, as the panel's lists say it: a mock test MOCK_KM per right answer (its top in brackets), other steps the map's km */
+const mapKmTx=a=>{const m=G3?[]:a.steps.filter(s=>isExam(s.l));if(!m.length)return `har biri ${a.xp} ${XU}`;
+  const q=m.length===1&&MOCKQ[examDoc(m[0].l)],t=`har bir to‘g‘ri javobga ${MOCK_KM} ${XU}${q?` (${MOCK_KM*q} ${XU} gacha)`:''}`;
+  return m.length===a.steps.length?t:`har biri ${a.xp} ${XU}, mock testda ${t}`};
 function tkDefTitle(a,sel){if(!a)return 'Vazifa';if(!sel.length||sel.length===a.steps.length)return a.title;
   const run=sel.every((v,i)=>!i||v===sel[i-1]+1);return a.title+' · '+(run&&sel.length>1?(sel[0]+1)+'–'+(sel[sel.length-1]+1):sel.map(i=>i+1).join(', '))+'-bosqich'}
 function tkReload(ms){clearTimeout(ui.tkR);ui.tkR=setTimeout(async()=>{try{await loadT(true)}catch(e){}if(ui.ttab==='tasks'&&location.hash.startsWith('#/teacher'))tTasks()},ms)}

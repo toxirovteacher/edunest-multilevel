@@ -1495,6 +1495,14 @@ function script(){
 }
 
 /* ---------- audio ---------- */
+/* iPhone (02.12.2026, his "the audio is playing but no sound"): the main page's sounds (FEEL, ambient) set the tab's audio type to
+   'ambient', and WebKit keeps that type for the whole tab, so a phone in silent mode muted this audio as well. While it plays the tab
+   is 'playback' (heard like a video, as grammar.html does); when it stops, the tab's own type comes back. No navigator.audioSession
+   (Android, computers, older iPhones): nothing changes. */
+const LSES={prev:null,
+  on(){try{const s=navigator.audioSession;if(s&&s.type!=='playback'){this.prev=s.type;s.type='playback'}}catch(e){}},
+  off(){try{const s=navigator.audioSession;if(s&&this.prev!=null){if(s.type==='playback')s.type=this.prev;this.prev=null}}catch(e){}}};
+addEventListener('pagehide',()=>LSES.off());   /* left while it played: the next page gets the tab's own type back */
 async function player(){
   const pl=$('#pl');pl.innerHTML=`<div class="player"><div class="spin" style="width:30px;height:30px;margin:0;border-color:rgba(255,255,255,.25);border-top-color:#fff"></div><span class="lbl">Audio yuklanmoqda…</span></div>`;
   const direct=/\.mp3$/i.test(SEC.audio||'');
@@ -1509,11 +1517,11 @@ async function player(){
   const f=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'–:––';
   const tu=()=>{const a=$('#t0'),b=$('#sb');if(!a)return;a.textContent=f(au.currentTime);if(au.duration&&b)b.value=Math.round(au.currentTime/au.duration*1000)};
   au.onloadedmetadata=()=>{const t=$('#t1');if(t)t.textContent=f(au.duration)};au.ontimeupdate=tu;
-  au.onplay=()=>{const b=$('#pp');if(b){b.innerHTML=Pa;b.setAttribute('aria-label','Pauza')}};
-  au.onpause=()=>{const b=$('#pp');if(b){b.innerHTML=P;b.setAttribute('aria-label','Ijro etish')}};
+  au.onplay=()=>{LSES.on();const b=$('#pp');if(b){b.innerHTML=Pa;b.setAttribute('aria-label','Pauza')}};
+  au.onpause=()=>{if(au.paused)LSES.off();const b=$('#pp');if(b){b.innerHTML=P;b.setAttribute('aria-label','Ijro etish')}};   /* au.paused: not when it plays again already */
   au.onerror=()=>{const l=$('#t1');if(l)l.textContent='xato'};
   if(au.duration)$('#t1').textContent=f(au.duration);tu();
-  $('#pp').onclick=()=>au.paused?au.play():au.pause();
+  $('#pp').onclick=()=>{if(au.paused){LSES.on();au.play()}else au.pause()};   /* 'playback' before the first sound */
   $('#bk').onclick=()=>{au.currentTime=Math.max(0,au.currentTime-10)};
   $('#sb').oninput=e=>{if(au.duration)au.currentTime=e.target.value/1000*au.duration};
 }

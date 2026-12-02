@@ -509,6 +509,15 @@ function sput(x,o){lset(skey(x),JSON.stringify(o))}
 /* ---------- audio: one player for the whole page (phones allow that after the first tap); the 8 clips of a test are
    fetched before the test starts, so nothing waits for the network between two sentences ---------- */
 const AU=new Audio();AU.preload='auto';
+/* iPhone (02.12.2026, his "the audio is playing but no sound"): the main page's sounds (FEEL, ambient) set the tab's audio type to
+   'ambient', and WebKit keeps that type for the whole tab, so a phone in silent mode muted these clips as well. While a clip plays the
+   tab is 'playback' (heard like a video, as grammar.html does); when it stops, the tab's own type comes back (the answer sounds stay as
+   they were). No navigator.audioSession (Android, computers, older iPhones): nothing changes. */
+const LSES={prev:null,
+  on(){try{const s=navigator.audioSession;if(s&&s.type!=='playback'){this.prev=s.type;s.type='playback'}}catch(e){}},
+  off(){try{const s=navigator.audioSession;if(s&&this.prev!=null){if(s.type==='playback')s.type=this.prev;this.prev=null}}catch(e){}}};
+AU.addEventListener('play',()=>LSES.on());AU.addEventListener('pause',()=>{if(AU.paused)LSES.off()});   /* AU.paused: not when the next clip already plays */
+addEventListener('pagehide',()=>LSES.off());   /* left while a clip played: the next page gets the tab's own type back */
 const AUD=new Map();let AUP=false,auTok=0,auRaf=0,auDog=0;
 const akey=(t,it)=>t.src+'-'+it.n;
 function stopAu(){auTok++;AUP=false;cancelAnimationFrame(auRaf);clearTimeout(auDog);AU.onended=AU.ontimeupdate=AU.onerror=null;try{AU.pause()}catch(e){}}
@@ -521,7 +530,7 @@ function playAu(k,o){o=o||{};stopAu();const tok=auTok,from=o.from||0,seek=()=>{t
   AU.onended=end;AU.onerror=blocked;AU.ontimeupdate=()=>{if(o.until&&AU.currentTime>=o.until)end()};
   AUP=true;
   const run=()=>{if(fin||tok!==auTok)return;if(from&&AU.currentTime<from-.3)seek();auRaf=requestAnimationFrame(loop);auDog=setTimeout(end,((o.until?o.until-from:o.len||30)+3)*1000)};   /* a safety net: the stage always moves on */
-  let p;try{p=AU.play()}catch(e){blocked();return}
+  LSES.on();let p;try{p=AU.play()}catch(e){blocked();return}   /* 'playback' before the first sound */
   if(p&&p.then)p.then(run,e=>{if(e&&e.name==='AbortError')return;blocked()});else run()}
 async function ensureAudio(t,onp){const all=ENG[DOC.kind].keys(t),need=all.filter(k=>!AUD.has(k));let done=all.length-need.length;if(onp)onp(done,all.length);
   await Promise.all(need.map(async k=>{const r=await fetch('audio/'+DID+'-'+k+'.mp3');if(!r.ok)throw new Error('net');const b=await r.blob();

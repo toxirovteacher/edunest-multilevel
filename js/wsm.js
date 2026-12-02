@@ -186,7 +186,15 @@ function spCard(part,set){   // the prompt card shown on screen during the part
   return '';
 }
 let SPS=null;
-async function spMic(){if(SPS&&SPS.active)return SPS;SPS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return SPS}
+/* 02.12.2026 (his "same, the iphone users are not able to use the microphone"): iOS 27.0-27.3 brought back WebKit bug 218815 - a text
+   read aloud (speechSynthesis) while the microphone is open mutes the microphone for good, so every answer was recorded silent. On an
+   iPhone/iPad the microphone is now closed only while a text is read aloud (spSay) and opened again right after the question's
+   reading (Safari asks again after ~1 minute without a microphone), and a muted microphone is never reused. Android and computers
+   keep the old flow (one microphone for the whole part). */
+function spIOS(){const ua=navigator.userAgent||'';return /iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+async function spMic(){if(SPS&&SPS.active&&!(spIOS()&&SPS.getAudioTracks().some(t=>t.muted)))return SPS;if(SPS)spMicOff();
+  if(spIOS())try{speechSynthesis.cancel()}catch(e){}
+  SPS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return SPS}
 function spMicOff(){try{if(SPS)SPS.getTracks().forEach(t=>t.stop())}catch(e){}SPS=null}
 addEventListener('pagehide',spMicOff);
 /* 02.12.2026 (his iPhone report: "one of the common problems among my students who are using their iphone, ios 26"): an iPhone or
@@ -223,7 +231,7 @@ async function spWav(blob){   // any recorded format → 16 kHz mono 16-bit WAV 
   const wav=new Blob([dv],{type:'audio/wav'});const b64=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]||'');fr.readAsDataURL(wav)});
   return {b64,sec:buf.duration,rms,url:URL.createObjectURL(wav)};
 }
-function spSay(t){return new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};try{if(!window.speechSynthesis)return fin();speechSynthesis.cancel();
+function spSay(t){if(spIOS())spMicOff();return new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};try{if(!window.speechSynthesis)return fin();speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(t),vs=speechSynthesis.getVoices();u.lang='en-GB';u.rate=.95;const v=vs.find(v=>/^en[-_]GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;
   u.onend=u.onerror=fin;speechSynthesis.speak(u);setTimeout(fin,Math.min(15000,1500+t.length*90))}catch(e){fin()}})}
 function spBeep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.setValueAtTime(.18,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.35);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.36);setTimeout(()=>c.close&&c.close(),600)}catch(e){}}
@@ -475,6 +483,7 @@ async function spPart(p){const me={part:p,set:MK.sp[p],steps:spSteps(p,MK.sp[p])
   if(me.stopped||run!==me)return;spStep()}
 async function spStep(){if(!run||run.stopped)return;const s=run.steps[run.i],me=run;
   spFrame('say','🔊','Savol o‘qilmoqda…');await spSay(s.say);if(me.stopped)return;
+  if(spIOS()){await spMic().catch(()=>{});if(me.stopped){if(!run||run.stopped)spMicOff();return}}   // iOS 27: the microphone again, see spMic
   const tick=u=>t=>{const b=document.querySelector('.spclock .ring b');if(b&&!me.stopped)b.textContent=t+u};
   spFrame('prep',s.prep,s.prep>=30?'Tayyorlaning — kalit so‘zlarni o‘ylang':'Tayyorlaning…',s.prep>=30?'<button type="button" class="spgo" id="sskip">Tayyorman — boshlash</button>':'');
   const pc=spCount(s.prep,tick(''));const k1=$('#sskip');if(k1)k1.onclick=()=>run.skip();await pc;if(me.stopped)return;

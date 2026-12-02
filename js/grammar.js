@@ -851,6 +851,13 @@ async function boot(){
   route();
 }
 FEEL.init({ns:ST,ambient:true});   /* sound, vibration and press feedback (FEEL, top of this script; 26.11.2026) */
+/* 02.12.2026: an iPhone keeps this page's audio type (FEEL's 'ambient', or 'playback' left by the read-aloud above) for the whole tab,
+   and in those types it refuses the microphone to the next pages (AI Speaking, the W+S mock: InvalidStateError "AudioSession category
+   is not compatible with audio capture"). Leaving this page gives the tab back its normal type; the back button brings 'ambient' back.
+   No navigator.audioSession (Android, computers): nothing happens. */
+{let left=null;
+ addEventListener('pagehide',()=>{try{const s=navigator.audioSession;if(s&&s.type!=='auto'){left=s.type;s.type='auto'}}catch(e){}});
+ addEventListener('pageshow',e=>{const t=left;left=null;if(e.persisted&&t==='ambient')try{navigator.audioSession.type='ambient'}catch(x){}})}
 /* the highlighter (HL, top of this script; 30.11.2026 afternoon, his "make all tests and exercises highlightable"), the same as in the
    tests: the lesson cards (kept per card) and the exercises (per exercise: its heading, instruction and reading text; each question's own
    lines in a zone of their own, so going back to a question shows its highlights again). Not on the topic page, the result page or

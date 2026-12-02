@@ -1085,6 +1085,14 @@ const icon=(k,c)=>`<span class="ic ${c||''}">${IC[k]}</span>`;
 /* ---------- sound + vibration + press feedback: the FEEL engine (top of this script; source platform/feel.js) ----------
    sfx() keeps the old names used across this page: tap, open, lock, win, grand, done (+ the new correct / wrong / warn). */
 FEEL.init({ns:ST,ambient:true});
+/* 02.12.2026 (his "the iphone users are not able to use the microphone"; "Yes, look into it"): an iPhone keeps FEEL's 'ambient' (the
+   tap sounds) for the whole tab, so AI Speaking and the W+S mock opened from this page got it too, and in that mode an iPhone refuses
+   the microphone (getUserMedia: InvalidStateError "AudioSession category is not compatible with audio capture"; WebKit bug 218815,
+   06.11.2026). Leaving this page gives the tab back its normal type; coming back with the back button brings this page's 'ambient'
+   back. The AI pages are not touched. No navigator.audioSession (Android, computers): nothing happens. */
+{let left=null;
+ addEventListener('pagehide',()=>{try{const s=navigator.audioSession;if(s&&s.type!=='auto'){left=s.type;s.type='auto'}}catch(e){}});
+ addEventListener('pageshow',e=>{const t=left;left=null;if(e.persisted&&t==='ambient')try{navigator.audioSession.type='ambient'}catch(x){}})}
 const SFX={tap:'tick',open:'open',lock:'deny',win:'success',grand:'celebrate',done:'success'};
 function sfx(k){FEEL.play(SFX[k]||k)}
 function sndBtn(){const on=FEEL.get('snd');return `<button class="iconbtn sndb" id="sndBtn" aria-label="${on?'Ovozni o‘chirish':'Ovozni yoqish'}" aria-pressed="${on}">${on?IC.sound:IC.mute}</button>`}

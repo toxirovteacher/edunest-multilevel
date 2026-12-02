@@ -189,6 +189,21 @@ let SPS=null;
 async function spMic(){if(SPS&&SPS.active)return SPS;SPS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return SPS}
 function spMicOff(){try{if(SPS)SPS.getTracks().forEach(t=>t.stop())}catch(e){}SPS=null}
 addEventListener('pagehide',spMicOff);
+/* 02.12.2026 (his iPhone report: "one of the common problems among my students who are using their iphone, ios 26"): an iPhone or
+   iPad has no 🔒 button for a site's microphone, and iOS 26 can keep the microphone blocked after an audio-system reset until the
+   browser is closed (WebKit bug 319706). There the red box gives the steps that work + the error code; elsewhere the old text. */
+function spMicErr(e){
+  const ua=navigator.userAgent||'',pad=/iPad/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!pad&&!/iPhone|iPod/.test(ua))return 'Mikrofonga ruxsat berilmadi. Manzil satridagi 🔒 belgisini bosib, mikrofonga ruxsat bering va qayta urinib ko‘ring.';
+  const dev=pad?'iPad':'iPhone',inapp=!/Safari\//.test(ua),app=inapp?'Safari':/CriOS/.test(ua)?'Chrome':/FxiOS/.test(ua)?'Firefox':/EdgiOS/.test(ua)?'Edge':'Safari';
+  const st=(inapp?['Bu sahifani Safari’da oching: ilova ichidagi brauzer mikrofonni bermasligi mumkin.']:[]).concat([
+    `${app}’ni to‘liq yoping (ochiq ilovalar ro‘yxatida uni yuqoriga surib yuboring), keyin qayta ochib, yana urinib ko‘ring. Mikrofon so‘ralsa, «Allow»ni bosing.`,
+    app==='Safari'?'Yana chiqsa: Settings → Apps → Safari → Microphone → «Ask»ni tanlang (eski iOS’da: Settings → Safari → Microphone).'
+      :`Yana chiqsa: Settings → Apps → ${app} → Microphone tugmasini yoqing (eski iOS’da: Settings → ${app} → Microphone).`,
+    `Baribir chiqsa: ${dev}’ni o‘chirib-yoqing va qayta urinib ko‘ring.`]);
+  return `<b>${dev} mikrofonni ochmadi.</b> Shularni ketma-ket bajaring:${st.map((s,i)=>`<br>${i+1}) ${s}`).join('')}`+
+    (e&&(e.name||e.message)?`<br><small style="opacity:.75">Xato kodi: ${esc(e.name)}${e.message?' · '+esc(e.message):''}</small>`:'');
+}
 function spRec(stream){
   const t=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(x=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(x));
   const mr=new MediaRecorder(stream,t?{mimeType:t}:undefined),ch=[],t0=Date.now();mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};mr.start(250);
@@ -446,7 +461,7 @@ function sIntro(auto){VIEW='sintro';$('#ttl').textContent=MK.title+' · Speaking
   mkTick();
   $('#sgo').onclick=async()=>{const b=$('#sgo');b.disabled=true;
     try{if(!navigator.mediaDevices||!window.MediaRecorder)throw new Error('nosupport');await spMic();if(!MS.s.t0){MS.s.t0=Date.now();mkSave()}spPart(spNextPart())}
-    catch(e){b.disabled=false;$('#smsg').innerHTML=`<div class="aierr">${e&&e.message==='nosupport'?'Bu brauzer ovoz yozishni qo‘llab-quvvatlamaydi. Chrome yoki Safari’ning yangi versiyasini oching.':'Mikrofonga ruxsat berilmadi. Manzil satridagi 🔒 belgisini bosib, mikrofonga ruxsat bering va qayta urinib ko‘ring.'}</div>`}}}
+    catch(e){b.disabled=false;$('#smsg').innerHTML=`<div class="aierr">${e&&e.message==='nosupport'?'Bu brauzer ovoz yozishni qo‘llab-quvvatlamaydi. Chrome yoki Safari’ning yangi versiyasini oching.':spMicErr(e)}</div>`}}}
 function spFrame(phase,big,sub,btn){const s=run.steps[run.i];
   $('#main').innerHTML=`<div class="aip"><div class="spbar">${run.steps.map((_,j)=>`<i class="${j<run.i?'ok':j===run.i?'on':''}"></i>`).join('')}</div>
     <div class="aistep"><small class="spk">Speaking · ${esc(SP_P[run.part].n)} · ${run.steps.length>1?`savol ${run.i+1} / ${run.steps.length}`:'monolog'}</small>

@@ -1897,6 +1897,8 @@ body.dark .pfed{background:#E8ECF5}
 .glbc canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 .glbc #glbCv{touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 .glbc #glbCv:active{cursor:grabbing}
+.glb :focus-visible{outline:2px solid #F5B700;outline-offset:3px}
+.glbc #glbCv:focus-visible{outline-offset:-3px;border-radius:12px}
 .glbz{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .glbz button{width:36px;height:36px;border-radius:11px;border:1px solid rgba(255,255,255,.22);background:rgba(8,13,32,.66);color:#fff;font:700 20px/1 var(--body);cursor:pointer;backdrop-filter:blur(6px);transition:transform .15s,background .2s}
 .glbz button:hover{background:rgba(40,56,110,.8)}
@@ -2319,3 +2321,18 @@ body.uh-on,body.uh-on *{cursor:text!important}
 .lctips{margin:0;padding-left:18px;font-size:14px;color:var(--ink2);line-height:1.7}
 @media (max-width:520px){.lcprev{grid-template-columns:1fr}.lcprev figure:last-child{display:none}}
 
+
+/* Knowledge Planet 2.0 */
+.glb{padding:clamp(16px,3vw,28px);background:#19122e;border:1px solid #594476}
+.glbh{margin-bottom:18px}.glbh h2{font-size:clamp(26px,4vw,38px);letter-spacing:-.04em}
+.glb-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,.4fr);gap:16px;align-items:start}
+.glb-stage{min-width:0}
+.glbc{height:clamp(340px,57vw,580px);margin:0;overflow:hidden;border:1px solid #594476;border-radius:22px;background:radial-gradient(ellipse at 50% 45%,#38265c,#100c1e 72%)}
+.glb-nav{padding:14px;border:1px solid #594476;border-radius:20px;background:#251a3a}
+.glb-nav h3{margin:0 0 12px;color:#f1eaff;font-size:17px}
+.glbchips{display:grid;gap:7px;overflow:visible;padding:0}
+.glbchip{width:100%;min-height:43px;border-radius:10px;text-align:left;background:#302347;border-color:#58476d}
+.glbchip small{margin-left:auto}
+.glb-stage .glbp{color:var(--ink);padding:16px;border-radius:16px;background:var(--card)}
+.glb-stage .glbp-h h2{color:var(--head)}
+@media(max-width:620px){.glb-layout{grid-template-columns:1fr}.glbchips{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.glbc{height:clamp(300px,85vw,420px)}}

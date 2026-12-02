@@ -1667,13 +1667,13 @@ function globeRegions(p,T){
 function globeHTML(p,T){
   const R=globeRegions(p,T);ui.greg=R;ui.gT=T;if(!R.length)return '';
   return `<section class="glb" aria-label="Bilim sayyorasi">
-    <div class="glbh"><div><h2>🌍 Bilim sayyorasi</h2><small>Bo‘limni bosing: sayyora yaqinlashadi va topshiriqlar ochiladi</small></div>${viewTog('globe')}</div>
-    <div class="glbc"><canvas id="glbCv" role="img" aria-label="Bo‘limlar sayyorasi: ${R.map(r=>esc(r.l)).join(', ')}"></canvas>
-      <button class="glbback" id="glbBack" hidden>← Butun sayyora</button>
+    <div class="glbh"><div><h2>🌍 Bilim sayyorasi 2.0</h2><small>Bo‘limni bosing: sayyora yaqinlashadi va topshiriqlar ochiladi</small></div>${viewTog('globe')}</div>
+    <div class="glb-layout"><div class="glb-stage"><div class="glbc"><canvas id="glbCv" tabindex="0" role="img" aria-label="Bo‘limlar sayyorasi. Strelkalar bilan aylantiring, + yoki − bilan masofani o‘zgartiring. Bo‘limni pastdagi tugmalar orqali oching."></canvas>
+      <button class="glbback" id="glbBack">↺ Butun sayyora</button>
       <div class="glbz"><button data-gz="1" aria-label="Yaqinlashtirish">+</button><button data-gz="-1" aria-label="Uzoqlashtirish">−</button></div>
       <span class="glbhint" aria-hidden="true">👆 Har tomonga aylantiring, belgini bosing</span></div>
-    <div class="glbchips">${R.map((r,i)=>`<button class="glbchip" data-gi="${i}" style="--gc:${r.c}" aria-pressed="false"><i aria-hidden="true">${r.e}</i>${esc(r.l)}<small>${r.d}/${r.n}</small></button>`).join('')}</div>
-  </section><div id="glbPanel"></div>`}
+    <div id="glbPanel"></div></div><nav class="glb-nav" aria-labelledby="glbNavTitle"><h3 id="glbNavTitle">Bo‘limlar</h3><div class="glbchips">${R.map((r,i)=>`<button class="glbchip" data-gi="${i}" style="--gc:${r.c}" aria-pressed="false"><i aria-hidden="true">${r.e}</i>${esc(r.l)}<small>${r.d}/${r.n}</small></button>`).join('')}</div>
+  </nav></div></section>`}
 function gpanelHTML(r,T){
   return `<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>${esc(r.l)}</h2>
     <small>${r.ts.length} ta topshiriq · ${r.d}/${r.n} bosqich bajarildi</small></div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
@@ -1724,10 +1724,35 @@ function geoDots(n){   /* an even grid of dots over the land (Fibonacci sphere),
   return G.dc[n]=new Float32Array(o)}
 function globeInit(){
   const cv=$('#glbCv'),R=ui.greg||[],T=ui.gT||[];if(!cv||!R.length)return;
-  const ctx=cv.getContext('2d');if(!ctx)return;
   const box=cv.parentNode,panel=$('#glbPanel'),back=$('#glbBack'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const chips=[...box.closest('.glb').querySelectorAll('.glbchip')];
+  let closeRegion=()=>showRegion(-1);
+  function showRegion(i){
+    const region=R[i];
+    ui.gsec=region?.k??null;
+    chips.forEach((chip,index)=>{
+      chip.classList.toggle('on',index===i);
+      chip.setAttribute('aria-pressed',index===i);
+    });
+    panel.innerHTML=region?gpanelHTML(region,T):'';
+    if(region){
+      bindCards(panel);
+      panel.querySelector('[data-gx]').onclick=()=>{sfx('tap');closeRegion();chips[i].focus()};
+    }
+  }
+  const ctx=cv.getContext('2d');
+  if(!ctx||typeof Path2D!=='function'){
+    box.hidden=true;
+    const reset=()=>showRegion(-1);
+    chips.forEach((chip,i)=>chip.onclick=()=>{
+      if(ui.gsec===R[i].k)reset();
+      else showRegion(i);
+    });
+    showRegion(R.findIndex(r=>r.k===ui.gsec));
+    return;
+  }
   const rad=Math.PI/180,TAU=Math.PI*2;
-  const TAN=.5,DH=3.6,DSEL=2.45,DMIN=2.05,DMAX=5,GR=1.25,HM=1.13,AUTO=.0001;
+  const TAN=.5,DH=3.15,DSEL=2.45,DMIN=2.05,DMAX=5,GR=1.25,HM=1.13,AUTO=.0001;
   /* quaternion helpers: the globe's turn is one quaternion, so it can spin in any direction without locking */
   const qm=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
   const qa=(x,y,z,g)=>{const s=Math.sin(g/2);return[Math.cos(g/2),x*s,y*s,z*s]};
@@ -1738,12 +1763,13 @@ function globeInit(){
   const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
   const G=geoData();
   /* the sections stand on real land, spread round the world (Tashkent first) */
-  const ANC=[[69.3,41.3],[-98,39],[134,-24],[22,2],[-60,-11],[9,49],[113,33],[78,22]];
+  const ANC=[[69.3,41.3],[-98,39],[134,-24],[22,2],[-60,-11],[9,49],[113,33],[78,22],[-110,58],[28,-26]];
   const C=R.map((r,i)=>{const a=ANC[i%ANC.length],lo=a[0]*rad,la=a[1]*rad;return{lo,la,v:[Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)]}});
   let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const STARS=Array.from({length:300},()=>{const z=rnd()*2-1,t=rnd()*TAU,r=Math.sqrt(1-z*z);return[r*Math.cos(t),z,r*Math.sin(t),rnd()*TAU,.6+rnd()*.9]});
   const NDOT=22000;   /* dots over the whole sphere; the land keeps about 29% of them */
-  const S={q:qm(qa(1,0,0,.38),qa(0,1,0,-55*rad)),w:[0,0,0],sp:0,D:DH,Dt:DH,sel:-1,tw:null,drag:null,pinch:null,hover:false,vis:true,
+  const homeQ=qm(qa(1,0,0,.38),qa(0,1,0,-55*rad));
+  const S={q:homeQ,w:[0,0,0],sp:0,D:DH,Dt:DH,sel:-1,tw:null,drag:null,pinch:null,hover:false,vis:true,
     hit:[],time:0,pf:[],warm:20,lq:0,rel:0};
   const DPRQ=[2,1.5,1];
   let W=0,H=0,dpr=1,last=performance.now(),M=qmat(S.q);
@@ -1776,13 +1802,13 @@ function globeInit(){
     const orbits=front=>{const fa=1-.75*zp;ctx.lineCap='round';
       for(const[r0,tl,a0,dr]of ORB){const ph=a0+(RM?0:S.time*.00003*dr),cp=Math.cos(ph),sp=Math.sin(ph),ct=Math.cos(tl),st=Math.sin(tl),r=r0*GR;
         const at=th=>{const x=Math.cos(th)*r,z0=Math.sin(th)*r,z1=z0*ct;return[x*cp+z1*sp,-z0*st,-x*sp+z1*cp]};
-        ctx.strokeStyle='#3DF5C4';ctx.lineWidth=1;ctx.globalAlpha=fa*.26;ctx.beginPath();
+        ctx.strokeStyle='#BB9CFF';ctx.lineWidth=1;ctx.globalAlpha=fa*.26;ctx.beginPath();
         let p=at(0),ps=pj(p);
         for(let n=1;n<=96;n++){const q=at(n/96*TAU),s=pj(q);if((p[2]+q[2]<0)!==front){ctx.moveTo(ps[0],ps[1]);ctx.lineTo(s[0],s[1])}p=q;ps=s}
         ctx.stroke();
         if(!RM){const h=a0*3+S.time*.00055*dr;ctx.lineWidth=2;
           for(let n=0;n<18;n++){const q0=at(h-dr*n*.035),q1=at(h-dr*(n+1)*.035);if((q0[2]+q1[2]<0)===front)continue;const s0=pj(q0),s1=pj(q1);
-            ctx.globalAlpha=fa*(1-n/18)*.9;ctx.strokeStyle=n<3?'#E6FFF8':'#3DF5C4';ctx.beginPath();ctx.moveTo(s0[0],s0[1]);ctx.lineTo(s1[0],s1[1]);ctx.stroke()}}}
+            ctx.globalAlpha=fa*(1-n/18)*.9;ctx.strokeStyle=n<3?'#E6FFF8':'#BB9CFF';ctx.beginPath();ctx.moveTo(s0[0],s0[1]);ctx.lineTo(s1[0],s1[1]);ctx.stroke()}}}
       ctx.globalAlpha=1};
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
     /* stars far away: they turn with the globe, hidden behind it */
@@ -1791,18 +1817,18 @@ function globeInit(){
       if(x<0||y<0||x>W||y>H||Math.hypot(x-cx,y-cy)<Rs*1.04)continue;ctx.globalAlpha=RM?.35:.12+.3*Math.abs(Math.sin(t/1700+s[3]));ctx.fillRect(x,y,s[4],s[4])}
     ctx.globalAlpha=1;
     /* the hologram: a glass globe, the land as a fine grid of light, glowing coasts, light orbits; the far side shows faintly through */
-    glow(Rs*.9,Rs*1.4,[[0,'rgba(40,230,180,.22)'],[1,'rgba(40,230,180,0)']]);
+    glow(Rs*.9,Rs*1.4,[[0,'rgba(164,112,245,.22)'],[1,'rgba(164,112,245,0)']]);
     orbits(false);
     const bd=proj(geoDots(lo?Math.round(NDOT*.6):NDOT),'d'),bc=proj(G.coast.p,'c');
-    dots(bd,false,1.1*sc,'#3DF5C4',.1,.1);
-    path(G.coast,bc,false);ctx.strokeStyle='rgba(61,245,196,.16)';ctx.lineWidth=1;ctx.stroke();
-    glow(0,Rs,[[0,'rgba(4,34,38,.55)'],[.75,'rgba(6,52,56,.62)'],[1,'rgba(20,110,100,.72)']]);
-    glow(Rs*.7,Rs,[[0,'rgba(61,245,196,0)'],[1,'rgba(61,245,196,.3)']]);
-    dots(bd,true,1.5*sc,'#3DF5C4',.3,.95);
+    dots(bd,false,1.1*sc,'#BB9CFF',.1,.1);
+    path(G.coast,bc,false);ctx.strokeStyle='rgba(180,142,255,.16)';ctx.lineWidth=1;ctx.stroke();
+    glow(0,Rs,[[0,'rgba(25,13,72,.98)'],[.75,'rgba(53,34,108,.96)'],[1,'rgba(99,69,164,.98)']]);
+    glow(Rs*.7,Rs,[[0,'rgba(180,142,255,0)'],[1,'rgba(180,142,255,.3)']]);
+    dots(bd,true,1.5*sc,'#BB9CFF',.3,.95);
     path(G.coast,bc,true);ctx.globalCompositeOperation='lighter';
-    if(!lo){ctx.strokeStyle='rgba(61,245,196,.28)';ctx.lineWidth=3.2;ctx.stroke()}
-    ctx.strokeStyle='rgba(185,255,233,.85)';ctx.lineWidth=1.1;ctx.stroke();ctx.globalCompositeOperation='source-over';
-    ctx.strokeStyle='rgba(120,255,220,.55)';ctx.lineWidth=1.4;disc(Rs);ctx.stroke();
+    if(!lo){ctx.strokeStyle='rgba(180,142,255,.28)';ctx.lineWidth=3.2;ctx.stroke()}
+    ctx.strokeStyle='rgba(236,219,255,.85)';ctx.lineWidth=1.1;ctx.stroke();ctx.globalCompositeOperation='source-over';
+    ctx.strokeStyle='rgba(208,175,255,.55)';ctx.lineWidth=1.4;disc(Rs);ctx.stroke();
     orbits(true);
     /* the sections: a glass badge on a thin stem above its place, back to front */
     S.hit=[];const zt=GR/D;
@@ -1857,24 +1883,35 @@ function globeInit(){
     if(S.pf.length>=40){let a=0,c=0;S.pf.forEach(p=>{a+=p[0];c+=p[1]});a/=S.pf.length;c/=S.pf.length;S.pf=[];box.dataset.ms=c.toFixed(1);
       if((a>40||c>14)&&S.lq<2){S.lq++;S.warm=15;box.dataset.q='q'+S.lq;size()}}}
   const DIRF=(()=>{const l=Math.hypot(0,.2,1);return[0,.2/l,1/l]})();
-  function mark(i){document.querySelectorAll('.glbchip').forEach(b=>{const on=+b.dataset.gi===i;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-    back.hidden=i<0;box.classList.toggle('zoomed',i>=0)}
+  let scrollTimer;
+  function mark(i){
+    clearTimeout(scrollTimer);
+    showRegion(i);
+    box.classList.toggle('zoomed',i>=0);
+  }
+  closeRegion=unpick;
   /* fly to the place: it comes to the front, north up, and the globe zooms in */
   function pick(i,anim){
     if(i===S.sel&&anim){unpick();return}
     const q1=qn(qm(qa(1,0,0,C[i].la-Math.asin(DIRF[1])),qa(0,1,0,-C[i].lo)));
     S.sel=i;ui.gsec=R[i].k;S.w=[0,0,0];S.Dt=DSEL;
     if(!anim||RM){S.q=q1;S.tw=null;S.D=DSEL}else S.tw={t0:performance.now(),d:1100,q0:S.q.slice(),q1};
-    mark(i);panel.innerHTML=gpanelHTML(R[i],T);bindCards(panel);panel.querySelector('[data-gx]').onclick=()=>{sfx('tap');unpick()};
-    if(anim){sfx('open');setTimeout(()=>{if(!panel.isConnected)return;const b=panel.getBoundingClientRect();
+    mark(i);
+    if(anim){sfx('open');scrollTimer=setTimeout(()=>{if(!panel.isConnected)return;const b=panel.getBoundingClientRect();
       if(b.top>innerHeight*.8)scrollTo({top:scrollY+b.top-innerHeight*.5,behavior:RM?'auto':'smooth'})},RM?0:750)}}
-  function unpick(){S.sel=-1;ui.gsec=null;S.tw=null;S.Dt=DH;S.rel=performance.now();mark(-1);panel.innerHTML=''}
+  function unpick(){S.sel=-1;S.tw=null;S.Dt=DH;S.w=[0,0,0];S.rel=performance.now();mark(-1)}
+  function resetView(){
+    unpick();
+    S.sp=0;
+    if(RM){S.q=homeQ;S.D=DH}
+    else S.tw={t0:performance.now(),d:550,q0:S.q.slice(),q1:homeQ};
+  }
   /* pointers: one finger/mouse turns the globe in any direction (it follows the finger), two fingers pinch-zoom, a tap opens a place */
   const pts=new Map(),clampD=v=>Math.max(DMIN,Math.min(DMAX,v));
   const begin=(x,y)=>{S.drag={sx:x,sy:y,x,y,t:performance.now(),moved:false,tap:true};S.w=[0,0,0]};
-  cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  cv.addEventListener('pointerdown',e=>{if(pts.size>=2||(e.pointerType==='mouse'&&e.button!==0))return;pts.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId)}catch(_){}
     if(pts.size===1)begin(e.clientX,e.clientY);
-    else if(pts.size===2){const[a,b]=[...pts.values()];S.pinch={d0:Math.hypot(a[0]-b[0],a[1]-b[1])||1,D0:S.Dt};if(S.drag)S.drag.tap=false;box.classList.add('used')}});
+    else if(pts.size===2){S.tw=null;const[a,b]=[...pts.values()];S.pinch={d0:Math.hypot(a[0]-b[0],a[1]-b[1])||1,D0:S.Dt};if(S.drag)S.drag.tap=false;box.classList.add('used')}});
   cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
     if(S.pinch&&pts.size>=2){const[a,b]=[...pts.values()];S.Dt=clampD(S.pinch.D0*S.pinch.d0/(Math.hypot(a[0]-b[0],a[1]-b[1])||1));return}
     const d=S.drag;if(!d)return;
@@ -1894,13 +1931,31 @@ function globeInit(){
     box.classList.add('used');const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=1e9;
     S.hit.forEach(h=>{const q=Math.hypot(h.x-x,h.y-y);if(q<h.r&&q<bd){bd=q;best=h}});
     if(best)pick(best.i,true);else if(S.sel>=0)unpick()};
-  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end);
   cv.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')S.hover=true});
   cv.addEventListener('pointerleave',()=>{S.hover=false});
   cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();S.Dt=clampD(S.Dt*Math.exp(e.deltaY*.002));box.classList.add('used')},{passive:false});
-  box.querySelectorAll('[data-gz]').forEach(b=>b.onclick=()=>{sfx('tap');S.Dt=clampD(S.Dt*(b.dataset.gz==='1'?.8:1.25));box.classList.add('used')});
-  document.querySelectorAll('.glbchip').forEach(b=>b.onclick=()=>pick(+b.dataset.gi,true));
-  back.onclick=()=>{sfx('tap');unpick()};
+  function zoom(inward){
+    S.Dt=clampD(S.Dt*(inward?.8:1.25));
+    box.classList.add('used');
+  }
+  const turns={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
+  cv.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    const turn=turns[e.key];
+    if(turn){
+      S.tw=null;S.w=[0,0,0];S.rel=performance.now();
+      S.q=qn(qm(qa(turn[0],turn[1],0,12*rad),S.q));
+      box.classList.add('used');
+    }else if(e.key==='+'||e.key==='=')zoom(true);
+    else if(e.key==='-')zoom(false);
+    else if(e.key==='Home')resetView();
+    else return;
+    e.preventDefault();
+  });
+  box.querySelectorAll('[data-gz]').forEach(b=>b.onclick=()=>{sfx('tap');zoom(b.dataset.gz==='1')});
+  chips.forEach((chip,i)=>chip.onclick=()=>pick(i,true));
+  back.onclick=()=>{sfx('tap');resetView()};
   box.dataset.q='q0';
   size();
   const k0=R.findIndex(r=>r.k===ui.gsec);if(k0>=0)pick(k0,false);

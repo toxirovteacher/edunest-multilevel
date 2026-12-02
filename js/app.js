@@ -1339,14 +1339,17 @@ function drawMe(){
   const same=tab==='liga'&&!G3&&ui.lgHtml===html&&!!$('.lgrc');   /* Reyting (Multi-Level): fresh data with the same numbers keeps the page (the race does not restart) */
   if(!same)view().innerHTML=html;ui.lgHtml=tab==='liga'?html:null;
   if(tab==='liga'&&!same)lgRun();
+  if(tab==='liga'&&!G3)bindLg();
   if(tab==='profil')bindProf();
   if(tab==='tahlil')bindTahlil();
   if(tab==='home'&&!G3&&P.ai)aiSumLoad(6*36e5).then(s=>{const g=$('#dskG');if(s&&g&&ui.stab==='home')g.innerHTML=skTiles(P)});   /* Writing / Speaking tiles: AI checks at most every 6 hours */
   if(tab==='liga'&&ui.toRules){ui.toRules=0;const x=$('#xpRules');if(x)setTimeout(()=>x.scrollIntoView({block:'start',behavior:'smooth'}),350)}   /* "Qoidalarni ko‘rish" (the km2 card) */
   const xo=$('#xpnOk');if(xo){const seen=()=>{store(ST+'km1:'+U.id,'1');store(ST+'xpv7:'+U.id,'1');if(xo.dataset.k)store(ST+xo.dataset.k+':'+U.id,'1')};xo.onclick=()=>{sfx('tap');seen();const c=xo.closest('.xpnew');if(c)c.remove()};
     const xm=$('#xpnMore');if(xm)xm.addEventListener('click',()=>{seen();if(xm.dataset.rules)ui.toRules=1})}
+  const pk=$('#pf2Ok'),pg=$('#pf2Go');if(pk||pg){const seen=()=>store(ST+'pf2:'+U.id,'1');   /* Profil 2.0 update card: once per student and phone */
+    if(pk)pk.onclick=()=>{sfx('tap');seen();const c=pk.closest('.pf2new');if(c)c.remove()};if(pg)pg.addEventListener('click',seen)}
   document.querySelectorAll('[data-hwr]').forEach(a=>a.addEventListener('click',()=>{ui.toRules=1}));   /* "Vazifalar" card: "Qoidalar" opens the rules card */
-  giftCheck();
+  giftCheck();rkCheck();
   document.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>{sfx('open');go(c.dataset.go)});
   const tl=$('#tgLink');if(tl)tl.onclick=tgLinkModal;
   document.querySelectorAll('[data-hv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'hv:'+U.id,b.dataset.hv);drawMe()});
@@ -1368,7 +1371,19 @@ function tgNudge(){const s=P&&P.student;if(!s||s.type==='guest'||!P.tgBot||s.tg|
     d.querySelector('[data-n]').onclick=shut;d.querySelector('.x').onclick=shut;d.querySelector('[data-y]').onclick=()=>{shut();tgLinkModal()}},1500)}
 addEventListener('hashchange',()=>{const n=$('.tgnudge');if(n)n.remove()});
 function myRank(p){const rows=p.board||[];const me=rows.find(r=>r.me);if(!me)return null;const better=rows.filter(r=>r.t>me.t);return{me,n:rows.length,gap:better.length?Math.min(...better.map(r=>r.t))-me.t:0}}
-const LVS=[[0,'🌱','Yangi boshlovchi'],[50,'📘','Izlanuvchi'],[150,'⚡','Faol o‘quvchi'],[350,'🔥','Bilimdon'],[700,'💎','Usta'],[1200,'👑','Chempion']];
+/* Profil 2.0 (02.12.2026, docs/superpowers/specs/2026-12-02-ml-profile-2-design.md §5): Multi-Level has 14 ranks, General English 3 keeps
+   its 6 levels. RK14[i] = [km, icon, name]; RKX[i] = [frame key, frame name, rank picture] of the same rank. The server (api v18 look.ts
+   FRAMES, RANKPIC, FREE_NEW) holds the same numbers and judges every choice with its own km */
+const RK14=[[0,'🌱','Yangi boshlovchi'],[25,'👟','Ilk qadam'],[50,'📘','Izlanuvchi'],[100,'🧭','Yo‘lchi'],[150,'⚡','Faol o‘quvchi'],[250,'🏃','Marafonchi'],
+  [350,'🔥','Bilimdon'],[500,'🗺️','Kashfiyotchi'],[700,'💎','Usta'],[1200,'👑','Chempion'],[2000,'🛡️','Qahramon'],[3500,'🌟','Afsona'],[6000,'🚀','Kosmonavt'],
+  [10000,'🌌','Koinot chempioni']];
+const LVS=G3?[[0,'🌱','Yangi boshlovchi'],[50,'📘','Izlanuvchi'],[150,'⚡','Faol o‘quvchi'],[350,'🔥','Bilimdon'],[700,'💎','Usta'],[1200,'👑','Chempion']]:RK14;
+const RKX=[['oddiy','Oddiy ramka',''],['kumush','Kumush halqa','chick'],['moviy','Moviy ramka','turtle'],['kompas','Kompas','camel'],['yashil','Yashil chaqmoq','parrot'],
+  ['tezlik','Tezlik','leopard'],['olov','Olovli ramka','shark'],['xarita','Xarita','trex'],['olmos','Olmos ramka','whale'],['oltin','Oltin toj','peacock'],
+  ['qalqon','Qalqon','comet'],['afsona','Afsona nuri','planet'],['orbita','Orbita','galaxy'],['galaktika','Galaktika','crown']];
+const RKI=Object.create(null);RKX.forEach((r,i)=>{RKI[r[0]]=i});   /* frame key -> its rank */
+const RKPIC={};RKX.forEach((r,i)=>{if(r[2])RKPIC[r[2]]=RK14[i][0]});   /* rank picture -> the km that opens it */
+const FREE_NEW=['dog','rabbit','monkey','raccoon','otter','frog','hedgehog'];   /* the 7 new pictures open for everyone */
 function stLevel(x){let i=0;while(i<LVS.length-1&&x>=LVS[i+1][0])i++;const c=LVS[i],n=LVS[i+1];
   return{ic:c[1],n:c[2],next:n&&n[2],need:n?n[0]-x:0,pct:n?Math.round((x-c[0])/(n[0]-c[0])*100):100}}
 /* 29/11/2026 Mock test · Writing & Speaking (wsm.html, since 29.11.2026): a single-use mock for the 20 students the teacher named
@@ -1394,7 +1409,7 @@ function homeHTML(p){
   const h=new Date().getHours(),hi=h<11?'Xayrli tong':h<17?'Salom':'Xayrli kech';
   return `
   <section class="sth">
-    <div class="sth-top"><a class="sthav" href="#/me/profil" aria-label="Profil">${avHTML(p.av,s.name,lvIdx(p.xp.T),'md')}</a><div><small>${hi},</small><h1>${esc(s.name.split(' ')[0])}</h1>
+    <div class="sth-top"><a class="sthav" href="#/me/profil" aria-label="Profil">${avHTML(p.av,s.name,frOf(p.fr,p.xp.T),'md',p.ph&&p.ph.c)}</a><div><small>${hi},</small><h1>${esc(s.name.split(' ')[0])}</h1>
       <div class="st-meta">${s.type==='guest'?'<span>Mehmon</span><span>vaqtinchalik kirish</span>':`<span>ID ${esc(s.id)}</span><span>${esc(s.group)}</span>`}${(()=>{const a=actOf(p);return `<a class="stkc ${a.cur?'on':''}" href="#/me/profil">🔥 ${a.cur} kun</a>`})()}</div></div>
       <div class="sth-ring" title="Umumiy progress">${bxRing(dn,all||1,'#fff')}<div><b>${pc}%</b><small>bajarildi</small></div></div></div>
     <div class="sth-stats">
@@ -1406,7 +1421,7 @@ function homeHTML(p){
     <div class="sth-cta"><em>${!rk?'':rk.me.r===1?(p.xp.T?'🏆 Siz guruhda birinchisiz!':G3?'⚡ Birinchi XP’ni hozir oling':'⚡ Birinchi kilometrni hozir bosib o‘ting'):`🎯 Keyingi o‘ringa ${rk.gap} ${XU} qoldi`}</em>
       ${G3&&nx?`<a class="btn big sth-go" href="${nxHref}">${nx.done?'Davom etish':'Boshlash'} <span>→</span><small>${esc(nx.title)}</small></a>`:''}</div>
   </section>
-  ${wsmCard(p)}${xpNewCard(p)}${G3?'':todoHTML(p,T)+dashHTML(p,T)}
+  ${wsmCard(p)}${pf2Card(p)}${xpNewCard(p)}${G3?'':todoHTML(p,T)+dashHTML(p,T)}
   ${s.type!=='guest'&&p.tgBot&&!s.tg?`<button class="tglink" id="tgLink">${TGI}<span><b>Telegram’ni ulang</b><small>Keyingi safar parolsiz, bir bosishda kirasiz</small></span><em>Ulash</em></button>`:''}
   ${!G3&&p.ai?`<a class="aicard" href="mashq.html#ai"><span class="aicon">${AI_SVG}</span><span class="aitx"><b>AI Writing yordamchi</b><small>Xat va esselaringizni AI tekshiradi: ball, daraja, har bir xato o‘zbekcha tushuntirish bilan</small></span><em>Ochish</em></a>
   <a class="aicard sp" href="mashq.html#speak"><span class="aicon">🎙️</span><span class="aitx"><b>AI Speaking yordamchi</b><small>Imtihondagidek gapiring: AI tinglaydi, transkript qiladi va 4 mezon bo‘yicha baholaydi</small></span><em>Ochish</em></a>`:''}
@@ -1891,7 +1906,7 @@ function globeInit(){
 function podium(rows){
   const top=rows.filter(r=>r.r<=3&&r.t>0).slice(0,3);if(!top.length)return '';
   const order=[top[1],top[0],top[2]].filter(Boolean);
-  return `<div class="pod">${order.map(r=>`<div class="pd p${Math.min(r.r,3)} ${r.me?'me':''}">${avHTML(r.a,r.n,lvIdx(r.t),'pdm')}<b>${esc(r.n)}</b><span>${r.t} XP</span><i>${r.r}</i></div>`).join('')}</div>`;
+  return `<div class="pod">${order.map(r=>`<div class="pd p${Math.min(r.r,3)} ${r.me?'me':''}">${avHTML(r.a,r.n,frOf(r.f,r.t),'pdm',r.ph)}<b>${esc(r.n)}</b><span>${r.t} XP</span><i>${r.r}</i></div>`).join('')}</div>`;
 }
 function ligaHTML(p){
   if(!G3)return liga2HTML(p);   /* Multi-Level: Reyting 2.0 (30.11.2026); General English 3 keeps this page */
@@ -1899,7 +1914,7 @@ function ligaHTML(p){
   return `<h1 class="pgh">Reyting</h1>
   <p class="muted lgsub">${esc(p.student.type==='guest'?'Mehmonlar':p.student.group)} guruhi. ${fairOn(p)?'XP faqat to‘g‘ri javoblar uchun beriladi.':'XP '+(G3?'topshiriqlar':'Booster testlari va topshiriqlar')+' uchun beriladi.'}</p>
   ${podium(rows)}
-  <div class="card lglist">${rows.map(r=>`<div class="lgr ${r.me?'me':''}"><span class="lgn">${r.r}</span>${avHTML(r.a,r.n,lvIdx(r.t),'xs')}<b>${esc(r.n)}${r.me?' <small>(siz)</small>':''}</b><span></span><span class="lgt">${r.t}<small> XP</small></span></div>`).join('')||'<div class="empty">Hali hech kim XP olmagan.</div>'}</div>
+  <div class="card lglist">${rows.map(r=>`<div class="lgr ${r.me?'me':''}"><span class="lgn">${r.r}</span>${avHTML(r.a,r.n,frOf(r.f,r.t),'xs',r.ph)}<b>${esc(r.n)}${r.me?' <small>(siz)</small>':''}</b><span></span><span class="lgt">${r.t}<small> XP</small></span></div>`).join('')||'<div class="empty">Hali hech kim XP olmagan.</div>'}</div>
   ${fairOn(p)?xpRulesHTML(p):xpOldHTML(p)}`;
 }
 function xpOldHTML(p){return `<div class="card xprule"><b>${G3?'XP qanday olinadi':'Kilometrlar qanday yig‘iladi'}</b><p class="${G3?'hide':''}">Booster testini A–E bilan tugatsangiz: ${(p.rules&&p.rules.base)||10} ${XU} va har bir to‘g‘ri javob uchun yana ${(p.rules&&p.rules.perOk)||2} ${XU}.</p><p>Ustoz topshirig‘ining har bir bosqichini “Bajardim” desangiz: o‘sha topshiriq uchun belgilangan ${XU}.</p><p>Platformaga ketma-ket kirgan kunlar uchun sovg‘a: ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} ${XU} — har biri faqat bir marta.</p></div>`}
@@ -1932,8 +1947,8 @@ function lgMarks(mx){const M=[];let last=-1;LVS.forEach((l,i)=>{const x=l[0]/mx;
    at the finish. The lanes keep --x:0 here (the same data = the same HTML); lgRun() moves them to data-x */
 function lgTrack(R,k,w,tabs){const wk=k==='w',L=lgLanes(R,wk),mx=Math.max(1,...R.map(r=>r.v)),any=R.some(r=>r.v>0),M=wk||!any?[]:lgMarks(mx);
   const lane=r=>{if(!r)return '<div class="lgln lggap" aria-hidden="true"><span class="lgln-n">⋮</span></div>';const x=Math.min(1,r.v/mx);
-    return `<div class="lgln${r.me?' me':''}${r.p&&r.p<=3&&r.v>0?' m'+r.p:''}" role="listitem" style="--x:0" data-x="${x.toFixed(4)}" data-key="${k}:${esc(r.n)}">
-      <span class="lgln-n">${r.p||'–'}</span><span class="lgtrl" aria-hidden="true"></span><span class="lgrn">${avHTML(r.a,r.n,lvIdx(r.t),'xs')}</span>
+    return `<div class="lgln${r.me?' me':''}${r.p&&r.p<=3&&r.v>0?' m'+r.p:''}" role="listitem" style="--x:0" data-x="${x.toFixed(4)}" data-key="${k}:${esc(r.n)}" data-lgi="${R.indexOf(r)}" tabindex="0" aria-label="${esc(r.n)}: ${r.v} km">
+      <span class="lgln-n">${r.p||'–'}</span><span class="lgtrl" aria-hidden="true"></span><span class="lgrn">${avHTML(r.a,r.n,frOf(r.f,r.t),'xs',r.ph)}</span>
       <span class="lgtg ${x>.5?'l':'r'}"><b>${r.me?'<em>Siz</em>':esc(r.n)}</b><i>${wk&&r.v?'+':''}${r.v} km</i></span></div>`};
   return `<section class="lgrc ${wk?'week':'all'}" aria-label="${wk?'Hafta poygasi':'Umumiy marafon'}">
     <div class="lgrc-h"><div class="lgrc-t"><b>${wk?'Hafta poygasi':'Umumiy marafon'}</b><small>${wk?`${dmD(w.m)} – ${dmD(w.m+6)} · ${lgLeft(w)}`:'Boshidan beri bosib o‘tilgan masofa'}</small></div>${tabs}</div>
@@ -1972,10 +1987,10 @@ function lgMe(R,k,p,w){const me=R.find(r=>r.me);if(!me)return '';const wk=k==='w
 function lgLast(R,w){const L=R.filter(r=>r.l>0).sort((a,b)=>b.l-a.l||String(a.n).localeCompare(String(b.n))).slice(0,3);if(!L.length)return '';
   L.forEach((r,i)=>{r.lp=i&&L[i-1].l===r.l?L[i-1].lp:i+1});const mw=L.find(r=>r.me);
   return `<section class="card lglast" aria-label="O‘tgan hafta g‘oliblari"><div class="lglast-h"><b>🏅 O‘tgan hafta g‘oliblari</b><small>${dmD(w.m-7)} – ${dmD(w.m-1)}</small></div>
-    <div class="lglast-g">${L.map(r=>`<div class="lgl${r.me?' me':''}"><span class="lgl-rb m${r.lp}" aria-hidden="true"></span><span class="lgl-md m${r.lp}">${r.lp}</span>${avHTML(r.a,r.n,lvIdx(r.t),'sm')}<b>${esc(r.n)}${r.me?' <em>Siz</em>':''}</b><span>+${r.l} km</span></div>`).join('')}</div>
+    <div class="lglast-g">${L.map(r=>`<div class="lgl${r.me?' me':''}"><span class="lgl-rb m${r.lp}" aria-hidden="true"></span><span class="lgl-md m${r.lp}">${r.lp}</span>${avHTML(r.a,r.n,frOf(r.f,r.t),'sm',r.ph)}<b>${esc(r.n)}${r.me?' <em>Siz</em>':''}</b><span>+${r.l} km</span></div>`).join('')}</div>
     ${mw?`<p class="lglast-me">🎉 Tabriklaymiz! O‘tgan hafta ${mw.lp}-o‘rinni egalladingiz.</p>`:''}</section>`}
 function lgList(R,k){const wk=k==='w';
-  return `<div class="card lglist lg2"><div class="lg2-h"><b>Barcha ishtirokchilar</b><small>${R.length} kishi</small></div>${R.map((r,i)=>`<div class="lgr${r.me?' me':''}" style="--i:${Math.min(i,24)}"><span class="lgn${r.p&&r.p<=3&&r.v>0?' m'+r.p:''}">${r.p||'–'}</span>${avHTML(r.a,r.n,lvIdx(r.t),'sm')}<span class="lgw"><b>${esc(r.n)}${r.me?' <em>Siz</em>':''}</b><small><i class="lvp l${lvIdx(r.t)}">${LVS[lvIdx(r.t)][2]}</i>${r.s?` <span class="lgs">🔥 ${r.s} kun</span>`:''}</small></span><span class="lgt">${wk&&r.v?'+':''}${r.v}<small> km</small></span></div>`).join('')||'<div class="empty">Hali hech kim yugurmagan.</div>'}</div>`}
+  return `<div class="card lglist lg2"><div class="lg2-h"><b>Barcha ishtirokchilar</b><small>${R.length} kishi</small></div>${R.map((r,i)=>`<div class="lgr${r.me?' me':''}" style="--i:${Math.min(i,24)}" data-lgi="${i}" tabindex="0" role="button" aria-label="${esc(r.n)}"><span class="lgn${r.p&&r.p<=3&&r.v>0?' m'+r.p:''}">${r.p||'–'}</span>${avHTML(r.a,r.n,frOf(r.f,r.t),'sm',r.ph)}<span class="lgw"><b>${esc(r.n)}${r.me?' <em>Siz</em>':''}</b><small><i class="lvp l${lvIdx(r.t)}">${LVS[lvIdx(r.t)][2]}</i>${r.s?` <span class="lgs">🔥 ${r.s} kun</span>`:''}</small></span><span class="lgt">${wk&&r.v?'+':''}${r.v}<small> km</small></span></div>`).join('')||'<div class="empty">Hali hech kim yugurmagan.</div>'}</div>`}
 function liga2HTML(p){const w=lgWeek(p),k=w&&store(ST+'lgv:'+(U&&U.id))!=='t'?'w':'t',R=lgRank(p.board||[],k);
   const tabs=w?`<div class="seg lgseg" role="tablist" aria-label="Reyting davri">${[['w','Bu hafta'],['t','Umumiy']].map(([v,l])=>`<button type="button" role="tab" data-lgv="${v}" class="${k===v?'on':''}" aria-selected="${k===v}">${l}</button>`).join('')}</div>`:'';
   return `<h1 class="pgh">Reyting</h1>
@@ -2002,12 +2017,35 @@ function xpRulesHTML(p){const r=p.rules||{};
 const AVS={fox:['🦊','#FFE3D1','Tulki'],lion:['🦁','#FFF0C2','Sher'],tiger:['🐯','#FFE6CC','Yo‘lbars'],panda:['🐼','#E6E9EF','Panda'],koala:['🐨','#E3E8F0','Koala'],owl:['🦉','#EFE2D3','Boyqush'],
   dolphin:['🐬','#DCEBFF','Delfin'],eagle:['🦅','#EDE3D8','Burgut'],wolf:['🐺','#E2E5EA','Bo‘ri'],bear:['🐻','#F1E1D3','Ayiq'],cat:['🐱','#FBE3EE','Mushuk'],penguin:['🐧','#DDF2FB','Pingvin'],
   butterfly:['🦋','#EADFFF','Kapalak',3],dragon:['🐉','#DDF5E4','Ajdar',7],unicorn:['🦄','#FBE0F1','Yagona shox',14],rocket:['🚀','#DCE6FF','Raketa',30],star:['🌟','#FFF1C9','Yulduz',60]};
+/* Profil 2.0: Multi-Level's 7 new free pictures and 13 rank pictures; every picture is drawn from img/av/<key>.webp (Fluent 3D, MIT) and
+   its emoji is the fallback when the file cannot load. General English 3 keeps its 17 */
+if(!G3)Object.assign(AVS,{dog:['🐶','#F6E7D8','Kuchukcha'],rabbit:['🐰','#F3E8F5','Quyon'],monkey:['🐵','#F2E3D3','Maymun'],raccoon:['🦝','#E4E6EC','Yenot'],
+  otter:['🦦','#EADFD3','Suvsar'],frog:['🐸','#E2F5DC','Qurbaqa'],hedgehog:['🦔','#EFE6DA','Tipratikan'],
+  chick:['🐣','#FFF4CC','Jo‘ja'],turtle:['🐢','#DFF3E4','Toshbaqa'],camel:['🐫','#F5E9D6','Tuya'],parrot:['🦜','#DDF5E8','To‘tiqush'],leopard:['🐆','#FCEBD2','Qoplon'],
+  shark:['🦈','#DCEEFB','Akula'],trex:['🦖','#E3F3D8','Tiranozavr'],whale:['🐳','#D9EEFF','Kit'],peacock:['🦚','#DDF3F1','Tovus'],comet:['☄️','#E6E3FF','Kometa'],
+  planet:['🪐','#F3E6FF','Sayyora'],galaxy:['🌌','#1E1B4B','Somon yo‘li'],crown:['👑','#FFF1C2','Toj']});
 /* [days in a row, XP given once, gift avatar, badge name] — the server counts the same (GIFTS in core.ts) */
 const GIFTS=[[3,5,'butterfly','Uchqun'],[7,10,'dragon','Bir hafta'],[14,15,'unicorn','Ikki hafta'],[30,20,'rocket','Bir oy'],[60,30,'star','Ikki oy']];
 const FRAMES=['Oddiy ramka','Moviy ramka','Yashil chaqmoq','Olovli ramka','Olmos ramka','Oltin toj'];
 const lvIdx=x=>{let i=0;while(i<LVS.length-1&&(x||0)>=LVS[i+1][0])i++;return i};
-function avHTML(av,name,tier,cls){const a=AVS[av];
-  return `<span class="avf fr${tier==null?'x':tier} ${cls?'z'+cls:''}" aria-hidden="true"><span class="avi${a?' em':''}" ${a?`style="background:${a[1]}"`:''}>${a?a[0]:esc(initials(name))}</span></span>`}
+/* the frame a student shows: Multi-Level = the frame they picked (f, a frame key) or Avto ('' = the frame of the rank their km give);
+   General English 3 = its level's number, as before. Earned stays earned: the server keeps a picked frame even when km fall */
+const frOf=(f,t)=>G3?lvIdx(t):typeof f==='string'&&RKI[f]!=null?f:RKX[lvIdx(t)][0];
+const frName=k=>RKX[RKI[k]!=null?RKI[k]:0][1];
+/* a student's own photo, by its random code (never a sign-in token or a key in a picture's address) */
+const phSrc=c=>CLOUD_URL+'?action=photo&c='+encodeURIComponent(c);
+/* avatar + frame. Multi-Level: fr = a frame key (frOf), the picture from img/av/<key>.webp or the approved photo by its code (ph);
+   General English 3: fr = its level's number and the emoji, exactly as before */
+function avHTML(av,name,fr,cls,ph){
+  if(G3){const a=AVS[av];
+    return `<span class="avf fr${fr==null?'x':fr} ${cls?'z'+cls:''}" aria-hidden="true"><span class="avi${a?' em':''}" ${a?`style="background:${a[1]}"`:''}>${a?a[0]:esc(initials(name))}</span></span>`}
+  const a=typeof av==='string'&&Object.prototype.hasOwnProperty.call(AVS,av)?AVS[av]:null,k=typeof fr==='string'&&RKI[fr]!=null?fr:'oddiy',p=av==='photo'&&ph?String(ph):'';
+  const pic=p?`<img class="avph" src="${esc(phSrc(p))}" alt="" loading="lazy" decoding="async" data-i="${esc(initials(name))}">`
+    :a?`<img class="avim" src="img/av/${av}.webp" alt="" decoding="async" data-e="${a[0]}">`:esc(initials(name));
+  return `<span class="avf f-${k} ${cls?'z'+cls:''}" aria-hidden="true">${k==='afsona'||k==='galaktika'?'<i class="spark"></i>':''}<span class="avi${a?' em':''}${p?' ph':''}" ${a?`style="background:${a[1]}"`:''}>${pic}</span></span>`}
+/* a picture that cannot load (a very old phone, no internet): its emoji instead; a photo that cannot load: the initials */
+document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG'||!t.parentNode||!t.parentNode.classList||!t.parentNode.classList.contains('avi'))return;
+  const s=t.parentNode;if(t.classList.contains('avim'))s.textContent=t.dataset.e||'';else if(t.classList.contains('avph')){s.classList.remove('ph');s.textContent=t.dataset.i||''}},true);
 const dnum=d=>Math.round(Date.parse(d+'T00:00:00Z')/864e5);
 const dstr=n=>new Date(n*864e5).toISOString().slice(0,10);
 const WD=['Ya','Du','Se','Ch','Pa','Ju','Sh'];
@@ -2067,12 +2105,12 @@ function profHTML(p){
   const sk={};R.forEach(r=>{const k=skillOf(r,p.assignments);(sk[k]=sk[k]||[]).push(pctOf(r))});
   const skills=Object.entries(sk).map(([k,v])=>[k,Math.round(v.reduce((q,w)=>q+w,0)/v.length),v.length]).sort((q,w)=>w[2]-q[2]);
   const xl=xpLine(p);
-  return `<section class="pfh">
-    <button class="pfav" id="pfAv" aria-label="Rasmni almashtirish">${avHTML(p.av,s.name,li,'xl')}<span class="pfed">✎</span></button>
+  return `${G3?`<section class="pfh">
+    <button class="pfav" id="pfAv" aria-label="Rasmni almashtirish">${avHTML(p.av,s.name,frOf(p.fr,x.T),'xl',p.ph&&p.ph.c)}<span class="pfed">✎</span></button>
     <div class="pfn"><h1>${esc(s.name)}</h1><div class="st-meta">${s.type==='guest'?'<span>Mehmon</span>':`<span>ID ${esc(s.id)}</span><span>${esc(s.group)}</span>`}</div>
-      <div class="pfb"><span class="pflv">${lv.ic} ${esc(lv.n)}</span><span class="pffr">${esc(FRAMES[li])}</span></div></div>
+      <div class="pfb"><span class="pflv">${lv.ic} ${esc(lv.n)}</span><span class="pffr">${esc(G3?FRAMES[li]:frName(frOf(p.fr,x.T)))}</span></div></div>
     <div class="pfx"><b>${x.T}</b><small>${XU}${qarzOf(p)?' · qarz '+qarzOf(p):''}</small></div>
-  </section>
+  </section>`:pf2Top(p)}
   <section class="card pfs">
     <div class="pfsh"><div class="flame ${a.cur?'on':''}">🔥<b>${a.cur}</b></div>
       <div><h2>${a.cur?a.cur+' kun ketma-ket':'Seriya hali yo‘q'}</h2><p class="muted">${a.today?'Bugun kirdingiz ✓ Ertaga ham kiring — seriya uzilmasin!':a.cur?'Bugun ham kiring — seriya uzilmasin!':'Har kuni platformaga kiring: 3 kunda birinchi sovg‘a!'}</p>
@@ -2096,9 +2134,9 @@ function profHTML(p){
   ${ex.length?`<div class="card pfc"><h3>Mock testlar <small>ball, 75 dan</small></h3><div class="cwrap" style="--cc:#159947">${lineChart(ex,{min:0,max:75,grid:[0,38,75],bands:[[38,'B1'],[51,'B2'],[65,'C1']],label:'Mock testlar'})}</div></div>`:''}
   ${skills.length?`<div class="card pfc"><h3>Ko‘nikmalar <small>o‘rtacha foiz</small></h3><div class="skl">${skills.map(([k,v,n])=>`<div class="skr"><span>${esc(k)}<small>${n} ta</small></span><div class="skb"><b class="${pcCls(v)}" style="width:${Math.max(3,v)}%"></b></div><em>${v}%</em></div>`).join('')}</div></div>`:''}
   <div class="card pfc"><h3>Faollik kalendari <small>oxirgi 12 hafta</small></h3>${heatHTML(a.days,a.now,12)}</div>
-  <h2 class="sech">Ramkalar — qanday almashadi?</h2>
+  ${G3?`<h2 class="sech">Ramkalar — qanday almashadi?</h2>
   <div class="card frl"><p class="muted">Ramkangiz ${G3?'XP darajangizga':'kilometrlaringizga'} qarab <b>o‘zi almashadi</b>. ${G3?'XP':'Kilometrlar'} — ${G3?'':'Booster testlari, '}topshiriq bosqichlari va kunlik seriya sovg‘alari uchun beriladi.</p>
-    <div class="frs">${LVS.map((l,i)=>`<div class="fr ${i===li?'on':i<li?'pass':''}">${avHTML(p.av,s.name,i,'md')}<b>${l[1]} ${esc(l[2])}</b><small>${l[0]} ${XU}${i===li?' · siz shu yerdasiz':i<li?' · ✓':' · yana '+(l[0]-x.T)+' '+XU}</small><span>${esc(FRAMES[i])}</span></div>`).join('')}</div></div>
+    <div class="frs">${LVS.map((l,i)=>`<div class="fr ${i===li?'on':i<li?'pass':''}">${avHTML(p.av,s.name,G3?i:RKX[i][0],'md',p.ph&&p.ph.c)}<b>${l[1]} ${esc(l[2])}</b><small>${l[0]} ${XU}${i===li?' · siz shu yerdasiz':i<li?' · ✓':' · yana '+(l[0]-x.T)+' '+XU}</small><span>${esc(G3?FRAMES[i]:RKX[i][1])}</span></div>`).join('')}</div></div>`:ladSec(p)}
   ${R.length?`<h2 class="sech">So‘nggi natijalar</h2><div class="card rlist">${R.slice(-10).reverse().map(r=>`<div class="rrow"><span class="rsc ${pcCls(pctOf(r))}">${r.k==='exam'&&r.b!=null?r.b:r.ok+'/'+r.of}</span><span class="rtx"><b>${esc(r.ti||'Mashq')}</b><small>${dmY(r.at)} ${hm(r.at)}${r.sec?' · '+durUz(r.sec):''}${r.k==='exam'&&r.lv?' · '+esc(r.lv):''}</small></span><em>${pctOf(r)}%</em></div>`).join('')}</div>`:''}
   ${fxHTML()}`;
 }
@@ -2108,8 +2146,11 @@ function fxHTML(){const row=(id,on,t,d)=>`<label class="fxrow" data-press><span 
 function bindFx(){const s=$('#fxSnd'),h=$('#fxHap');
   if(s)s.onchange=()=>{FEEL.set('snd',s.checked);if(s.checked)FEEL.sound('pop')};
   if(h)h.onchange=()=>{FEEL.set('hap',h.checked);if(h.checked)FEEL.haptic('success')}}
-function bindProf(){const b=$('#pfAv');if(b)b.onclick=avPick;bindFx()}
-function avPick(){const a=actOf(P),cur=P.av||'';
+function bindProf(){const b=$('#pfAv');if(b)b.onclick=avPick;
+  if(!G3){const r=$('#pfRasm'),f=$('#pfRamka'),sh=$('#pfShare');if(r)r.onclick=avPick;if(f)f.onclick=frPick;if(sh)sh.onclick=()=>{sfx('tap');shareCard()};
+    document.querySelectorAll('.lrk[data-rk]').forEach(li=>{const open=()=>lrkOpen(+li.dataset.rk);li.onclick=open;li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}})}
+  bindFx()}
+function avPickG3(){const a=actOf(P),cur=P.av||'';
   const cell=(k,v)=>{const lock=v[3]&&a.best<v[3];return `<button class="avc ${k===cur?'on':''} ${lock?'lock':''}" data-av="${k}" ${lock?'aria-disabled="true"':''} aria-label="${esc(v[2])}"><span class="avi em" style="background:${v[1]}">${v[0]}</span><small>${lock?'🔒 '+v[3]+' kun':esc(v[2])}</small></button>`};
   modal(`<h3>Rasmingizni tanlang</h3><p class="muted" style="margin:4px 0 10px">Maxsus rasmlar ketma-ket kirgan kunlar uchun sovg‘a bo‘lib ochiladi.</p>
     <div class="avg">${Object.entries(AVS).filter(([,v])=>!v[3]).map(([k,v])=>cell(k,v)).join('')}</div>
@@ -2119,9 +2160,222 @@ function avPick(){const a=actOf(P),cur=P.av||'';
     if(v&&v[3]&&a.best<v[3]){sfx('lock');toast(`Bu rasm ${v[3]} kun ketma-ket kirsangiz ochiladi`);return}
     sfx('tap');const old=P.av;P.av=k;store(ST+'p:'+U.id,JSON.stringify(P));closeModals();drawMe();
     try{const j=await cpost({action:'setAv',id:U.id,t:U.t,av:k});if(!j||!j.ok)throw 0;toast('Rasm saqlandi')}catch(e){P.av=old;store(ST+'p:'+U.id,JSON.stringify(P));drawMe();toast('Saqlanmadi. Internetni tekshiring.')}})}
+/* ================= PROFIL 2.0 (02.12.2026, design docs/superpowers/specs/2026-12-02-ml-profile-2-design.md §5-§9): Multi-Level ======== */
+/* the colours of each rank: the profile top's tint, the rank chip's background and ink (from the approved mockup) */
+const RKC=[['#EEF1F6','#E7EAF0','#5A6378'],['#EEF2F7','#E5EAF1','#475569'],['#E8EEFC','#E8EEFC','#2457D6'],['#DDF7F2','#D5F5EF','#0F766E'],['#E6F6EC','#E6F6EC','#13803D'],
+  ['#FFE4DC','#FFE4DC','#C2410C'],['#FFEDD5','#FFEEDD','#C2410C'],['#DBEAFE','#DBEAFE','#1E40AF'],['#F1EAFE','#F1EAFE','#6D28D9'],['#FFF3D1','#FFF3D1','#A16207'],
+  ['#E2E8F0','#E2E8F0','#334155'],['#F5E8FF','#F5E8FF','#7E22CE'],['#E0E7FF','#E0E7FF','#3730A3'],['#EDE9FE','#EDE9FE','#5B21B6']];
+/* the profile top (mockup part 1): the picture in its frame, name, ID, group, rank, km, the way to the next rank, Rasm / Ramka / Ulashish
+   and the chips (days in a row, this week's race place when the week numbers exist, the gifts got) */
+function pf2Top(p){const s=p.student,x=p.xp||{T:0},a=actOf(p),li=lvIdx(x.T),r=RK14[li],n=RK14[li+1],f=frOf(p.fr,x.T),q=qarzOf(p),c=RKC[li];
+  const pct=n?Math.max(0,Math.min(100,Math.round((x.T-r[0])/(n[0]-r[0])*100))):100;
+  const wk=lgWeek(p),me=wk?lgRank(p.board||[],'w').find(z=>z.me):null,gifts=GIFTS.filter(g=>a.best>=g[0]).length;
+  return `<section class="pf2" style="--rk1:${c[0]};--rk4:${c[2]}40">
+    <div class="pf2-row"><button class="pfav" id="pfAv" aria-label="Rasmni almashtirish">${avHTML(p.av,s.name,f,'xl',p.ph&&p.ph.c)}<span class="pfed">✎</span></button>
+      <div class="pf2-id"><h1>${esc(s.name)}</h1><div class="pf2-meta">${s.type==='guest'?'<span>Mehmon</span>':`<span>ID ${esc(s.id)}</span><span>${esc(s.group)}</span>`}</div>
+        <span class="rkchip" style="--rk2:${c[1]};--rk3:${c[2]}">${r[1]} ${esc(r[2])}</span></div></div>
+    <div class="pf2-km"><b>${x.T}<small>km</small></b><span>${q?'qarz '+q+' km · ':''}Ramka: ${esc(frName(f))}</span></div>
+    <div class="pf2-bar" role="img" aria-label="Keyingi darajagacha ${pct}%"><b style="width:${pct}%"></b></div>
+    <p class="pf2-nx">${n?`Keyingi daraja: <b>${n[1]} ${esc(n[2])}</b> · yana <b>${n[0]-x.T} km</b>`:'<b>🌌 Eng yuqori daraja!</b> Siz — Koinot chempioni.'}</p>
+    <div class="pf2-acts"><button type="button" id="pfRasm"><span aria-hidden="true">🖼️</span>Rasm</button><button type="button" id="pfRamka"><span aria-hidden="true">⭕</span>Ramka</button><button type="button" class="pri" id="pfShare"><span aria-hidden="true">📤</span>Ulashish</button></div>
+    <div class="pf2-chips"><span>🔥 ${a.cur} kun ketma-ket</span>${me&&me.p?`<span>🏁 Hafta poygasi: ${me.p}-o‘rin</span>`:''}<span>🎁 ${gifts} ta sovg‘a</span></div></section>`}
+/* the 14 ranks (mockup part 2): each in its own frame with the student's picture, its km, frame and rank picture, and where the student
+   is: ✓ o‘tilgan / ● siz shu yerdasiz / 🔒 yana N km. A row opens a big preview */
+function ladHTML(p){const x=p.xp||{T:0},li=lvIdx(x.T),s=p.student,ph=p.ph&&p.ph.c;
+  return `<ol class="lad">${RK14.map((r,i)=>{const st=i<li?'pass':i===li?'here':'lock',k=RKX[i][2];
+    return `<li class="lrk ${st}" data-rk="${i}" tabindex="0" role="button" aria-label="${esc(r[2])}, ${r[0]} km">${avHTML(p.av,s.name,RKX[i][0],'md',ph)}<span class="lrk-t"><b>${r[1]} ${esc(r[2])}</b><small>${r[0]} km · ${esc(RKX[i][1])}</small><span class="lrk-s">${st==='pass'?'✓ o‘tilgan':st==='here'?'● siz shu yerdasiz':'🔒 yana '+(r[0]-x.T)+' km'}</span></span>${k?`<span class="lrk-g"><span class="avi em" style="background:${AVS[k][1]}"><img class="avim" src="img/av/${k}.webp" alt="" decoding="async" data-e="${AVS[k][0]}"></span>${esc(AVS[k][2])}${i===4&&s.type!=='guest'?'<br>+ 📷 o‘z rasmi':''}</span>`:'<span class="lrk-g">—</span>'}</li>`}).join('')}</ol>`}
+const ladSec=p=>`<h2 class="sech">Darajalar va ramkalar</h2><div class="card lad-c">${ladHTML(p)}</div>`;
+function lrkOpen(i){const r=RK14[i],k=RKX[i][2];
+  modal(`<div class="lrk-big">${avHTML(P.av,P.student.name,RKX[i][0],'xl',P.ph&&P.ph.c)}<h3>${r[1]} ${esc(r[2])}</h3><p class="muted">${r[0]} km · ${esc(RKX[i][1])}${k?' · rasm: '+esc(AVS[k][2]):''}</p></div>`,[{t:'Yopish'}])}
+/* the 20 new pictures carry "YANGI" for 14 days from the first time this student opens the picker on this phone (ST+'avnew:'+id) */
+const AVNEW=FREE_NEW.concat(RKX.map(r=>r[2]).filter(Boolean));
+function avNew(){const k=ST+'avnew:'+U.id;let t=+store(k)||0;if(!t){t=Date.now();store(k,String(t))}return Date.now()-t<14*864e5}
+/* the own photo (design §8): Multi-Level students only (not guests, not General English 3), from ⚡ Faol o‘quvchi (150 km; the server
+   checks it too). The card in the picker says where the photo is: locked · upload · ⏳ waiting for the Ustoz · ✓ approved · not accepted.
+   The page makes a 256x256 square from the middle of the picture (WebP 0.8, or JPEG when the browser cannot make WebP); drawing it anew
+   also drops the file's hidden data (place, camera). Classmates see a photo only after the Ustoz approves it */
+const PH_KM=150,PH_MAX=80000;
+function phCardHTML(p){
+  if(G3||!p||!p.student||p.student.type==='guest')return '';
+  const km=(p.xp||{}).T||0,ph=p.ph||{},c=ph.c||'',n=ph.n||'',st=ph.st||'',can=km>=PH_KM,nm=esc(initials(p.student.name));
+  if(!can&&!c&&!n)return `<div class="phc lock"><h4 class="avh">📷 O‘z rasmingiz</h4><p>⚡ Faol o‘quvchi (${PH_KM} km) darajasidan ochiladi · yana <b>${PH_KM-km} km</b></p></div>`;
+  const line=st==='wait'&&n?`<p class="phst">⏳ Ustoz tekshiryapti${c?'. Hozircha eski rasmingiz ko‘rinadi.':''}</p>`
+    :st==='no'?'<p class="phst no">Ustoz bu rasmni qabul qilmadi. Boshqasini yuklashingiz mumkin.</p>'
+    :c?`<p class="phst ok">✓ Tasdiqlandi</p><p>${p.av==='photo'?'Sinfdoshlaringiz endi rasmingizni ko‘radi.':'Uni taqish uchun «📷 O‘z rasmim»ni tanlang.'}</p>`:'<p>O‘z rasmingizni yuklang. Ustoz tasdiqlagach, sinfdoshlaringiz ham ko‘radi.</p>';
+  return `<div class="phc"><h4 class="avh">📷 O‘z rasmingiz</h4><div class="phc-r">${c?`<button class="avc ${p.av==='photo'?'on':''}" data-av="photo" aria-label="O‘z rasmim"><span class="avi ph"><img class="avph" src="${esc(phSrc(c))}" alt="" decoding="async" data-i="${nm}"></span><small>📷 O‘z rasmim</small></button>`:''}${st==='wait'&&n?`<span class="phwait"><span class="avi ph"><img class="avph" src="${esc(phSrc(n))}" alt="" decoding="async" data-i="${nm}"></span><small>Yangi rasm</small></span>`:''}
+    <div class="phc-t">${line}<div class="phc-b">${can?`<button type="button" class="btn ${c||n?'ghost':'red'}" id="phPick">📷 ${c||n?'Boshqa rasm yuklash':'Rasm yuklash'}</button>`:''}${c||n?'<button type="button" class="btn ghost" id="phDel">Olib tashlash</button>':''}</div></div></div>${can?'<input type="file" accept="image/*" id="phIn" hidden>':''}</div>`}
+/* a picked file -> a 256x256 data URL (null = not a picture this browser can open) */
+async function phMake(f){let src=null,w=0,h=0,u='';
+  try{if(window.createImageBitmap){src=await createImageBitmap(f);w=src.width;h=src.height}}catch(e){src=null}
+  if(!src){try{u=URL.createObjectURL(f);src=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});w=src.naturalWidth;h=src.naturalHeight}catch(e){src=null}}
+  try{if(!src||!w||!h)return null;
+    const s=Math.min(w,h),cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,256,256);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,256,256);
+    let d=cv.toDataURL('image/webp',.8);
+    if(/^data:image\/webp;/.test(d)){if(d.length>PH_MAX)d=cv.toDataURL('image/webp',.5)}
+    else for(const q of [.85,.7,.55,.4]){d=cv.toDataURL('image/jpeg',q);if(d.length<=PH_MAX)break}
+    return /^data:image\/(webp|jpeg);base64,/.test(d)&&d.length<=PH_MAX?d:null}
+  catch(e){return null}
+  finally{try{if(src&&src.close)src.close()}catch(e){}if(u)URL.revokeObjectURL(u)}}
+const phErr=j=>!j?'Yuborilmadi. Internetni tekshiring.':j.error==='limit'?'Bugun 5 marta yukladingiz. Ertaga yana urinib ko‘ring.'
+  :j.error==='locked'?`O‘z rasm ⚡ Faol o‘quvchi (${PH_KM} km) darajasidan ochiladi.`:j.error==='bad'?'Bu rasmni yuborib bo‘lmadi. Boshqa rasm tanlang.'
+  :'Rasm yuklash hozircha ishlamayapti. Keyinroq urinib ko‘ring.';
+/* the preview: the picture as classmates will see it (round, in the student's frame), "Boshqa rasm" / "Yuborish" */
+async function phUpload(f){const d=await phMake(f);
+  if(!d){sfx('lock');toast('Bu rasmni ochib bo‘lmadi. Boshqa rasm tanlang.');return}
+  const fr=frOf(P.fr,(P.xp||{}).T||0);
+  modal(`<h3>Rasmingiz shunday ko‘rinadi</h3><div class="phprev"><span class="avf f-${fr} zxl" aria-hidden="true">${fr==='afsona'||fr==='galaktika'?'<i class="spark"></i>':''}<span class="avi ph"><img class="avph" src="${d}" alt=""></span></span></div>
+    <p class="muted phnote">Ustoz tasdiqlagach, sinfdoshlaringiz ham ko‘radi.</p><input type="file" accept="image/*" id="phIn2" hidden>`,
+    [{t:'Boshqa rasm',keep:true,f:()=>{const i=$('#phIn2');if(i)i.click();return false}},
+     {t:'Yuborish',cls:'red',keep:true,f:async()=>{let j=null;try{j=await cpost({action:'setPhoto',id:U.id,t:U.t,img:d})}catch(e){}
+       if(!j||!j.ok){sfx('lock');toast(phErr(j));return false}
+       P.ph=j.ph||{c:(P.ph||{}).c||'',n:'',st:'wait'};store(ST+'p:'+U.id,JSON.stringify(P));sfx('done');toast('Rasm yuborildi. Ustoz tekshiradi.');
+       closeModals();drawMe();avPick();const k=$('.modal-bg .phc');if(k)k.scrollIntoView({block:'center'});return false}}]);
+  const i2=$('#phIn2');if(i2)i2.onchange=()=>{const g=i2.files&&i2.files[0];i2.value='';if(g)phUpload(g)}}
+/* "Olib tashlash": both photos go (the shown one and the waiting one); a picture that was the photo becomes the initials */
+function phDel(){modal(`<h3>Rasmingizni olib tashlaysizmi?</h3><p class="muted" style="margin-top:6px">Yuklagan rasmlaringiz (ko‘rinayotgani ham, kutayotgani ham) o‘chiriladi.</p>`,
+  [{t:'Bekor qilish'},{t:'Olib tashlash',cls:'red',keep:true,f:async()=>{let j=null;try{j=await cpost({action:'delPhoto',id:U.id,t:U.t})}catch(e){}
+    if(!j||!j.ok){toast('Saqlanmadi. Internetni tekshiring.');return false}
+    delete P.ph;if(P.av==='photo')P.av='';(P.board||[]).forEach(r=>{if(r.me){if(r.a==='photo')r.a='';delete r.ph}});
+    store(ST+'p:'+U.id,JSON.stringify(P));closeModals();drawMe();toast('Rasm olib tashlandi')}}])}
+function bindPhCard(){const i=$('#phIn'),b=$('#phPick'),d=$('#phDel');
+  if(b&&i)b.onclick=()=>i.click();
+  if(i)i.onchange=()=>{const f=i.files&&i.files[0];i.value='';if(f)phUpload(f)};
+  if(d)d.onclick=phDel}
+/* the rank-up moment (design §9, mockup part 5): the rank from the server's km against the rank this phone saw last (ST+'rk:'+id).
+   Never seen: kept silently (the update card says what is new). Higher: the window, once: the old frame turns into the new one, the new
+   rank, frame and pictures ("📷" at 150 km), confetti and the big sound; "Ramkani taqish" only for a frame picked by hand (it sets Avto).
+   Lower (a recount): kept silently. No km are given. It waits while another window is open (never two at once) */
+function rkCheck(){if(G3||!P||!U||!P.xp||!P.student)return;const k=ST+'rk:'+U.id,li=lvIdx(P.xp.T||0),s=store(k),o=s==null||s===''?-1:+s;
+  if(!(o>=0)||o>=li){if(o!==li)store(k,String(li));return}
+  if($('.giftbg')||$('.rkup')||$('.modal-bg'))return;
+  store(k,String(li));rkShow(o,li)}
+function rkShow(o,li){const r=RK14[li],s=P.student,ph=P.ph&&P.ph.c,hand=typeof P.fr==='string'&&RKI[P.fr]!=null,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pics=RKX.slice(o+1,li+1).map(x=>x[2]).filter(k=>k&&AVS[k]),up=f=>avHTML(P.av,s.name,f,'xl',ph);
+  const d=document.createElement('div');d.className='rkup';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Yangi daraja');
+  d.innerHTML=`<div class="lvup${still?' go done':''}"><small>${RK14[o][0]} → ${r[0]} km</small><h3>Yangi daraja!</h3><div class="stage"><span class="flash"></span><span class="upav">${up(still?RKX[li][0]:RKX[o][0])}</span></div>
+    <div class="nm later">${r[1]} ${esc(r[2])}</div><div class="ln later">Yangi ramka: <b>${esc(RKX[li][1])}</b></div>
+    ${pics.length?`<div class="ln later">${pics.map(k=>`<img src="img/av/${k}.webp" alt="">`).join('')}<span>${pics.length>1?'Yangi rasmlar ochildi':'Yangi rasm ochildi'}: <b>${pics.map(k=>esc(AVS[k][2])).join(', ')}</b></span></div>`:''}
+    ${o<4&&li>=4&&s.type!=='guest'?'<div class="ln later">📷 O‘z rasmingizni qo‘yish mumkin</div>':''}
+    <div class="bt later${hand?'':' one'}">${hand?'<button class="btn red" type="button" data-wear>Ramkani taqish</button>':''}<button class="btn" type="button" data-close>Ajoyib!</button></div></div>`;
+  document.body.appendChild(d);const card=d.querySelector('.lvup');sfx('grand');
+  if(!still){requestAnimationFrame(()=>card.classList.add('go'));setTimeout(confetti,1050);
+    setTimeout(()=>{const u=d.querySelector('.upav');if(u)u.innerHTML=up(RKX[li][0])},1250);setTimeout(()=>card.classList.add('done'),1500)}
+  const onKey=e=>{if(e.key==='Escape')close()},close=()=>{d.remove();document.removeEventListener('keydown',onKey)};
+  document.addEventListener('keydown',onKey);
+  d.onclick=e=>{if(e.target===d||e.target.closest('[data-close]')){sfx('tap');close()}};
+  const w=d.querySelector('[data-wear]');if(w)w.onclick=async()=>{close();const old=P.fr;delete P.fr;store(ST+'p:'+U.id,JSON.stringify(P));drawMe();
+    try{const j=await cpost({action:'setFr',id:U.id,t:U.t,fr:''});if(!j||!j.ok)throw 0;toast('Yangi ramka taqildi')}
+    catch(e){P.fr=old;store(ST+'p:'+U.id,JSON.stringify(P));drawMe();toast('Saqlanmadi. Internetni tekshiring.')}};
+  setTimeout(()=>{const x=d.querySelector('[data-close]');if(x)x.focus()},still?0:1500)}
+/* the update card (design §9): once per student and phone (ST+'pf2:'+id), on the home page, in the style of the 30.11 race card */
+function pf2Card(p){if(G3||!U||!p||!p.student||store(ST+'pf2:'+U.id))return '';const km=(p.xp||{}).T||0,r=RK14[lvIdx(km)];
+  return `<section class="card xpnew pf2new" aria-label="Profil yangilandi"><div class="pf2new-r">${avHTML(p.av,p.student.name,frOf(p.fr,km),'md',p.ph&&p.ph.c)}<div><b>✨ Profil yangilandi: 14 daraja, yangi ramkalar va 3D rasmlar</b>
+    <p>Siz hozir: <b>${r[1]} ${esc(r[2])}</b> · ${km} km. Har bir yangi daraja — yangi ramka va yangi rasm.${p.student.type==='guest'?'':' 150 km dan o‘z rasmingizni ham qo‘yishingiz mumkin.'}</p></div></div>
+    <div class="xpn-b"><button class="btn ghost" id="pf2Ok" type="button">Tushunarli</button><a class="btn red" href="#/me/profil" id="pf2Go">Ko‘rish</a></div></section>`}
+/* a bottom sheet (the classmate card, the share picture): ✕, "Yopish", the backdrop, Esc and a page change close it; one at a time */
+let MXC=null;
+function bsheet(html,label,onClose){if(MXC)MXC();const prev=document.activeElement,d=document.createElement('div');d.className='mxs-bg';
+  d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label',label||'');
+  d.innerHTML=`<div class="mxs"><span class="mxs-grab" aria-hidden="true"></span><button class="mxs-x" type="button" aria-label="Yopish" data-close>✕</button>${html}<button class="btn ghost block" type="button" data-close>Yopish</button></div>`;
+  const onKey=e=>{if(e.key==='Escape')close()},close=()=>{if(MXC!==close)return;MXC=null;d.remove();document.removeEventListener('keydown',onKey);removeEventListener('hashchange',close);
+    if(onClose)onClose();try{if(prev&&prev.focus)prev.focus()}catch(e){}};
+  MXC=close;document.addEventListener('keydown',onKey);addEventListener('hashchange',close);d.onclick=e=>{if(e.target===d||e.target.closest('[data-close]'))close()};
+  document.body.appendChild(d);const x=d.querySelector('.mxs-x');if(x)x.focus();return d}
+/* the classmate card (design §9): a runner or a list row of the race; only the board rows (the student's own group). The gap: this
+   week's km in Hafta poygasi, all km in Umumiy marafon */
+function lgSheet(r,k,R){const me=R.find(x=>x.me),wk=k==='w',li=lvIdx(r.t),c=RKC[li],g=me&&!r.me?(wk?(+r.w||0)-(+me.w||0):(+r.t||0)-(+me.t||0)):0;
+  const msg=r.me?'Bu sizning kartangiz — sinfdoshlaringiz shuni ko‘radi.':!me?'':(g>0?`Sizdan ${g} km oldinda`:g<0?`Sizdan ${-g} km orqada`:'Siz bilan teng')+` <small>(${wk?'bu hafta':'jami'})</small>`;
+  bsheet(`${avHTML(r.a,r.n,frOf(r.f,r.t),'xl',r.ph)}<h3>${esc(r.n)}</h3><span class="rkchip" style="--rk2:${c[1]};--rk3:${c[2]}">${RK14[li][1]} ${esc(RK14[li][2])}</span>
+    <div class="mxst"><div><b>${+r.t||0}</b><small>jami km</small></div>${typeof r.w==='number'?`<div><b>${r.w}</b><small>bu hafta</small></div>`:''}${typeof r.s==='number'?`<div><b>🔥 ${r.s}</b><small>kun ketma-ket</small></div>`:''}</div>
+    ${msg?`<p class="mxmsg">${msg}</p>`:''}`,r.n)}
+function bindLg(){const w=lgWeek(P),k=w&&store(ST+'lgv:'+(U&&U.id))!=='t'?'w':'t',R=lgRank(P.board||[],k);
+  document.querySelectorAll('[data-lgi]').forEach(e=>{const r=R[+e.dataset.lgi];if(!r)return;const open=()=>{sfx('tap');lgSheet(r,k,R)};
+    e.onclick=open;e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();open()}}})}
+/* the share picture (design §9, mockup part 7): 1080x1350 drawn here after the fonts load; then the phone's share sheet with the PNG
+   where it can share files, else a sheet with the picture and "Saqlash". A photo is drawn with crossOrigin (the server allows it), so
+   the picture can still be saved. Nothing goes to the server */
+const FRING={oddiy:['l','#E4E7ED','#AEB6C3'],kumush:['c','#F8FAFC','#A7B0BE','#EEF2F7','#8792A4','#F8FAFC'],moviy:['l','#8FB2F7','#2457D6'],
+  kompas:['c','#2DD4BF','#0F766E','#2DD4BF','#0F766E','#2DD4BF'],yashil:['l','#5BE08F','#159947'],tezlik:['l','#FF8A4C','#E3101F'],
+  olov:['c','#FFB300','#FF6B00','#E3101F','#FF6B00','#FFB300'],xarita:['l','#38BDF8','#1E3A8A'],olmos:['c','#7DD3FC','#A78BFA','#F0ABFC','#67E8F9','#7DD3FC'],
+  oltin:['c','#FFE08A','#F59E0B','#FFF6CF','#D97706','#FFE08A'],qalqon:['l','#A3B1C6','#2F3D52'],afsona:['c','#A855F7','#F5B700','#EC4899','#F5B700','#A855F7'],
+  orbita:['l','#312E81','#0B1022'],galaktika:['c','#7C3AED','#2563EB','#06B6D4','#EC4899','#7C3AED']};
+const FEMB={kompas:'🧭',yashil:'⚡',tezlik:'🏃',olov:'🔥',xarita:'🗺️',olmos:'💎',oltin:'👑',qalqon:'🛡️',afsona:'🌟',orbita:'🪐',galaktika:'🌌'};
+const imgLoad=(src,cors)=>new Promise(ok=>{const i=new Image();if(cors)i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
+function rrect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+async function shareDraw(){const s=P.student,x=P.xp||{T:0},a=actOf(P),li=lvIdx(x.T||0),r=RK14[li],f=frOf(P.fr,x.T||0),c=RKC[li];
+  const wk=lgWeek(P),me=wk?lgRank(P.board||[],'w').find(z=>z.me):null,ph=P.av==='photo'&&P.ph&&P.ph.c,av=Object.prototype.hasOwnProperty.call(AVS,P.av)?AVS[P.av]:null;
+  try{if(document.fonts&&document.fonts.load)await Promise.all(['700 80px Oswald','600 30px Inter','700 30px Inter','800 60px Inter'].map(q=>document.fonts.load(q)))}catch(e){}
+  const pic=ph?await imgLoad(phSrc(ph),true):av?await imgLoad('img/av/'+P.av+'.webp'):null;
+  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),F=(w,px,o)=>`${w} ${px}px ${o?'Oswald':'Inter'},system-ui,sans-serif`;
+  const bg=g.createLinearGradient(W*.42,0,W*.58,H);bg.addColorStop(0,'#141B2D');bg.addColorStop(.6,'#1E2A4A');bg.addColorStop(1,'#2B1730');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.fillStyle='#E3101F';g.fillRect(0,0,W,140);g.fillStyle='#fff';g.textBaseline='middle';g.textAlign='left';g.font=F(700,72,1);g.fillText('EDUNEST',64,74);
+  g.textAlign='right';g.globalAlpha=.9;g.font=F(700,34);g.fillText('Multi-Level',W-64,76);g.globalAlpha=1;
+  const cx=W/2,cy=440,R=190,ir=R*.88,fr=FRING[f]||FRING.oddiy;let rg;
+  if(fr[0]==='c'&&g.createConicGradient)rg=g.createConicGradient(0,cx,cy);else rg=g.createLinearGradient(cx-R,cy-R,cx+R,cy+R);
+  fr.slice(1).forEach((col,i,A)=>rg.addColorStop(i/(A.length-1),col));
+  if(f==='qalqon'){g.beginPath();g.arc(cx,cy,R+12,0,Math.PI*2);g.fillStyle='#F5B700';g.fill()}
+  g.beginPath();g.arc(cx,cy,R,0,Math.PI*2);g.fillStyle=rg;g.fill();
+  g.save();g.beginPath();g.arc(cx,cy,ir,0,Math.PI*2);g.closePath();g.fillStyle=ph?'#E5E7EB':av?av[1]:'#FDE8EA';g.fill();g.clip();g.textAlign='center';g.textBaseline='middle';
+  if(pic&&ph){const m=Math.min(pic.naturalWidth,pic.naturalHeight);g.drawImage(pic,(pic.naturalWidth-m)/2,(pic.naturalHeight-m)/2,m,m,cx-ir,cy-ir,ir*2,ir*2)}
+  else if(pic){const d=ir*1.6;g.drawImage(pic,cx-d/2,cy-d/2,d,d)}
+  else if(av){g.font=F(400,Math.round(ir*1.05));g.fillText(av[0],cx,cy+ir*.06)}
+  else{g.fillStyle='#E3101F';g.font=F(800,Math.round(ir*.78));g.fillText(initials(s.name),cx,cy+ir*.04)}
+  g.restore();g.beginPath();g.arc(cx,cy,ir,0,Math.PI*2);g.lineWidth=6;g.strokeStyle='rgba(255,255,255,.92)';g.stroke();
+  if(FEMB[f]){g.font=F(400,Math.round(R*.5));g.textAlign='center';g.textBaseline='middle';g.fillText(FEMB[f],cx+R*.74,cy+R*.74)}
+  g.fillStyle='#fff';g.textAlign='center';g.textBaseline='alphabetic';let fs=64;g.font=F(800,fs);while(fs>34&&g.measureText(s.name).width>W-120){fs-=4;g.font=F(800,fs)}g.fillText(s.name,cx,760);
+  const chip=r[1]+' '+r[2];g.font=F(800,38);const cw=g.measureText(chip).width+64;rrect(g,cx-cw/2,800,cw,72,36);g.fillStyle=c[1];g.fill();g.fillStyle=c[2];g.textBaseline='middle';g.fillText(chip,cx,838);
+  const kmS=String(x.T||0);g.textBaseline='alphabetic';g.font=F(700,190,1);const kw=g.measureText(kmS).width;g.font=F(600,60);const uw=g.measureText(' km').width,kx=cx-(kw+uw)/2;
+  g.textAlign='left';g.fillStyle='#fff';g.font=F(700,190,1);g.fillText(kmS,kx,1075);g.globalAlpha=.75;g.font=F(600,60);g.fillText(' km',kx+kw,1075);g.globalAlpha=1;
+  const chips=['🔥 '+a.cur+' kun ketma-ket'];if(me&&me.p)chips.push('🏁 Hafta poygasi: '+me.p+'-o‘rin');
+  g.font=F(700,32);g.textBaseline='middle';g.textAlign='center';const ws=chips.map(t=>g.measureText(t).width+52),tot=ws.reduce((q,w)=>q+w,0)+18*(chips.length-1);let px=cx-tot/2;
+  chips.forEach((t,i)=>{rrect(g,px,1112,ws[i],62,20);g.fillStyle='rgba(255,255,255,.12)';g.fill();g.fillStyle='#fff';g.fillText(t,px+ws[i]/2,1144);px+=ws[i]+18});
+  g.fillStyle='rgba(255,255,255,.12)';g.fillRect(0,1232,W,2);g.fillStyle='#C9D3EA';g.font=F(600,32);g.fillText('toxirovteacher.github.io/edunest-multilevel',cx,1292);
+  return cv}
+async function shareCard(){const b=$('#pfShare');if(b){if(b.disabled)return;b.disabled=true}
+  try{const cv=await shareDraw(),blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));if(!blob)throw 0;
+    const file=new File([blob],'edunest-profil.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.share){let can=false;try{can=navigator.canShare({files:[file]})}catch(e){}
+      if(can){try{await navigator.share({files:[file],title:'EDUNEST'});return}catch(e){if(e&&e.name==='AbortError')return}}}
+    const url=URL.createObjectURL(blob);
+    bsheet(`<h3>Profilingiz rasmi</h3><img class="shimg" src="${url}" alt="Profil rasmi" width="1080" height="1350"><p class="muted" style="margin:0">Rasmni bosib turing → Saqlash</p><a class="btn red block" href="${url}" download="edunest-profil.png">Saqlash</a>`,'Ulashish',()=>URL.revokeObjectURL(url))}
+  catch(e){toast('Rasm tayyorlanmadi. Qayta urinib ko‘ring.')}
+  finally{if(b)b.disabled=false}}
+/* the picture picker: everyone's 19, the streak gifts (days in a row), the rank pictures (km), the own-photo card. The worn picture is never
+   shown locked (earned stays earned) and tapping it changes nothing; a locked one says what opens it and sends nothing */
+function avPick(){if(G3)return avPickG3();
+  const a=actOf(P),cur=P.av||'',km=(P.xp||{}).T||0,nw=avNew();
+  const cell=(k,why)=>{const v=AVS[k],on=k===cur,lk=!!why&&!on;
+    return `<button class="avc ${on?'on':''} ${lk?'lock':''}" data-av="${k}" ${lk?`aria-disabled="true" data-why="${why}"`:''} aria-label="${esc(v[2])}"><span class="avi em" style="background:${v[1]}"><img class="avim" src="img/av/${k}.webp" alt="" decoding="async" data-e="${v[0]}"></span><small>${lk?'🔒 '+why:esc(v[2])}</small>${nw&&AVNEW.indexOf(k)>=0?'<span class="avnew">YANGI</span>':''}</button>`};
+  modal(`<h3>Rasmingizni tanlang</h3><p class="muted" style="margin:4px 0 10px">Rasmlar ketma-ket kirgan kunlar va yangi darajalar uchun sovg‘a bo‘lib ochiladi.</p>
+    <div class="pk2"><h4 class="avh">Hammaga ochiq</h4><div class="avg">${Object.keys(AVS).filter(k=>!AVS[k][3]&&RKPIC[k]==null).map(k=>cell(k,'')).join('')}</div>
+    <h4 class="avh">Ketma-ket kunlar sovg‘asi</h4><div class="avg">${GIFTS.map(g=>cell(g[2],a.best<g[0]?g[0]+' kun':'')).join('')}</div>
+    <h4 class="avh">Daraja sovg‘asi</h4><div class="avg">${RKX.filter(r=>r[2]).map(r=>cell(r[2],km<RKPIC[r[2]]?RKPIC[r[2]]+' km':'')).join('')}</div>
+    ${phCardHTML(P)}</div>
+    <button class="btn ghost block" data-av="" style="margin-top:10px">Bosh harflar (${esc(initials(P.student.name))})</button>`,[{t:'Yopish'}]);$('.modal-bg').classList.add('mtall');
+  document.querySelectorAll('.modal-bg [data-av]').forEach(b=>b.onclick=async()=>{const k=b.dataset.av,why=b.dataset.why;
+    if(why){sfx('lock');toast(/kun$/.test(why)?`Bu rasm ${parseInt(why,10)} kun ketma-ket kirsangiz ochiladi`:`Bu rasm ${why} dan ochiladi`);return}
+    if(k===cur){closeModals();return}
+    sfx('tap');const old=P.av;P.av=k;store(ST+'p:'+U.id,JSON.stringify(P));closeModals();drawMe();
+    try{const j=await cpost({action:'setAv',id:U.id,t:U.t,av:k});if(!j||!j.ok)throw 0;toast('Rasm saqlandi')}catch(e){P.av=old;store(ST+'p:'+U.id,JSON.stringify(P));drawMe();toast('Saqlanmadi. Internetni tekshiring.')}});
+  bindPhCard()}
+/* the frame picker: Avto (always the newest rank's frame) or any frame whose km the student has reached; a worn frame is never shown
+   locked (earned stays earned) and tapping it changes nothing; a locked one says its km and sends nothing */
+function frPick(){const km=(P.xp||{}).T||0,cur=typeof P.fr==='string'&&RKI[P.fr]!=null?P.fr:'',s=P.student,ph=P.ph&&P.ph.c;
+  const cell=(r,i)=>{const on=r[0]===cur,lk=km<RK14[i][0]&&!on;
+    return `<button class="frc ${on?'on':''} ${lk?'lock':''}" data-fr="${r[0]}" ${lk?`aria-disabled="true" data-why="${RK14[i][0]}"`:''} aria-label="${esc(r[1])}">${avHTML(P.av,s.name,r[0],'md',ph)}<small>${lk?'🔒 '+RK14[i][0]+' km':esc(r[1])}</small></button>`};
+  modal(`<h3>Ramkangizni tanlang</h3><p class="muted" style="margin:4px 0 10px">Yetib kelgan darajalaringizning istalgan ramkasini taqing yoki “Avto”ni qoldiring.</p>
+    <button class="autochip ${cur?'':'on'}" data-fr="">⟳ Avto: har doim eng yangi daraja</button>
+    <div class="frg">${RKX.map(cell).join('')}</div>`,[{t:'Yopish'}]);$('.modal-bg').classList.add('mtall');
+  document.querySelectorAll('.modal-bg [data-fr]').forEach(b=>b.onclick=async()=>{const k=b.dataset.fr,why=b.dataset.why;
+    if(why){sfx('lock');toast(`Bu ramka ${why} km dan ochiladi`);return}
+    if(k===cur){closeModals();return}
+    sfx('tap');const old=P.fr;if(k)P.fr=k;else delete P.fr;store(ST+'p:'+U.id,JSON.stringify(P));closeModals();drawMe();
+    try{const j=await cpost({action:'setFr',id:U.id,t:U.t,fr:k});if(!j||!j.ok)throw 0;toast(k?'Ramka saqlandi':'Avto: ramka darajangiz bilan almashadi')}
+    catch(e){if(old)P.fr=old;else delete P.fr;store(ST+'p:'+U.id,JSON.stringify(P));drawMe();toast('Saqlanmadi. Internetni tekshiring.')}})}
 /* a new streak gift: the box shakes, opens, shows the avatar, the badge and the XP */
 function giftCheck(){if(!P||!P.act||!U)return;const k=ST+'gifts:'+U.id;let seen=[];try{seen=JSON.parse(store(k)||'[]')||[]}catch(e){}
-  const got=P.act.gifts||[],nw=got.filter(g=>!seen.includes(g));if(!nw.length||$('.giftbg'))return;
+  const got=P.act.gifts||[],nw=got.filter(g=>!seen.includes(g));if(!nw.length||$('.giftbg')||$('.rkup'))return;
   store(k,JSON.stringify(got));const g=GIFTS.find(x=>x[0]===Math.max(...nw));if(!g)return;const av=AVS[g[2]];
   const gx=GIFTS.filter(x=>nw.includes(x[0])).reduce((q,x)=>q+x[1],0);   /* two milestones reached at once (e.g. 3 and 7 days): both XP shown */
   const d=document.createElement('div');d.className='giftbg';d.setAttribute('role','dialog');d.setAttribute('aria-label','Sovg‘a');
@@ -2340,7 +2594,7 @@ function tRows(){
     const ac=actT(s.id),rs=rsT(s.id);
     return{s,done:+b.done||0,last:Math.max(b.last||0,ac.last||0,rs.last||0),sdone,stot,xp:xpOf(s.id).T,rank:rk[s.id],ac,rs}});
 }
-const TTABS=[['students','O‘quvchilar'],['act','Faollik'],['assign','Topshiriqlar'],...(G3?[]:[['tasks','Vazifalar']]),['league','Reyting'],...(G3?[]:[['ai','AI Writing'],['guests','Mehmonlar']]),['settings','Sozlamalar']];
+const TTABS=[['students','O‘quvchilar'],['act','Faollik'],['assign','Topshiriqlar'],...(G3?[]:[['tasks','Vazifalar']]),['league','Reyting'],...(G3?[]:[['ai','AI Writing'],['guests','Mehmonlar'],['photos','Rasmlar']]),['settings','Sozlamalar']];
 async function teacherHome(tab){
   document.body.classList.remove('st-mode');
   tab=TTABS.some(t=>t[0]===tab)?tab:'students';ui.ttab=tab;setBack(null);
@@ -2358,12 +2612,12 @@ async function teacherHome(tab){
       <div class="card kpi"><div class="l">Bugun kirganlar</div><div class="v">${st.filter(r=>r.ac.today).length}</div><div class="muted ks">shu hafta ${st.filter(r=>r.ac.d7>0).length} o‘quvchi</div></div>
       <div class="card kpi"><div class="l">Jami ${XU}</div><div class="v">${rows.reduce((s,r)=>s+r.xp,0)}</div><div class="muted ks">hamma o‘quvchilar</div></div>
     </div>
-    <div class="ttabs">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" data-t="${k}">${l}${k==='guests'?` <b>${gu.length}</b>`:k==='assign'?` <b>${TD.assignments.filter(a=>!a.hidden).length+(G3?0:1)}</b>`:k==='tasks'&&TD.todo?` <b>${(TD.tasks||[]).filter(t=>!t.hidden&&t.due>Date.now()).length}</b>`:''}</button>`).join('')}
+    <div class="ttabs">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" data-t="${k}">${l}${k==='guests'?` <b>${gu.length}</b>`:k==='assign'?` <b>${TD.assignments.filter(a=>!a.hidden).length+(G3?0:1)}</b>`:k==='tasks'&&TD.todo?` <b>${(TD.tasks||[]).filter(t=>!t.hidden&&t.due>Date.now()).length}</b>`:k==='photos'&&TD.phw?` <b>${TD.phw}</b>`:''}</button>`).join('')}
       <div style="flex:1"></div><button class="btn ghost" id="tRef">Yangilash</button></div>
     <div id="tBody"></div></div>`;
   document.querySelectorAll('.ttabs [data-t]').forEach(b=>b.onclick=()=>go('#/teacher/'+b.dataset.t));
   $('#tRef').onclick=()=>{TD=null;teacherHome(tab)};
-  if(tab==='assign')tAssign();else if(tab==='tasks')tTasks();else if(tab==='league')tLeague();else if(tab==='settings')tSettings();else if(tab==='ai')tAI();else if(tab==='act')tAct();else tList(tab==='guests'?gu:st,tab==='guests');
+  if(tab==='assign')tAssign();else if(tab==='tasks')tTasks();else if(tab==='league')tLeague();else if(tab==='settings')tSettings();else if(tab==='ai')tAI();else if(tab==='act')tAct();else if(tab==='photos')tPhotos();else tList(tab==='guests'?gu:st,tab==='guests');
 }
 /* ---------- AI Writing (Gemini): settings + every check students made ---------- */
 const AI_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z"/></svg>';
@@ -2440,7 +2694,7 @@ function tList(rows,guests){
     if($('#rsChips'))$('#rsChips').innerHTML=chips();
     $('#tTbl').innerHTML=r.length?`<label class="muted" style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;margin:0 0 6px 16px"><input type="checkbox" class="rs-ck" id="rsAll" ${r.every(x=>sel.has(x.s.id))?'checked':''}> Hammasini tanlash (${r.length})</label>`+r.map(x=>`<div class="card srow rsrow${guests?'':' wact'}">
       <input type="checkbox" class="rs-ck" data-ck="${esc(x.s.id)}" ${sel.has(x.s.id)?'checked':''} aria-label="${esc(x.s.name)} ni tanlash">
-      <div class="sav avw">${avHTML((TD.av||{})[x.s.id],x.s.name,lvIdx(x.xp),'sm')}</div>
+      <div class="sav avw">${avHTML((TD.av||{})[x.s.id],x.s.name,frOf((TD.fr||{})[x.s.id],x.xp),'sm',(TD.ph||{})[x.s.id])}</div>
       <div class="sn"><b>${esc(x.s.name)}${isNewS(x.s)?'<span class="rs-new">YANGI</span>':''}</b><small>${guests?(x.s.joined?'kelgan: '+new Date(x.s.joined).toLocaleDateString('en-GB'):'mehmon'):`ID ${esc(x.s.id)}, ${esc(x.s.group)}, ${x.s.hasPin?'parol bor':x.s.tg?'Telegram':'<span class="nopin">hali kirmagan</span>'}${x.s.tgu?', '+esc(x.s.tgu):x.s.tg?', Telegram ✓':''}`}</small></div>
       <div class="sp2"><b>${x.xp} ${XU}</b><small>${x.rank?x.rank+'-o‘rin':''}</small></div>
       <div class="sp2 ${G3?'hide':''}"><b>${x.done}/${BOOSTER_TESTS}</b><div class="minibar"><b style="width:${x.done/BOOSTER_TESTS*100}%"></b></div><small>Booster</small></div>
@@ -2455,7 +2709,7 @@ function tList(rows,guests){
     document.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>{f.g=b.dataset.fg;draw()});
     bulk();if(LC&&!guests)LC.sync(r.map(x=>x.s));
   };
-  $('#tBody').innerHTML=`${guests?'':'<div class="rs-chips" id="rsChips"></div>'}<div class="tfil">
+  $('#tBody').innerHTML=`${guests||G3||!TD.phw?'':`<a class="phline" href="#/teacher/photos">📷 ${TD.phw} ta yangi rasm <span>Ko‘rish →</span></a>`}${guests?'':'<div class="rs-chips" id="rsChips"></div>'}<div class="tfil">
     <input id="tQ" placeholder="Ism, ID yoki telefon" value="${esc(f.q)}" aria-label="Qidirish">
     <select id="tS" aria-label="Tartib"><option value="xp">${XU} bo‘yicha</option><option value="name" ${f.sort==='name'?'selected':''}>Ism bo‘yicha</option><option value="new" ${f.sort==='new'?'selected':''}>Yangi qo‘shilganlar</option><option value="done" ${f.sort==='done'?'selected':''}>Booster bo‘yicha</option><option value="last" ${f.sort==='last'?'selected':''}>Oxirgi faollik</option><option value="act" ${f.sort==='act'?'selected':''}>Eng faollar (7 kun)</option><option value="acc" ${f.sort==='acc'?'selected':''}>O‘rtacha natija</option><option value="lazy" ${f.sort==='lazy'?'selected':''}>Uzoq kirmaganlar</option></select>
     ${guests?'':'<button class="btn red" id="tImp">+ O‘quvchi qo‘shish</button>'}${guests||!LC?'':LC.btn('list')}
@@ -2464,6 +2718,26 @@ function tList(rows,guests){
   if($('#tImp'))$('#tImp').onclick=()=>addStudentBox();
   draw();
 }
+/* the Ustoz "Rasmlar" tab (Profil 2.0, design §8): the photos waiting first (large, ✓ Tasdiqlash / ✗ Rad etish), then the approved
+   ones (Olib tashlash, after a question). Until the server has it (api v18 + migration 004) it says so */
+async function tPhotos(){const B=$('#tBody');B.innerHTML='<div class="loading" style="margin-top:30px"><div class="spin"></div>Yuklanmoqda…</div>';
+  let j=null;try{j=await cget({action:'tphotos',key:U.pass},25000)}catch(e){}
+  if(!j||!j.ok||!Array.isArray(j.photos)){B.innerHTML=j?'<div class="card sec phempty"><h3>Rasmlar hozircha yoqilmagan</h3><p class="muted">Server yangilangach, o‘quvchilar yuklagan rasmlar shu yerda chiqadi.</p></div>'
+    :'<div class="card sec phempty"><h3>Rasmlar yuklanmadi</h3><p class="muted">Internetni tekshiring, so‘ng «Yangilash»ni bosing.</p></div>';return}
+  const L=j.photos,W=L.filter(x=>x.st==='wait'&&x.n),A=L.filter(x=>x.c);
+  const card=(x,w)=>`<div class="card phx ${w?'wait':''}" data-id="${esc(x.id)}"><img class="phbig" src="${esc(phSrc(w?x.n:x.c))}" alt="${esc(x.name)}" loading="lazy" decoding="async">
+    <div class="phx-t"><b>${esc(x.name)}</b><small>${esc(x.group)} · ID ${esc(x.id)}${(w?x.at:x.ok)?' · '+esc(agoUz(w?x.at:x.ok)):''}</small></div>
+    <div class="phx-b">${w?`<button class="btn red" data-ph="ok" data-id="${esc(x.id)}">✓ Tasdiqlash</button><button class="btn ghost" data-ph="no" data-id="${esc(x.id)}">✗ Rad etish</button>`
+      :`<button class="btn ghost" data-ph="del" data-id="${esc(x.id)}">Olib tashlash</button>`}</div></div>`;
+  B.innerHTML=`<p class="muted phhint">O‘quvchi yuklagan rasm siz tasdiqlaguncha sinfdoshlariga ko‘rinmaydi.</p>
+    <h2 class="sech">Yangi rasmlar (${W.length})</h2>${W.length?`<div class="phgrid">${W.map(x=>card(x,1)).join('')}</div>`:'<p class="muted empty">Hozircha yangi rasm yo‘q.</p>'}
+    <h2 class="sech">Tasdiqlangan rasmlar (${A.length})</h2>${A.length?`<div class="phgrid ok">${A.map(x=>card(x,0)).join('')}</div>`:'<p class="muted empty">Hali tasdiqlangan rasm yo‘q.</p>'}`;
+  B.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{const id=b.dataset.id,st=b.dataset.ph;
+    const send=async()=>{b.disabled=true;let r=null;try{r=await cpost({action:'tphoto',key:U.pass,id,st})}catch(e){}
+      toast(r&&r.ok?(st==='ok'?'Tasdiqlandi':st==='no'?'Rad etildi':'Olib tashlandi'):r&&r.error==='none'?'Bu rasm allaqachon o‘zgargan':'Saqlanmadi. Qayta urining.');
+      TD=null;teacherHome('photos')};
+    if(st==='del')modal('<h3>Rasmni olib tashlaysizmi?</h3><p class="muted" style="margin-top:6px">Rasm o‘chiriladi. O‘quvchi xohlasa, yangisini yuklaydi.</p>',[{t:'Bekor qilish'},{t:'Olib tashlash',cls:'red',f:send}]);
+    else send()})}
 function grpSelect(id,cur){const gs=tGroups();if(cur&&!gs.includes(cur))gs.push(cur);
   return `<select id="${id}">${gs.map(g=>`<option ${g===cur?'selected':''}>${esc(g)}</option>`).join('')}${G3?'':'<option value="+">+ Yangi guruh…</option>'}</select><input id="${id}N" placeholder="Yangi guruh nomi, masalan: TIGERS" hidden style="margin-top:8px">`}
 function bindGrp(id,F){const s=$('#'+id),n=$('#'+id+'N');F.group=s.value;s.onchange=()=>{n.hidden=s.value!=='+';F.group=s.value==='+'?normG(n.value):s.value;if(!n.hidden)n.focus()};n.oninput=()=>{n.value=n.value.toUpperCase();F.group=normG(n.value)}}
@@ -2793,7 +3067,7 @@ async function tAct(){
   const studs=TD.roster.filter(s=>s.type!=='guest'),away=studs.filter(s=>!seen7.has(s.id));
   const days=[];for(let n=dnum(j.today)-13;n<=dnum(j.today);n++){const d=dstr(n);days.push([d,new Set(j.vis.filter(v=>v.d===d&&S[v.id]&&S[v.id].type!=='guest').map(v=>v.id)).size])}
   const mx=Math.max(1,...days.map(d=>d[1]));
-  const who=id=>{const s=S[id];return `<button class="who" data-s="${esc(id)}">${avHTML((TD.av||{})[id],s.name,lvIdx(xpOf(id).T),'xs')}<b>${esc(s.name)}</b><small>${esc(s.group)}</small></button>`};
+  const who=id=>{const s=S[id];return `<button class="who" data-s="${esc(id)}">${avHTML((TD.av||{})[id],s.name,frOf((TD.fr||{})[id],xpOf(id).T),'xs',(TD.ph||{})[id])}<b>${esc(s.name)}</b><small>${esc(s.group)}</small></button>`};
   const dayH=d=>d===j.today?'Bugun':dnum(d)===dnum(j.today)-1?'Kecha':d.split('-').reverse().join('.')+' · '+WD[new Date(d+'T12:00:00Z').getUTCDay()];
   const draw=()=>{const L=ev.filter(e=>ok(e.id)&&(!F.k||(F.k==='res'?e.ty==='res':e.ty!=='res')));let last='',html='';
     L.slice(0,F.n).forEach(e=>{const d=new Date(e.t),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -2824,7 +3098,7 @@ async function teacherStudent(id){
   if(!j||!j.ok){view().innerHTML='<div class="wrap"><div class="card sec"><h3>O‘quvchi topilmadi</h3></div></div>';return}
   const r=TD.roster.find(x=>x.id===id)||{};const rk=myRank(j);const T=tracks(j);const st=bstats(j.booster);
   view().innerHTML=`<div class="wrap st anim">
-    <div class="st-hello">${avHTML(j.av,j.student.name,lvIdx(j.xp.T),'md')}<div><h1>${esc(j.student.name)}</h1>
+    <div class="st-hello">${avHTML(j.av,j.student.name,frOf(j.fr,j.xp.T),'md',j.ph&&j.ph.c)}<div><h1>${esc(j.student.name)}</h1>
       <div class="st-meta"><span>ID ${esc(j.student.id)}</span><span>${esc(j.student.group)}</span><span>${j.xp.T} ${XU}</span>${rk?`<span>${rk.me.r}-o‘rin</span>`:''}</div></div>
       ${r.phone&&r.phone.length===9?`<a class="btn ghost call" href="${tel(r.phone)}">📞<span>${phoneNice(r.phone)}</span></a>`:''}
       ${r.tgu?`<a class="btn ghost tgb" href="https://t.me/${esc(r.tgu.slice(1))}" target="_blank" rel="noopener">${TGI}<span>${esc(r.tgu)}</span></a>`:''}

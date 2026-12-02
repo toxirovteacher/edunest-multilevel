@@ -1220,6 +1220,9 @@ const COVERS={
   u5b:{k:'Unit 5B · Level 3',w:'CITIES',c1:'#1A1446',c2:'#7048E8',art:'lines',l:'5B'},
   rp3:{k:'Reading · Part 3',w:'HEADINGS',c1:'#0A2E3A',c2:'#12A3A8',art:'lines',l:'Part 3'},
   rp2:{k:'Reading · Part 2',w:'MATCHING',c1:'#102A43',c2:'#2F80ED',art:'book',l:'Part 2'},
+  /* 02.12.2026: session 2's Reading Part 4 / Part 5 packs (catalogue rp4p1, rp5p1), in Part 3's colours */
+  rp4:{k:'Reading · Part 4',w:'TRUE / FALSE',c1:'#0A2E3A',c2:'#12A3A8',art:'lines',l:'Part 4'},
+  rp5:{k:'Reading · Part 5',w:'GAPS + TEST',c1:'#0A2E3A',c2:'#12A3A8',art:'lines',l:'Part 5'},
   wr1:{k:'Writing · Part 1',w:'EMAILS',c1:'#0E3322',c2:'#1E9A56',art:'lines',l:'Writing 1'},
   wr2:{k:'Writing · Part 2',w:'ESSAYS',c1:'#16351C',c2:'#58B83A',art:'book',l:'Writing 2'},
   ai:{k:'Writing',w:'AI CHECK',c1:'#1F1147',c2:'#6C4DF6',art:'dots',l:'AI'},
@@ -1245,7 +1248,7 @@ function examSheet(p,t,run,left,l){
 const SECS=G3?[...[9,8,7,6,5,4,3,2,1].map(n=>['u'+n,'Unit '+n]),['rev','Takrorlash'],['grammar','Grammatika'],['other','Boshqa topshiriqlar']]
   :[['mock','Mock testlar'],['reading','Reading'],['listening','Listening'],['writing','Writing'],['vocab','Lug‘at'],['grammar','Grammatika'],['other','Boshqa topshiriqlar']];
 const secOf=G3?t=>{const c=t.cover||'',m=/^u(\d)/.exec(c);return m?'u'+m[1]:/^rc/.test(c)?'rev':c==='grammar'?'grammar':'other'}
-  :t=>t.steps.some(x=>isExam(x.l))?'mock':t.booster?'reading':({reading:'reading',rp3:'reading',rp2:'reading',rb2:'reading',rb3:'reading',rb4:'reading',rb5:'reading',listening:'listening',lp4:'listening',lp5:'listening',lp6:'listening',lb1:'listening',lb2:'listening',lb3:'listening',lb4:'listening',lb5:'listening',lb6:'listening',vocab:'vocab',wr1:'writing',wr2:'writing',writing:'writing',grammar:'grammar'}[t.cover]||'other');
+  :t=>t.steps.some(x=>isExam(x.l))?'mock':t.booster?'reading':({reading:'reading',rp3:'reading',rp2:'reading',rp4:'reading',rp5:'reading',rb2:'reading',rb3:'reading',rb4:'reading',rb5:'reading',listening:'listening',lp4:'listening',lp5:'listening',lp6:'listening',lb1:'listening',lb2:'listening',lb3:'listening',lb4:'listening',lb5:'listening',lb6:'listening',vocab:'vocab',wr1:'writing',wr2:'writing',writing:'writing',grammar:'grammar'}[t.cover]||'other');
 function coverArt(a){
   if(a==='wave')return `<svg class="cart" viewBox="0 0 200 80" preserveAspectRatio="none" aria-hidden="true">${Array.from({length:34},(_,i)=>{const h=8+Math.abs(Math.sin(i*.55)*Math.cos(i*.21))*62;return `<rect x="${i*6}" y="${40-h/2}" width="3" height="${h}" rx="1.5"/>`}).join('')}</svg>`;
   if(a==='lines')return `<svg class="cart cart-r" viewBox="0 0 200 80" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><rect x="70" y="4" width="110" height="74" rx="6" fill="none" stroke-width="3"/>${Array.from({length:7},(_,i)=>`<rect x="${i%3?90:84}" y="${14+i*9}" width="${60+((i*29)%30)}" height="3" rx="1.5"/>`).join('')}</svg>`;
@@ -1597,7 +1600,7 @@ function dashHTML(p,T){return nextHTML(p,T)+xatoCard()+weekHTML(p)+`<section cla
 const PARTN={L:{1:'Qisqa javoblar',2:'Bo‘sh joylar (eslatma)',3:'Gapiruvchilar',4:'Xarita',5:'Uch parcha (test)',6:'Ma’ruza: bo‘sh joylar'},
   R:{1:'Bo‘sh joylar',2:'Matn va fikrlar',3:'Sarlavhalar',4:'Test va True / False / No info',5:'Bo‘sh joy va test'}};
 /* practice for a weak exam part: the student's own published maps with these banners (first an unfinished one) */
-const PARTMAP={L:{1:['lb1'],2:['lb2','listening'],3:['lb3'],4:['lb4','lp4'],5:['lb5','lp5'],6:['lb6','lp6']},R:{1:['booster'],2:['rb2','rp2'],3:['rb3','rp3'],4:['rb4'],5:['rb5']}};
+const PARTMAP={L:{1:['lb1'],2:['lb2','listening'],3:['lb3'],4:['lb4','lp4'],5:['lb5','lp5'],6:['lb6','lp6']},R:{1:['booster'],2:['rb2','rp2'],3:['rb3','rp3'],4:['rb4','rp4'],5:['rb5','rp5']}};
 function practiceFor(k,n,T){for(const c of ((PARTMAP[k]||{})[n]||[])){const t=T.find(x=>x.cover===c&&!x.finished)||T.find(x=>x.cover===c);if(t)return t}return null}
 const barHTML=pc=>`<span class="skb"><b class="${pcCls(pc)}" style="width:${Math.max(3,pc)}%"></b></span>`;
 function partsHTML(k,d){const ns=Object.keys(d.parts).sort((a,b)=>a-b);if(!ns.length)return '';const many=d.mocks.length>=2;
@@ -2046,6 +2049,9 @@ function avHTML(av,name,fr,cls,ph){
 /* a picture that cannot load (a very old phone, no internet): its emoji instead; a photo that cannot load: the initials */
 document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG'||!t.parentNode||!t.parentNode.classList||!t.parentNode.classList.contains('avi'))return;
   const s=t.parentNode;if(t.classList.contains('avim'))s.textContent=t.dataset.e||'';else if(t.classList.contains('avph')){s.classList.remove('ph');s.textContent=t.dataset.i||''}},true);
+/* a Multi-Level picture alone, as the picker draws it (02.12.2026: the streak gifts too); put in a .avi, a picture that cannot load shows its
+   emoji (the handler above) */
+const avImg=k=>`<img class="avim" src="img/av/${k}.webp" alt="" decoding="async" data-e="${AVS[k][0]}">`;
 const dnum=d=>Math.round(Date.parse(d+'T00:00:00Z')/864e5);
 const dstr=n=>new Date(n*864e5).toISOString().slice(0,10);
 const WD=['Ya','Du','Se','Ch','Pa','Ju','Sh'];
@@ -2116,10 +2122,10 @@ function profHTML(p){
       <div><h2>${a.cur?a.cur+' kun ketma-ket':'Seriya hali yo‘q'}</h2><p class="muted">${a.today?'Bugun kirdingiz ✓ Ertaga ham kiring — seriya uzilmasin!':a.cur?'Bugun ham kiring — seriya uzilmasin!':'Har kuni platformaga kiring: 3 kunda birinchi sovg‘a!'}</p>
         <div class="pfst2"><span>🏅 Eng uzun: <b>${a.best} kun</b></span><span>📅 Jami: <b>${a.total} kun</b></span></div></div></div>
     ${weekStrip(a)}
-    ${nx?`<div class="pfnx"><div><b>🎁 Keyingi sovg‘a: ${nx[0]} kun ketma-ket</b><small>${AVS[nx[2]][0]} ${esc(AVS[nx[2]][2])} avatari + ${nx[1]} ${XU} · yana ${Math.max(1,nx[0]-a.cur)} kun</small></div><div class="lvbar"><b style="width:${Math.min(100,Math.round(a.cur/nx[0]*100))}%"></b></div></div>`:'<div class="pfnx"><b>🏆 Barcha sovg‘alarni oldingiz! Siz haqiqiy chempionsiz.</b></div>'}
+    ${nx?`<div class="pfnx"><div><b>🎁 Keyingi sovg‘a: ${nx[0]} kun ketma-ket</b><small>${G3?AVS[nx[2]][0]:`<span class="avi em gin">${avImg(nx[2])}</span>`} ${esc(AVS[nx[2]][2])} avatari + ${nx[1]} ${XU} · yana ${Math.max(1,nx[0]-a.cur)} kun</small></div><div class="lvbar"><b style="width:${Math.min(100,Math.round(a.cur/nx[0]*100))}%"></b></div></div>`:'<div class="pfnx"><b>🏆 Barcha sovg‘alarni oldingiz! Siz haqiqiy chempionsiz.</b></div>'}
   </section>
   <h2 class="sech">Sovg‘alar</h2>
-  <div class="gifts">${GIFTS.map(g=>{const got=a.best>=g[0],av=AVS[g[2]];return `<div class="gift ${got?'got':''}"><div class="gbx">${got?av[0]:'🎁'}</div><b>${g[0]} kun</b><small>${got?esc(av[2])+' · +'+g[1]+' '+XU:'+'+g[1]+' '+XU+' · avatar'}</small><span class="gtag">${got?'✓ Olindi':a.cur?Math.min(a.cur,g[0])+'/'+g[0]:'🔒'}</span></div>`}).join('')}</div>
+  <div class="gifts">${GIFTS.map(g=>{const got=a.best>=g[0],av=AVS[g[2]];return `<div class="gift ${got?'got':''}"><div class="gbx${G3?'':' gpic'}">${!got?'🎁':G3?av[0]:`<span class="avi em">${avImg(g[2])}</span>`}</div><b>${g[0]} kun</b><small>${got?esc(av[2])+' · +'+g[1]+' '+XU:'+'+g[1]+' '+XU+' · avatar'}</small><span class="gtag">${got?'✓ Olindi':a.cur?Math.min(a.cur,g[0])+'/'+g[0]:'🔒'}</span></div>`}).join('')}</div>
   <p class="muted gnote">${G3?'Sovg‘a XP':'Sovg‘a kilometrlari'} har bir sovg‘a uchun faqat bir marta beriladi — hammaga adolatli.</p>
   <h2 class="sech">Natijalarim</h2>
   <div class="pft">
@@ -2204,9 +2210,10 @@ function phCardHTML(p){
     :c?`<p class="phst ok">✓ Tasdiqlandi</p><p>${p.av==='photo'?'Sinfdoshlaringiz endi rasmingizni ko‘radi.':'Uni taqish uchun «📷 O‘z rasmim»ni tanlang.'}</p>`:'<p>O‘z rasmingizni yuklang. Ustoz tasdiqlagach, sinfdoshlaringiz ham ko‘radi.</p>';
   return `<div class="phc"><h4 class="avh">📷 O‘z rasmingiz</h4><div class="phc-r">${c?`<button class="avc ${p.av==='photo'?'on':''}" data-av="photo" aria-label="O‘z rasmim"><span class="avi ph"><img class="avph" src="${esc(phSrc(c))}" alt="" decoding="async" data-i="${nm}"></span><small>📷 O‘z rasmim</small></button>`:''}${st==='wait'&&n?`<span class="phwait"><span class="avi ph"><img class="avph" src="${esc(phSrc(n))}" alt="" decoding="async" data-i="${nm}"></span><small>Yangi rasm</small></span>`:''}
     <div class="phc-t">${line}<div class="phc-b">${can?`<button type="button" class="btn ${c||n?'ghost':'red'}" id="phPick">📷 ${c||n?'Boshqa rasm yuklash':'Rasm yuklash'}</button>`:''}${c||n?'<button type="button" class="btn ghost" id="phDel">Olib tashlash</button>':''}</div></div></div>${can?'<input type="file" accept="image/*" id="phIn" hidden>':''}</div>`}
-/* a picked file -> a 256x256 data URL (null = not a picture this browser can open) */
+/* a picked file -> a 256x256 data URL (null = not a picture this browser can open). A phone photo taken sideways comes out upright: the
+   browser turns it by its EXIF mark ('from-image'); a browser that does not know 'from-image' refuses it, and the <img> way below turns it */
 async function phMake(f){let src=null,w=0,h=0,u='';
-  try{if(window.createImageBitmap){src=await createImageBitmap(f);w=src.width;h=src.height}}catch(e){src=null}
+  try{if(window.createImageBitmap){src=await createImageBitmap(f,{imageOrientation:'from-image'});w=src.width;h=src.height}}catch(e){src=null}
   if(!src){try{u=URL.createObjectURL(f);src=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});w=src.naturalWidth;h=src.naturalHeight}catch(e){src=null}}
   try{if(!src||!w||!h)return null;
     const s=Math.min(w,h),cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');
@@ -2373,7 +2380,7 @@ function frPick(){const km=(P.xp||{}).T||0,cur=typeof P.fr==='string'&&RKI[P.fr]
     sfx('tap');const old=P.fr;if(k)P.fr=k;else delete P.fr;store(ST+'p:'+U.id,JSON.stringify(P));closeModals();drawMe();
     try{const j=await cpost({action:'setFr',id:U.id,t:U.t,fr:k});if(!j||!j.ok)throw 0;toast(k?'Ramka saqlandi':'Avto: ramka darajangiz bilan almashadi')}
     catch(e){if(old)P.fr=old;else delete P.fr;store(ST+'p:'+U.id,JSON.stringify(P));drawMe();toast('Saqlanmadi. Internetni tekshiring.')}})}
-/* a new streak gift: the box shakes, opens, shows the avatar, the badge and the XP */
+/* a new streak gift: the box shakes, opens, shows the avatar (Multi-Level: its 3D picture), the badge and the XP */
 function giftCheck(){if(!P||!P.act||!U)return;const k=ST+'gifts:'+U.id;let seen=[];try{seen=JSON.parse(store(k)||'[]')||[]}catch(e){}
   const got=P.act.gifts||[],nw=got.filter(g=>!seen.includes(g));if(!nw.length||$('.giftbg')||$('.rkup'))return;
   store(k,JSON.stringify(got));const g=GIFTS.find(x=>x[0]===Math.max(...nw));if(!g)return;const av=AVS[g[2]];
@@ -2382,7 +2389,7 @@ function giftCheck(){if(!P||!P.act||!U)return;const k=ST+'gifts:'+U.id;let seen=
   d.innerHTML=`<div class="giftc"><small>🔥 ${g[0]} kun ketma-ket!</small><h3>Sizga sovg‘a bor!</h3><button class="gbox" id="gOpen" aria-label="Sovg‘ani ochish">🎁</button><p class="muted">Qutini bosing</p></div>`;
   document.body.appendChild(d);sfx('open');
   $('#gOpen').onclick=()=>{sfx('grand');confetti();d.querySelector('.giftc').innerHTML=`<small>🏅 “${esc(g[3])}” nishoni</small><h3>${esc(av[2])} avatari ochildi!</h3>
-    <div class="gwin"><span class="avi em" style="background:${av[1]}">${av[0]}</span></div><p class="gxp">+${gx} ${XU}</p><p class="muted">Bu sovg‘a faqat bir marta beriladi. Keyingisi: ${(GIFTS.find(x=>x[0]>g[0])||[0])[0]?((GIFTS.find(x=>x[0]>g[0]))[0]+' kun ketma-ket'):'barchasi olindi!'}</p>
+    <div class="gwin"><span class="avi em" style="background:${av[1]}">${G3?av[0]:avImg(g[2])}</span></div><p class="gxp">+${gx} ${XU}</p><p class="muted">Bu sovg‘a faqat bir marta beriladi. Keyingisi: ${(GIFTS.find(x=>x[0]>g[0])||[0])[0]?((GIFTS.find(x=>x[0]>g[0]))[0]+' kun ketma-ket'):'barchasi olindi!'}</p>
     <div class="gbtn"><button class="btn red big" id="gSet">Avatarni qo‘yish</button><button class="btn ghost big" id="gOk">Ajoyib!</button></div>`;
     $('#gOk').onclick=()=>d.remove();
     $('#gSet').onclick=async()=>{d.remove();P.av=g[2];store(ST+'p:'+U.id,JSON.stringify(P));drawMe();try{const j=await cpost({action:'setAv',id:U.id,t:U.t,av:g[2]});if(!j||!j.ok)throw 0;toast('Yangi avatar qo‘yildi')}catch(e){toast('Saqlanmadi')}}}}
@@ -2617,6 +2624,8 @@ async function teacherHome(tab){
     <div id="tBody"></div></div>`;
   document.querySelectorAll('.ttabs [data-t]').forEach(b=>b.onclick=()=>go('#/teacher/'+b.dataset.t));
   $('#tRef').onclick=()=>{TD=null;teacherHome(tab)};
+  if(!G3){const r=$('.ttabs'),o=r&&r.querySelector('button.on');   /* a phone: the row scrolls sideways; the open tab in its middle (02.12.2026) */
+    if(o&&r.scrollWidth>r.clientWidth){const a=r.getBoundingClientRect(),b=o.getBoundingClientRect();r.scrollLeft+=b.left-a.left-(a.width-b.width)/2}}
   if(tab==='assign')tAssign();else if(tab==='tasks')tTasks();else if(tab==='league')tLeague();else if(tab==='settings')tSettings();else if(tab==='ai')tAI();else if(tab==='act')tAct();else if(tab==='photos')tPhotos();else tList(tab==='guests'?gu:st,tab==='guests');
 }
 /* ---------- AI Writing (Gemini): settings + every check students made ---------- */

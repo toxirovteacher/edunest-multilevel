@@ -166,7 +166,7 @@ const HL=(()=>{
   const HOLD=380,EDGE=44;
   const SKIP0='.gapw,.pick,.fix,.num,.qm,select,option,input,textarea,button,sup,.nt,mark:not(.uh)>b',CONT0='#scr,.qs,.paper,.instr';
   let SKIP=SKIP0,CONT=CONT0;   // never inside a highlight / one text; a page can add its own with the options skip and cont (30.11.2026)
-  const NOGO='input,select,textarea,button,a,label,.gapw,.pick,.fix';                                    // a press here never selects
+  const NOGO='input,select,textarea,button,a,label,.gapw,.pick,.fix',NOGOX='input,select,textarea,button:not(.hlok),a,label,.gapw,.pick,.fix';                                    // a press here never selects
   const isW=c=>!!c&&/[\p{L}\p{N}'’‘-]/u.test(c);
   const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
   const lset=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
@@ -217,7 +217,7 @@ const HL=(()=>{
     for(const n of texts(u)){const L=n.data.length;if(!L)continue;R0.selectNodeContents(n);if(!R0.getClientRects().length){off+=L;continue}
       const i=inNode(n,L,x,y,parseFloat(getComputedStyle(n.parentElement).lineHeight)||0,ch);if(i<L)return off+i;off+=L}
     return off}
-  function unitFrom(t){if(t&&t.nodeType!==1)t=t.parentElement;if(!t||!t.closest||t.closest(NOGO))return null;const u=t.closest('[data-hu]');return u&&units.includes(u)?u:null}
+  function unitFrom(t){if(t&&t.nodeType!==1)t=t.parentElement;if(!t||!t.closest||t.closest(NOGOX))return null;const u=t.closest('[data-hu]');return u&&units.includes(u)?u:null}
   const unitAt=(x,y)=>unitFrom(document.elementFromPoint(x,y));
 
   /* ---- what a gesture covers: whole words, in one text ---- */
@@ -357,7 +357,7 @@ const HL=(()=>{
   function onCtx(e){if(!K)return;const t=e.target;if(t.closest&&t.closest('input,textarea'))return;e.preventDefault();if(drag)return;
     const touch=lastPT==='touch'||lastPT==='pen';
     if(sel&&t.closest&&t.closest('mark.uh.sel')){openMenu('sel',e.clientX,e.clientY,touch);return}
-    const m=t.closest&&t.closest('mark.uh[data-g]');if(m&&!t.closest(NOGO)){openMenu('mark',e.clientX,e.clientY,touch,m.dataset.g);return}
+    const m=t.closest&&t.closest('mark.uh[data-g]');if(m&&!t.closest(NOGOX)){openMenu('mark',e.clientX,e.clientY,touch,m.dataset.g);return}
     closeMenu()}
 
   function clear(p){if(!O||O.off)return;closeMenu();
@@ -3243,7 +3243,7 @@ function bxCtx(t,w){const re=new RegExp('\\b('+bxRe(w)+')\\b','i');let x=bxSent(
   if(x.length>100){const a=Math.max(0,m-42),b=Math.min(x.length,m+w.length+46);x=(a>0?'…':'')+x.slice(a,b)+(b<x.length?'…':'')}return esc(x).replace(re,'<b>$1</b>')}
 function bxRing(v,max,col){const r=52,c=2*Math.PI*r,p=max?v/max:0;return `<svg viewBox="0 0 128 128" class="bx-ringsvg"><circle cx="64" cy="64" r="${r}" fill="none" stroke="var(--track)" stroke-width="12"/><circle cx="64" cy="64" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c}" data-o="${c*(1-p)}" class="bx-rg" transform="rotate(-90 64 64)"/></svg>`}
 function bxAnim(){requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.bx-rg').forEach(e=>e.style.strokeDashoffset=e.dataset.o)))}
-function bxHead(t,step,extra){return `<div class="bx-head"><div class="bx-ht"><small>Reading Part 1 · Test ${t.id} / ${BOOSTER_TESTS}</small><h1>${esc(t.title)}</h1></div>${extra||''}</div>
+function bxHead(t,step,extra){return `<div class="bx-head"><div class="bx-ht"><small>Reading Part 1 · Test ${t.id} / ${BOOSTER_TESTS}</small><h1>${esc(t.title)}</h1></div>${extra||''}<button type="button" class="bx-fsb" id="bxFsb" aria-label="To‘liq ekran"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>To‘liq ekran</span></button></div>
   <ol class="bx-steps">${BXST.filter(s=>t.extra||'AB'.includes(s[0])).map(([k,l])=>{const o=BXST.findIndex(x=>x[0]===k),c=BXST.findIndex(x=>x[0]===step);return `<li class="${o<c?'done':o===c?'on':''}"><i>${o<c?'✓':k}</i><span>${l}</span></li>`}).join('')}</ol>`}
 function bxPop(el,txt){document.querySelectorAll('.bx-pop').forEach(x=>x.remove());const r=el.getBoundingClientRect(),p=document.createElement('div');p.className='bx-pop';p.innerHTML=`<small>${esc(el.textContent)}</small>${esc(txt)}`;document.body.appendChild(p);
   const w=p.offsetWidth;p.style.left=Math.max(10,Math.min(innerWidth-w-10,r.left+r.width/2-w/2))+'px';p.style.top=(r.top+scrollY-p.offsetHeight-8)+'px';setTimeout(()=>p.remove(),3200)}
@@ -3264,7 +3264,7 @@ function bxTest(t){
   const sv=()=>{const now=Date.now();if(pr.started){pr.acc+=now-pr.seg}pr.seg=now;store(k,JSON.stringify(pr))};
   const g=bxGloss(t);
   const paras=t.text.split('\n\n').map(p=>'<p>'+p.split(/\{(\d)\}/).map((s,i)=>i%2?`<span class="bx-gap ${pr.ans[s-1]?'f':''}"><b>${s}</b><input data-q="${s-1}" value="${esc(pr.ans[s-1])}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${s}-bo‘sh joy"></span>`:bxGlossify(s,g)).join('')+'</p>').join('');
-  view().innerHTML=`<div class="wrap bx anim">${bxHead(t,'A',`<div class="bx-dots" id="bxDots">${[1,2,3,4,5,6].map(i=>`<i>${i}</i>`).join('')}</div>`)}
+  view().innerHTML=`<div class="wrap bx anim" data-hv="a">${bxHead(t,'A',`<div class="bx-dots" id="bxDots">${[1,2,3,4,5,6].map(i=>`<i>${i}</i>`).join('')}</div>`)}
     <div class="bx-help"><b>Har bir bo‘sh joyga BITTA so‘z yozing.</b> Kerakli so‘z matnning boshqa joyida albatta bor. Nuqtali chiziq ostidagi so‘zni bossangiz, o‘zbekcha ma’nosi chiqadi.<small>Fill each gap with ONE word from the text.</small></div>
     <article class="bx-pass"><h2>${esc(t.title)}</h2>${paras}
       ${pr.started?'':`<div class="bx-cover"><div class="bx-start"><small>Test ${t.id} · 6 savol · ~8 daqiqa</small><h3>${esc(t.title)}</h3>
@@ -3302,7 +3302,7 @@ function bxFeedback(t,r){const f=[],c=r.cat,m=r.time/60000;
   return f}
 function bxResult(t,resume){
   const r=bxS().tests[t.id].res,col=r.score>=5?'#159947':r.score>=3?'#D98A06':'#E3101F';ui.bxVis=null;
-  view().innerHTML=`<div class="wrap bx anim">${bxHead(t,'A')}
+  view().innerHTML=`<div class="wrap bx anim" data-hv="r">${bxHead(t,'A')}
     <div class="bx-res"><div class="bx-ring">${bxRing(r.score,6,col)}<div><b>${r.score}/6</b><small>to‘g‘ri</small></div></div>
       <div class="bx-rinfo"><div class="bx-mini"><div><b>${Math.round(r.score/6*100)}%</b><span>aniqlik</span></div><div><b>${bxFmt(r.time)}</b><span>vaqt (me’yor 8:00)</span></div><div><b>${r.uz}</b><span>UZ yordam</span></div><div><b>${r.blurs}</b><span>chiqib ketish</span></div></div>
         <ul class="bx-fb">${bxFeedback(t,r).map(f=>`<li><i>${f[0]}</i><span>${f[1]}</span></li>`).join('')}</ul></div></div>
@@ -3316,7 +3316,7 @@ function bxResult(t,resume){
 /* ---------- tap-to-match (B and D) ---------- */
 function bxMatch(t,o){
   const n=o.rows.length,k={placed:Array(n).fill(null),locked:Array(n).fill(false),rev:Array(n).fill(false),checks:0,first:null,chip:null,row:null,order:bxShuf([...Array(n).keys()])};
-  view().innerHTML=`<div class="wrap bx anim">${bxHead(t,o.step)}
+  view().innerHTML=`<div class="wrap bx anim" data-hv="${o.step.toLowerCase()}">${bxHead(t,o.step)}
     <div class="bx-help">${o.help}</div>
     <div class="bx-mt" id="bxRows"></div>
     <div class="bx-bank"><div class="bx-bh"><b>So‘zlar banki</b><span id="bxHint"></span></div><div class="bx-chips" id="bxChips"></div></div>
@@ -3326,18 +3326,18 @@ function bxMatch(t,o){
       return `<div class="bx-mr"><span class="i">${i+1}</span><div class="l"><b>${esc(r[0])}</b>${o.ctx?`<small>${bxCtx(t,r[0])}</small>`:''}${r[2]&&o.uz?`<button class="bx-uz" data-u="${i}">UZ</button><em class="hide" id="bxU${i}">${esc(r[2])}</em>`:''}</div>
         <span class="a">→</span><button class="bx-slot ${cls}" data-i="${i}">${p!=null?esc(o.rows[p][1])+(k.locked[i]&&!k.rev[i]?' ✓':''):k.chip!=null?'shu yerga':'bo‘sh'}</button></div>`}).join('');
     const used=new Set(k.placed.filter(x=>x!=null));
-    $('#bxChips').innerHTML=k.order.map(j=>`<button class="bx-chip ${used.has(j)?'used':''} ${k.chip===j?'sel':''}" data-j="${j}">${esc(o.rows[j][1])}</button>`).join('');
+    $('#bxChips').innerHTML=k.order.map(j=>`<button class="bx-chip hlok ${used.has(j)?'used':''} ${k.chip===j?'sel':''}" data-j="${j}">${esc(o.rows[j][1])}</button>`).join('');
     $('#bxHint').textContent=used.size===n?'Hammasi joylandi — “Tekshirish”ni bosing':k.chip!=null?'Endi bo‘sh katakni bosing':'So‘zni bosing, keyin katakni';
     document.querySelectorAll('.bx-chip').forEach(c=>c.onclick=()=>{const j=+c.dataset.j;if(used.has(j))return;sfx('tap');if(k.row!=null){k.placed[k.row]=j;k.row=null;k.chip=null}else k.chip=k.chip===j?null:j;draw()});
     document.querySelectorAll('.bx-slot').forEach(s=>s.onclick=()=>{const i=+s.dataset.i;if(k.locked[i])return;if(k.placed[i]!=null){k.placed[i]=null;k.row=null}else if(k.chip!=null){k.placed[i]=k.chip;k.chip=null}else k.row=k.row===i?null:i;draw()});
-    document.querySelectorAll('.bx-uz').forEach(b=>b.onclick=()=>$('#bxU'+b.dataset.u).classList.toggle('hide'))};
+    document.querySelectorAll('.bx-uz').forEach(b=>b.onclick=()=>$('#bxU'+b.dataset.u).classList.toggle('hide'));HL.scan()};
   const finish=()=>{o.done(k.first==null?0:k.first);const b=$('#bxChk');b.textContent=o.nextLabel;b.onclick=o.next;$('#bxRev').classList.add('hide');sfx('win');toast(k.first===n?'Mukammal! 🎉':'Bajarildi ✓')};
   $('#bxChk').onclick=()=>{if(k.placed.some(p=>p==null)){sfx('warn');toast('Avval hamma katakni to‘ldiring');return}k.checks++;const wrong=[];let right=0;
     k.placed.forEach((p,i)=>{if(k.locked[i])return;if(p===i){k.locked[i]=true;right++}else{wrong.push(i);k.placed[i]=null}});if(k.first==null)k.first=right;draw();
     wrong.forEach(i=>{const s=document.querySelector(`.bx-slot[data-i="${i}"]`);s.classList.add('shake')});
     if(k.locked.every(Boolean)){finish();return}sfx('wrong');toast(`${n-wrong.length}/${n} to‘g‘ri — qolganlarini qayta urinib ko‘ring`);if(k.checks>=2)$('#bxRev').classList.remove('hide')};
   $('#bxRev').onclick=()=>{o.rows.forEach((r,i)=>{if(!k.locked[i]){k.placed[i]=i;k.locked[i]=true;k.rev[i]=true}});draw();finish()};
-  draw();scrollTo(0,0);
+  draw();scrollTo(0,0);BXC.stage(o.step);
 }
 function bxB(t,acc){bxMatch(t,{step:'B',rows:t.table,ctx:true,uz:true,
   help:'<b>Chapdagi so‘zlar matndan olingan.</b> Bankdan ularga MA’NOSI YAQIN so‘zni tanlab, katakka qo‘ying. Imtihon tuzuvchilar so‘zlarni aynan shunday almashtiradi: <i>switched off → turned off</i>.<small>Find a word or phrase with a similar meaning.</small>',
@@ -3346,31 +3346,31 @@ function bxB(t,acc){bxMatch(t,{step:'B',rows:t.table,ctx:true,uz:true,
 const BXWT={N:['Ot · bitta','Singular noun'],P:['Ot · ko‘p','Plural noun'],V:['Fe’l · harakat','Verb'],A:['Sifat','Adjective']};
 function bxC(t,acc){let i=0,ok=0;
   const draw=()=>{const ex=t.extra.c[i],g=t.text.replace(/\n\n/g,' '),s=(g.match(/[^.!?]+[.!?]+/g)||[g]).find(x=>x.includes('{'+(i+1)+'}'))||'';
-    view().innerHTML=`<div class="wrap bx anim">${bxHead(t,'C')}
+    view().innerHTML=`<div class="wrap bx anim" data-hv="c${i}">${bxHead(t,'C')}
       <div class="bx-help"><b>Yozishdan oldin so‘rang: bu bo‘sh joyga qanday so‘z kerak?</b> Bitta narsami, ko‘p narsami, harakatmi yoki sifatmi — atrofdagi so‘zlarga qarab tanlang.</div>
       <div class="bx-card"><div class="bx-ck">Bo‘sh joy ${i+1} / 6</div><p class="bx-sent">${esc(s.trim()).replace(/\{(\d)\}/g,(m,dd)=>+dd===i+1?`<span class="bx-gx">${i+1}</span>`:'_____')}</p>
-        <div class="bx-wt">${['N','P','V','A'].map(k=>`<button data-k="${k}"><b>${BXWT[k][0]}</b><small>${BXWT[k][1]}</small></button>`).join('')}</div><div id="bxCf"></div></div>
+        <div class="bx-wt">${['N','P','V','A'].map(k=>`<button class="hlok" data-k="${k}"><b>${BXWT[k][0]}</b><small>${BXWT[k][1]}</small></button>`).join('')}</div><div id="bxCf"></div></div>
       <div class="bx-bar"><span><b>${ok}</b> to‘g‘ri</span><button class="btn red big hide" id="bxNx">${i<5?'Keyingi →':'D · So‘z juftliklari →'}</button></div></div>`;
     let did=false;document.querySelectorAll('.bx-wt button').forEach(b=>b.onclick=()=>{if(did)return;did=true;const good=b.dataset.k===t.types[i];if(good)ok++;sfx(good?'correct':'wrong');
       b.classList.add(good?'ok':'no');if(!good)document.querySelector(`.bx-wt [data-k="${t.types[i]}"]`).classList.add('ok');
-      $('#bxCf').innerHTML=`<div class="bx-cfb ${good?'ok':'no'}"><b>${good?'To‘g‘ri!':'Unchalik emas.'}</b> Belgi: <mark>${esc(ex[0])}</mark> ${esc(ex[2])}<div>Javob: <b>${esc(t.ans[i])}</b></div></div>`;
-      const nb=$('#bxNx');nb.classList.remove('hide');nb.onclick=()=>{if(i<5){i++;draw();scrollTo(0,0)}else{acc.c=ok;bxD(t,acc)}}})};draw()}
+      $('#bxCf').innerHTML=`<div class="bx-cfb ${good?'ok':'no'}"><b>${good?'To‘g‘ri!':'Unchalik emas.'}</b> Belgi: <mark>${esc(ex[0])}</mark> ${esc(ex[2])}<div>Javob: <b>${esc(t.ans[i])}</b></div></div>`;HL.scan();
+      const nb=$('#bxNx');nb.classList.remove('hide');nb.onclick=()=>{if(i<5){i++;draw();scrollTo(0,0)}else{acc.c=ok;bxD(t,acc)}}});BXC.stage('C',i)};draw()}
 function bxD(t,acc){bxMatch(t,{step:'D',rows:t.extra.d.map(r=>[r[0],r[1],r[2]]),ctx:false,uz:false,
   help:'<b>Bu so‘z juftliklari matndan olingan.</b> Har bir boshlang‘ich qismni uning jufti bilan birlashtiring va ularni bitta ibora sifatida yodlang — ular boshqa testlarda ham chiqadi.',
   done:f=>{acc.d=f},nextLabel:'E · Qisqa mazmun →',next:()=>bxE(t,acc)})}
 /* ---------- E · summary ---------- */
 function bxE(t,acc){const e=t.extra.e;
-  view().innerHTML=`<div class="wrap bx anim">${bxHead(t,'E')}
+  view().innerHTML=`<div class="wrap bx anim" data-hv="e">${bxHead(t,'E')}
     <div class="bx-help"><b>Bu — o‘sha matn, lekin boshqa so‘zlar bilan aytilgan.</b> Har bir bo‘sh joyga asl matndan BITTA so‘z yozing.</div>
     <article class="bx-pass"><h2>Qisqa mazmun</h2><p>${esc(e.text).replace(/\{(\d)\}/g,(m,n)=>`<span class="bx-gap"><b>${n}</b><input data-e="${n-1}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${n}-bo‘sh joy"></span>`)}</p></article>
     <div id="bxEf"></div>
     <div class="bx-bar"><button class="btn ghost" id="bxTx">Asl matn</button><button class="btn red big" id="bxEc">Tekshirish</button></div></div>`;
-  scrollTo(0,0);
+  scrollTo(0,0);BXC.stage('E');
   $('#bxTx').onclick=()=>modal(`<h3>${esc(t.title)}</h3><div class="bx-modaltext">${bxFull(t).split('\n\n').map(p=>`<p>${esc(p)}</p>`).join('')}</div>`,[{t:'Yopish',cls:'red'}]);
   $('#bxEc').onclick=()=>{const ins=[...document.querySelectorAll('[data-e]')];if(ins.some(x=>!x.value.trim())){toast('Avval hamma bo‘sh joyni to‘ldiring');return}
     let ok=0;ins.forEach((x,i)=>{const good=e.ans[i].map(a=>a.toLowerCase()).includes(bxNorm(x.value));if(good)ok++;x.readOnly=true;x.parentNode.classList.add(good?'ok':'no');if(!good)x.value=x.value+' → '+e.ans[i][0]});
     acc.e=ok;sfx(ok>=5?'win':'complete');
-    $('#bxEf').innerHTML=`<div class="bx-cfb ${ok>=5?'ok':'no'}"><b>${ok}/6 to‘g‘ri.</b> ${ok===6?'A’lo — matnni to‘liq tushundingiz!':'Qizil joylarni asl matndan toping.'}</div>`;
+    $('#bxEf').innerHTML=`<div class="bx-cfb ${ok>=5?'ok':'no'}"><b>${ok}/6 to‘g‘ri.</b> ${ok===6?'A’lo — matnni to‘liq tushundingiz!':'Qizil joylarni asl matndan toping.'}</div>`;HL.scan();
     const b=$('#bxEc');b.textContent='Testni yakunlash 🏁';b.onclick=()=>bxDone(t,acc)}}
 /* ---------- finish: save, XP, then the final page ---------- */
 function bxDone(t,acc){const S=bxS(),d=S.tests[t.id]=S.tests[t.id]||{};const first=!d.kwt;
@@ -3378,21 +3378,68 @@ function bxDone(t,acc){const S=bxS(),d=S.tests[t.id]=S.tests[t.id]||{};const fir
     let gained=0;if(d.res){gained=bxp(P,d.res.score);P.xp.B+=gained;P.xp.bn++;P.xp.T+=gained;meBoard(P)}
     bxSave();
     if(!G3&&d.res){const c=celGet(P.student.id,BOOSTER_AID);if(c)celPut(P.student.id,BOOSTER_AID,c.concat([t.id-1]))}   /* its "+XP" shows on this page: the map does not show it again */
-    bxFinal(t,true,gained)}else bxFinal(t,false)}
+    bxFinal(t,true,gained)}else{BXC.end(t);bxFinal(t,false)}}
 function bxFinal(t,fresh,gained){
-  const d=bxS().tests[t.id]||{},r=d.res,k=d.kwt||{},x=k.extra;ui.bxVis=null;const nx=t.id<BOOSTER_TESTS?t.id+1:null;
-  view().innerHTML=`<div class="wrap bx anim">
+  const d=bxS().tests[t.id]||{},r=d.res,k=d.kwt||{},x=k.extra;ui.bxVis=null;BXC.off();const nx=t.id<BOOSTER_TESTS?t.id+1:null;
+  view().innerHTML=`<div class="wrap bx anim" data-hv="f">
     <div class="bx-win ${fresh?'fresh':''}"><div class="bx-trophy">🏆</div><div><small>Test ${t.id} · ${esc(t.title)}</small><h1>${fresh?'Test yakunlandi!':'Bu test bajarilgan'}</h1>
       <p>${r?`O‘qish: <b>${r.score}/6</b> · vaqt ${bxFmt(r.time)}`:''}${gained?` · <b class="xp">+${gained} ${XU}</b>`:''}</p></div></div>
     <div class="bx-sum"><div><b>${k.tFirst||0}/${k.tTotal||8}</b><span>B · Kalit so‘zlar (1-urinish)</span></div>${x?`<div><b>${x.c}/${x.cT}</b><span>C · Bo‘sh joy turi</span></div><div><b>${x.d}/${x.dT}</b><span>D · Juftliklar</span></div><div><b>${x.e}/${x.eT}</b><span>E · Qisqa mazmun</span></div>`:''}</div>
     <div class="card sec"><h3>Mening kalit so‘zlar jadvalim</h3><p class="muted">Bu jadvalni lug‘at daftaringizga ko‘chiring.</p>
       <div class="bx-tw"><table class="bx-tbl"><thead><tr><th>#</th><th>Matnda</th><th>Ma’nosi yaqin</th><th>O‘zbekcha</th></tr></thead><tbody>${(t.table||[]).map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="u">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></div>
+    ${bxTmCard(t)}
     ${t.extra?`<div class="card sec"><h3>So‘z juftliklarim</h3><div class="bx-tw"><table class="bx-tbl"><tbody>${t.extra.d.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r[0])}</b> <span class="red">${esc(r[1])}</span></td></tr>`).join('')}</tbody></table></div></div>`:''}
     <div class="bx-bar"><button class="btn ghost" id="bxAns">Javoblar</button><button class="btn ghost" id="bxAgain">Mashqlarni qayta ishlash</button>${nx?`<button class="btn red big" id="bxNext">Test ${nx} →</button>`:`<button class="btn red big" id="bxMap2">Xaritaga</button>`}</div></div>`;
   if(fresh){confetti();sfx('grand');if(gained)xpPop(gained,false)}
-  $('#bxAns').onclick=()=>{if(r)bxResult(t,true)};$('#bxAgain').onclick=()=>{HL.clear(bxHP(t,'e'));bxB(t,{})};
+  $('#bxAns').onclick=()=>{if(r)bxResult(t,true)};$('#bxAgain').onclick=()=>{['b','d','e','c0','c1','c2','c3','c4','c5'].forEach(s=>HL.clear(bxHP(t,s)));BXC.start(t);bxB(t,{})};
   const nb=$('#bxNext');if(nb)nb.onclick=()=>go('#/me/b/'+nx);const mb=$('#bxMap2');if(mb)mb.onclick=()=>go('#/me/a/'+BOOSTER_AID);
 }
+
+/* his brief 03.12.2026 ("in the second attempt of any booster tests the timer need to be changed to the like free and no restriction
+   to the time but how much time the student spend on the specific task or exercise or the test need to be recorded and shown while
+   doing the test"): here the text (A) is done once and has no time limit already; the second attempt is "Mashqlarni qayta ishlash"
+   (B-E). Its clock counts the time this page is visible, per exercise and per question (C), shows it in the bar and keeps it on this
+   device (<ST>bxrd:<student>:<test> = {n: attempt, st: {B: s, ...}, q: {C: [s, ...]}, at}); the last redo shows on the final page. */
+const mmssB=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
+const BXC={t:null,s:null,q:-1,t0:0,iv:0,r:null,
+  key:t=>ST+'bxrd:'+(U&&U.id)+':'+t.id,
+  last(t){try{return JSON.parse(store(this.key(t))||'null')}catch(e){return null}},
+  start(t){this.off();const p=this.last(t);this.t=t;this.r={n:(p&&p.n||1)+1,st:{},q:{}};this.s=null},
+  live(){return this.t0?(Date.now()-this.t0)/1000:0},
+  flush(){if(!this.r||!this.s)return;const x=this.live();if(this.t0)this.t0=Date.now();if(!x)return;const r=this.r;
+    r.st[this.s]=Math.round(((r.st[this.s]||0)+x)*10)/10;
+    if(this.q>=0){const a=r.q[this.s]=r.q[this.s]||[];for(let i=0;i<=this.q;i++)a[i]=a[i]||0;a[this.q]=Math.round((a[this.q]+x)*10)/10}},
+  stage(s,q){if(!this.r||!ui.bx||ui.bx.t!==this.t)return;this.flush();this.s=s;this.q=q==null?-1:q;if(!this.t0&&!document.hidden)this.t0=Date.now();
+    const bar=document.querySelector('#view .bx-bar');if(bar&&!bar.querySelector('.bx-clk')){const c=document.createElement('div');c.className='bx-clk';bar.prepend(c)}
+    clearInterval(this.iv);this.iv=setInterval(()=>this.draw(),1000);this.draw()},
+  end(t){if(!this.r||this.t!==t)return;this.flush();const r=this.r;r.at=Date.now();
+    if(Object.keys(r.st).length)store(this.key(t),JSON.stringify(r));this.off()},
+  off(){clearInterval(this.iv);this.t=null;this.r=null;this.s=null;this.q=-1;this.t0=0},
+  pause(){if(this.r&&this.t0){this.flush();this.t0=0}},
+  resume(){if(this.r&&this.s&&!this.t0&&!document.hidden){this.t0=Date.now();this.draw()}},
+  draw(){const c=document.querySelector('#view .bx-clk');if(!this.r||!this.s||!c)return;const r=this.r,x=this.live(),st=(r.st[this.s]||0)+x,
+      tot=Object.values(r.st).reduce((a,b)=>a+b,0)+x,q=this.q>=0?((r.q[this.s]||[])[this.q]||0)+x:null;
+    c.innerHTML=`<span>⏱</span>${q!=null?`<span>Savol<b>${mmssB(q)}</b></span>`:''}<span>Mashq<b>${mmssB(st)}</b></span><span>Jami<b>${mmssB(tot)}</b></span><span class="fr">Vaqt cheklanmagan</span>`}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)BXC.pause();else BXC.resume()});
+addEventListener('pagehide',()=>BXC.pause());
+addEventListener('hashchange',()=>{if(!/^#\/me\/b\//.test(location.hash)){BXC.off();BXFS.off()}});
+function bxTmCard(t){const r=BXC.last(t);if(!r||!r.st)return '';const tot=Object.values(r.st).reduce((a,b)=>a+b,0);if(!tot)return '';
+  return `<div class="card sec bx-tmc"><h3>Vaqt</h3><p class="muted">Mashqlarni qayta ishlash (${r.n}-urinish), vaqt cheklanmagan. Har bir mashqqa sarflagan vaqtingiz:</p>
+    <div class="bx-tw"><table class="bx-tbl"><tbody>${BXST.map(([k,l])=>r.st[k]?`<tr><td><b>${k} · ${l}</b>${(r.q[k]||[]).length>1?`<span class="tq">${r.q[k].map((v,i)=>`${i+1}) ${mmssB(v)}`).join(' · ')}</span>`:''}</td><td class="c">${mmssB(r.st[k])}</td></tr>`:'').join('')}
+      <tr><td><b>Jami</b></td><td class="c">${mmssB(tot)}</td></tr></tbody></table></div></div>`}
+/* full screen (his brief: "the window will be full focused to only the test and the orqaga qaytish and the back buttons will
+   disappear ... students need to click esc and exit the full screen"): the browser's full screen where it has one (Esc or the
+   phone's back leaves it); an iPhone has none: the page hides its top bar itself and shows "To‘liq ekrandan chiqish" at the top.
+   Only the look changes: the answers and the screen stay as they are. */
+const BXFS={api:!!(document.fullscreenEnabled||document.webkitFullscreenEnabled),
+  el:()=>document.fullscreenElement||document.webkitFullscreenElement,
+  sync(){document.body.classList.toggle('bxfs',!!BXFS.el()||document.body.classList.contains('bxfsf'))},
+  on(){const b=document.body,own=()=>{b.classList.add('bxfsf');BXFS.sync()};
+    if(!BXFS.api){own();return}const e=document.documentElement;let r;try{r=e.requestFullscreen?e.requestFullscreen({navigationUI:'hide'}):e.webkitRequestFullscreen()}catch(x){own();return}
+    if(r&&r.catch)r.catch(own)},
+  off(){const d=document;d.body.classList.remove('bxfsf');if(BXFS.el()){try{(d.exitFullscreen||d.webkitExitFullscreen).call(d)}catch(x){}}BXFS.sync()}};
+document.addEventListener('fullscreenchange',BXFS.sync);document.addEventListener('webkitfullscreenchange',BXFS.sync);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#bxFsb,#bxFsx');if(!b)return;if(b.id==='bxFsb'){sfx('open');BXFS.on()}else{BXFS.off();scrollTo(0,0)}});
 
 /* the highlighter (HL, top of this script; 30.11.2026 afternoon, his "make all tests and exercises highlightable"), the same as in the
    tests: the Reading Part 1 Booster's text (A · Matn) and its summary (E · Qisqa mazmun) with their instructions, for a signed-in
@@ -3400,9 +3447,13 @@ function bxFinal(t,fresh,gained){
    General English 3 builds this page with a do-nothing stub (no Booster there). */
 const bxHP=(t,s)=>ST+'hl:'+(U&&U.id)+':bx:'+t.id+':'+s+':';
 HL.init({ns:ST,root:'#view',
-  key:()=>{const p=document.querySelector('#view .bx-pass');if(!p||!ui.bx||!U||U.role!=='student'||!U.id)return null;return bxHP(ui.bx.t,p.querySelector('[data-e]')?'e':'a')},
-  units:'.bx-help,.bx-pass>h2,.bx-pass>p',out:'.bx-cover',skip:'.bx-gap',cont:'.bx-pass',
-  top:()=>{const b=document.querySelector('.topbar');return b?Math.max(0,b.getBoundingClientRect().bottom):0},
+  /* 03.12.2026 (his "everything is highlightable including titles, questions, and so on"): every screen (data-hv: a text, r result,
+     b, c0-c5, d, e, f final); the text's and the summary's places and ids stay as before; titles, options, chips and feedback are
+     zones of their own, so the ids of the rest never move */
+  key:()=>{const w=document.querySelector('#view .bx[data-hv]');if(!w||!ui.bx||!U||U.role!=='student'||!U.id)return null;return bxHP(ui.bx.t,w.dataset.hv)},
+  units:'.bx-help,.bx-pass>h2,.bx-pass>p,.bx-h2,.bx-mini span,.bx-fb li>span,.bx-an .w,.bx-an .ev,.bx-mr .l,.bx-bh b,.bx-ck,.bx-sent,.bx-wt b,.bx-wt small,.bx-win small,.bx-win h1,.bx-win p,.bx-sum span,.bx .card h3,.bx .card>p,.bx-tbl th,.bx-tbl td',
+  sub:{h:'.bx-ht small,.bx-ht h1',c:'.bx-chip',f:'.bx-cfb'},out:'.bx-cover,.bx-steps,.bx-clk',skip:'.bx-gap',cont:'.bx-pass',
+  top:()=>{const b=document.querySelector('.topbar');return b&&b.offsetParent?Math.max(0,b.getBoundingClientRect().bottom):0},
   bottom:()=>{const b=document.querySelector('#view .bx-bar');return b?Math.max(0,innerHeight-b.getBoundingClientRect().top):0}});
 
 /* ================= START ================= */

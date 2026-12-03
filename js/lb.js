@@ -167,7 +167,7 @@ const HL=(()=>{
   const HOLD=380,EDGE=44;
   const SKIP0='.gapw,.pick,.fix,.num,.qm,select,option,input,textarea,button,sup,.nt,mark:not(.uh)>b',CONT0='#scr,.qs,.paper,.instr';
   let SKIP=SKIP0,CONT=CONT0;   // never inside a highlight / one text; a page can add its own with the options skip and cont (30.11.2026)
-  const NOGO='input,select,textarea,button,a,label,.gapw,.pick,.fix';                                    // a press here never selects
+  const NOGO='input,select,textarea,button,a,label,.gapw,.pick,.fix',NOGOX='input,select,textarea,button:not(.hlok),a,label,.gapw,.pick,.fix';                                    // a press here never selects
   const isW=c=>!!c&&/[\p{L}\p{N}'’‘-]/u.test(c);
   const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
   const lset=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
@@ -218,7 +218,7 @@ const HL=(()=>{
     for(const n of texts(u)){const L=n.data.length;if(!L)continue;R0.selectNodeContents(n);if(!R0.getClientRects().length){off+=L;continue}
       const i=inNode(n,L,x,y,parseFloat(getComputedStyle(n.parentElement).lineHeight)||0,ch);if(i<L)return off+i;off+=L}
     return off}
-  function unitFrom(t){if(t&&t.nodeType!==1)t=t.parentElement;if(!t||!t.closest||t.closest(NOGO))return null;const u=t.closest('[data-hu]');return u&&units.includes(u)?u:null}
+  function unitFrom(t){if(t&&t.nodeType!==1)t=t.parentElement;if(!t||!t.closest||t.closest(NOGOX))return null;const u=t.closest('[data-hu]');return u&&units.includes(u)?u:null}
   const unitAt=(x,y)=>unitFrom(document.elementFromPoint(x,y));
 
   /* ---- what a gesture covers: whole words, in one text ---- */
@@ -358,7 +358,7 @@ const HL=(()=>{
   function onCtx(e){if(!K)return;const t=e.target;if(t.closest&&t.closest('input,textarea'))return;e.preventDefault();if(drag)return;
     const touch=lastPT==='touch'||lastPT==='pen';
     if(sel&&t.closest&&t.closest('mark.uh.sel')){openMenu('sel',e.clientX,e.clientY,touch);return}
-    const m=t.closest&&t.closest('mark.uh[data-g]');if(m&&!t.closest(NOGO)){openMenu('mark',e.clientX,e.clientY,touch,m.dataset.g);return}
+    const m=t.closest&&t.closest('mark.uh[data-g]');if(m&&!t.closest(NOGOX)){openMenu('mark',e.clientX,e.clientY,touch,m.dataset.g);return}
     closeMenu()}
 
   function clear(p){if(!O||O.off)return;closeMenu();
@@ -427,7 +427,9 @@ async function rqFlush(){if(!isStu()||rqBusy)return;let q=[];try{q=JSON.parse(ls
     const j=await r.json();if(j&&(j.ok||j.error==='bad'))sent.push(b.cid)}catch(e){}}
   let now=[];try{now=JSON.parse(ls(RQ)||'[]')}catch(e){}const left=now.filter(b=>!sent.includes(b.cid));
   if(left.length)lset(RQ,JSON.stringify(left));else try{localStorage.removeItem(RQ)}catch(e){}rqBusy=false}
-function sendRes(b){if(!isStu())return;let q=[];try{q=JSON.parse(ls(RQ)||'[]')}catch(e){}
+function sendRes(b){if(!isStu())return;
+  if(FREE()&&b.kind==='ex'){const s=Math.round(CLK.secs('A'));if(s>0)b.secs=Math.min(s,21600)}   /* an untimed attempt (03.12.2026): the teacher sees the time the test was really open */
+  let q=[];try{q=JSON.parse(ls(RQ)||'[]')}catch(e){}
   b.cid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);q.push(b);lset(RQ,JSON.stringify(q.slice(-40)));rqFlush()}
 addEventListener('online',rqFlush);setTimeout(rqFlush,1500);
 
@@ -482,11 +484,75 @@ function setBack(href,label){const b=$('#back');b.hidden=!href;if(href)b.setAttr
 let TM=[];const later=(f,ms)=>{const id=setTimeout(f,ms);TM.push(id);return id};
 function clearTimers(){TM.forEach(clearTimeout);TM=[]}
 let LEAVE=null;   /* {h,p} while a timed stage runs: going back asks first (the stage itself is saved and continues later) */
-function setDock(html){dock.hidden=!html;dockin.className='in';dockin.innerHTML=html||''}
-let HLK=null;   /* the highlighter's place: '<test>:<stage>' while a view with highlightable text is shown (the paper's notes in a Part 2 test), else null */
-const HLU=['.p2in','.notes h3','.notes .nl','.notes .ntab>div'];   /* the text that can be highlighted; an engine adds the parts of its own question paper */
-function view(html,dk,hk){stopAu();clearTimers();closeModal();const ts=$('#toast');if(ts)ts.classList.remove('on');HLK=hk||null;main.innerHTML='<div class="vin">'+html+'</div>';setDock(dk);scrollTo(0,0)}
-function pane(html){clearTimers();const p=$('#pane');p.classList.remove('pin');p.innerHTML=html;void p.offsetWidth;p.classList.add('pin');if(scrollY>8)scrollTo({top:0,behavior:'smooth'})}
+function setDock(html){dock.hidden=!html&&$('#clk').hidden;dockin.className='in';dockin.innerHTML=html||''}
+/* ---------- 03.12.2026, his brief ("make sure throughout all the booster tests everything is highlightable including titles, questions,
+   and so on ... in the second attempt of any booster tests the timer need to be changed to the like free and no restriction to the
+   time but how much time the student spend on the specific task or exercise or the test need to be recorded and shown while doing the test") ---------- */
+let TCUR=null,VST=null,VNC=false;   /* the open test; the stage of the view being drawn (stepper sets it) and "this view is not stage work" (a result page) */
+const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+/* the second and later attempts of a test ("Qayta ishlash" writes n+1): no time limit anywhere; the first attempt keeps the exam's timing */
+const FREE=()=>!!TCUR&&(sget(TCUR.id).n||1)>1;
+const mmss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
+/* the clock of an untimed attempt: the time this page is open and visible, per stage and per task (a sentence, a question, a piece),
+   saved on this device under <test>~tm as {n: attempt, st: {stage: seconds}, q: {stage: [seconds per task]}} and shown in the action bar */
+const CLK={t:null,s:null,q:-1,t0:0,iv:0,k:0,
+  rec(t){const n=sget(t.id).n||1,r=sget(t.id+'~tm');return r.n===n&&r.st&&r.q?r:{n,st:{},q:{}}},
+  live(){return this.t0?(Date.now()-this.t0)/1000:0},
+  flush(){if(!this.t)return;const x=this.live(),r=this.rec(this.t);if(this.t0)this.t0=Date.now();if(!x)return;
+    r.st[this.s]=Math.round(((r.st[this.s]||0)+x)*10)/10;
+    if(this.q>=0){const a=r.q[this.s]=r.q[this.s]||[];for(let i=0;i<=this.q;i++)a[i]=a[i]||0;a[this.q]=Math.round((a[this.q]+x)*10)/10}
+    sput(this.t.id+'~tm',r)},
+  on(s){this.off();this.t=TCUR;this.s=s;this.q=-1;this.k=0;this.t0=document.hidden?0:Date.now();$('#clk').hidden=false;dock.hidden=false;
+    this.iv=setInterval(()=>{if(++this.k%5===0)this.flush();this.draw()},1000);this.draw()},
+  task(i){if(!this.t)return;this.flush();this.q=i;this.draw()},
+  off(){if(!this.t)return;this.flush();clearInterval(this.iv);this.t=null;this.s=null;this.q=-1;this.t0=0;$('#clk').hidden=true},
+  pause(){if(this.t&&this.t0){this.flush();this.t0=0}},
+  resume(){if(this.t&&!this.t0&&!document.hidden){this.t0=Date.now();this.draw()}},
+  secs(s){if(!TCUR)return 0;const r=this.rec(TCUR);return (r.st[s]||0)+(this.t&&this.s===s?this.live():0)},
+  draw(){const c=$('#clk');if(!this.t||!c)return;const r=this.rec(this.t),x=this.live(),st=(r.st[this.s]||0)+x,tot=Object.values(r.st).reduce((a,b)=>a+b,0)+x,
+      q=this.q>=0?((r.q[this.s]||[])[this.q]||0)+x:null;
+    c.innerHTML=`${ic('clock')}${q!=null?`<span>Savol<b>${mmss(q)}</b></span>`:''}<span>Bosqich<b>${mmss(st)}</b></span><span>Jami<b>${mmss(tot)}</b></span><span class="fr">Vaqt cheklanmagan</span>`}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)CLK.pause();else CLK.resume()});
+addEventListener('pagehide',()=>CLK.pause());
+/* the stage cover's rule about time ("6 soniya", "30 soniya", "20 daqiqa") reads, in an untimed attempt, that there is no limit */
+function freeRules(html){let one=false;const n=sget(TCUR.id).n||1;
+  return html.split(`<li><span class="ri">${ic('clock')}</span>`).map((p,i)=>{if(!i)return p;const e=p.indexOf('</li>');
+    const li=one?'':`<li><span class="ri">${ic('clock')}</span><span><b>Vaqt cheklovi yo‘q</b> (${n}-urinish): shoshilmang. Har bir savolga va bosqichga sarflagan vaqtingiz yozib boriladi.</span></li>`;one=true;
+    return li+p.slice(e+5)}).join('')}
+/* the time card of a report (an untimed attempt) */
+function tmCard(t){if(!FREE())return '';const r=CLK.rec(t),S=ENG[DOC.kind].stg,tot=Object.values(r.st).reduce((a,b)=>a+b,0);if(!tot)return '';
+  return `<section class="card tmc"><h3>Vaqt</h3><p class="sub">${r.n}-urinish, vaqt cheklanmagan. Har bir bosqichga sarflagan vaqtingiz:</p>
+    <div class="tw"><table><tbody>${S.map(([k,l])=>r.st[k]?`<tr><td><b>${k} · ${l}</b>${(r.q[k]||[]).length>1?`<span class="tq">${r.q[k].map((v,i)=>`${i+1}) ${mmss(v)}`).join(' · ')}</span>`:''}</td><td class="c">${mmss(r.st[k])}</td></tr>`:'').join('')}
+      <tr><td><b>Jami</b></td><td class="c">${mmss(tot)}</td></tr></tbody></table></div></section>`}
+/* full screen (his "when a student clicks it the window will be full focused to only the test and the orqaga qaytish and the back
+   buttons will disappear ... students need to click esc and exit the full screen"): the browser's full screen where it has one
+   (computers, Android, iPad; Esc or the phone's back leaves it); an iPhone has none: the page hides its bar itself and shows a small
+   "To‘liq ekrandan chiqish" at the top. Only the look changes: answers, audio and the stage go on. */
+const FS={api:!!(document.fullscreenEnabled||document.webkitFullscreenEnabled),
+  el:()=>document.fullscreenElement||document.webkitFullscreenElement,
+  sync(){document.body.classList.toggle('fs',!!FS.el()||document.body.classList.contains('fsf'))},
+  on(){const b=document.body,own=()=>{b.classList.add('fsf');FS.sync()};
+    if(!FS.api){own();return}const e=document.documentElement;let r;try{r=e.requestFullscreen?e.requestFullscreen({navigationUI:'hide'}):e.webkitRequestFullscreen()}catch(x){own();return}
+    if(r&&r.catch)r.catch(own)},
+  off(){const d=document;document.body.classList.remove('fsf');if(FS.el()){try{(d.exitFullscreen||d.webkitExitFullscreen).call(d)}catch(x){}}FS.sync()}};
+document.addEventListener('fullscreenchange',FS.sync);document.addEventListener('webkitfullscreenchange',FS.sync);
+$('#fsb').onclick=()=>{FEEL.play('open');FS.on()};$('#fsx').onclick=()=>{FS.off();scrollTo(0,0)};
+let HLK=null,HLB=null;   /* the highlighter's place: '<test>:<stage>:<view>' (+':<task>' inside a pane) while a test is open, else null */
+/* the text that can be highlighted: every title, instruction, question, note and answer text of a test view (an engine adds the
+   parts of its own question paper); options, chips and feedback are zones of their own, so the ids of the rest never move */
+const HLU=['h1','h2','h3','h4','.sndchk>span','.p3r>b','.p4fc>span','.mini span','.rbev small','.rbev .exc','.rv .why','.tips li>span:last-child','.cmp .cb small','.upb','.sbars .sb small','.vin p','.vin li','.tw td','.tw th','.help>div','.mr .l','.rvh>b','.ol','.p3ans>div','.xo>div','.eb','.lab',
+  '.p2in','.notes h3','.notes .nl','.notes .ntab>div'];
+const HLZ={o:'.opt>span',c:'.chip',f:'.cfb .hd>span,.cfb>span:not(.rp),.cfb .rp>span,.cfb li'};
+function view(html,dk,hk){CLK.off();stopAu();clearTimers();closeModal();const ts=$('#toast');if(ts)ts.classList.remove('on');
+  const st=VST,nc=VNC;VST=null;VNC=false;
+  HLB=HLK=hk||(TCUR?TCUR.id+':'+(st||'r')+':'+fnv(html):null);
+  if(TCUR&&FREE())html=freeRules(html);
+  $('#fsb').hidden=!TCUR;
+  main.innerHTML='<div class="vin">'+html+'</div>';setDock(dk);scrollTo(0,0);
+  if(st&&!nc&&FREE())CLK.on(st)}
+/* qi: the number of the task this pane shows (a resumed test starts in the middle); without it the next one */
+function pane(html,qi){clearTimers();const p=$('#pane');p.classList.remove('pin');if(HLB)HLK=HLB+':'+fnv(html);p.innerHTML=html;void p.offsetWidth;p.classList.add('pin');if(scrollY>8)scrollTo({top:0,behavior:'smooth'});
+  CLK.task(qi==null?CLK.q+1:qi)}
 function closeModal(){const m=$('#mbg');if(m)m.remove()}
 function modal(h,p,btns){closeModal();const bg=document.createElement('div');bg.className='mbg';bg.id='mbg';
   bg.innerHTML=`<div class="mdl" role="dialog" aria-modal="true"><h3>${esc(h)}</h3><p>${esc(p)}</p><div class="mb">${btns.map((b,i)=>`<button type="button" class="btn ${b.cls||''}" data-i="${i}">${esc(b.t)}</button>`).join('')}</div></div>`;
@@ -547,7 +613,7 @@ function chime(){if(!CHIME){const sr=22050,n=Math.floor(sr*.95),b=new DataView(n
 /* ---------- shared parts of the stages ---------- */
 const ENG={};   /* one engine per booster kind (the doc's `kind`): {stg, of, intro, avg, how, keys(t), state(t), open(t)} */
 const STG=[['A','Test','head'],['B','Eshitib yozing','pen'],['C','Gapning maqsadi','target'],['D','Iboralar','msg'],['E','Tezkor raund','bolt']];
-function stepper(step){const S=ENG[DOC.kind].stg,c=S.findIndex(s=>s[0]===step);
+function stepper(step,res){const S=ENG[DOC.kind].stg,c=S.findIndex(s=>s[0]===step);VST=step;VNC=!!res;   /* res: a result page (its time is not stage work) */
   return `<ol class="stp" aria-label="Bosqichlar">${S.map(([k,l],o)=>`<li class="${o<c?'done':o===c?'on':''}"${o===c?' aria-current="step"':''}><i>${o<c?ic('check'):k}</i><span>${l}</span></li>`).join('')}</ol>`}
 const help=(icon,html,en)=>`<div class="help"><span class="hi">${ic(icon)}</span><div>${html}<small>${en}</small></div></div>`;
 function bars(pk,n){const m=pk.length/n;let h='';for(let i=0;i<n;i++){let v=0;for(let j=Math.floor(i*m);j<Math.max(Math.floor((i+1)*m),Math.floor(i*m)+1);j++)v=Math.max(v,+pk[j]||0);h+=`<i style="--h:${Math.round(10+v*10)}%"></i>`}return h}
@@ -574,11 +640,18 @@ function playItem(t,it,o){const sg=$('#stage');if(!sg)return;const s1=Math.max(.
       blocked:()=>{if(!sg.isConnected)return;sg.classList.remove('play');const tp=$('#tap');if(tp){tp.hidden=false;tp.onclick=start}}})};
   start()}
 /* the answer time after the audio: a ring that runs out */
-function countdown(sec,onEnd,label){const cd=$('#cd'),sg=$('#stage');if(!cd||!sg)return;cd.hidden=false;sg.dataset.ph='c';$('#sgt').textContent=label;
+function countdown(sec,onEnd,label){const cd=$('#cd'),sg=$('#stage');if(!cd||!sg)return;
+  /* an untimed attempt (03.12.2026): no ring, nothing moves on by itself. The pause between the two playings becomes a button; the
+     time to read, to check or to answer simply waits for the student's own button ("Tinglashni boshlash", "Testni tugatish", an answer) */
+  if(FREE()){cd.hidden=true;sg.dataset.ph='c';const fs=sg.querySelector('.sg-foot');let b=$('#frb');if(b)b.remove();
+    if(/^Pauza/.test(label)){$('#sgt').textContent='Pauza';if(fs){fs.insertAdjacentHTML('beforeend',`<button type="button" class="btn sm pri frb" id="frb">${ic('rep')} Ikkinchi marta tinglash</button>`);$('#frb').onclick=e=>{e.currentTarget.remove();onEnd()}}}
+    else $('#sgt').textContent=label+(/o‘qing$|o‘rganing$/.test(label)?'. Tayyor bo‘lsangiz, «Tinglashni boshlash»ni bosing':/tekshiring$/.test(label)?'. Keyin «Testni tugatish»ni bosing':'');
+    return}
+  cd.hidden=false;sg.dataset.ph='c';$('#sgt').textContent=label;
   const r=$('#cdr');r.style.animation='none';void r.getBoundingClientRect();r.style.animation=`cdrun ${sec}s linear forwards`;
   const t1=performance.now();(function tick(){const n=$('#cdn');if(!n||!cd.isConnected)return;const left=sec*1000-(performance.now()-t1);n.textContent=Math.max(0,Math.ceil(left/1000));cd.classList.toggle('hot',left<=2000);
     if(left<=0){onEnd();return}later(tick,100)})()}
-const optsHTML=ops=>`<div class="opts" id="opts" role="group" aria-label="Javoblar">${ops.map(([v,badge,text],j)=>`<button type="button" class="opt" data-v="${esc(v)}" style="--i:${j}"><i>${esc(badge)}</i><span>${esc(text)}</span></button>`).join('')}</div>`;
+const optsHTML=ops=>`<div class="opts" id="opts" role="group" aria-label="Javoblar">${ops.map(([v,badge,text],j)=>`<button type="button" class="opt hlok" data-v="${esc(v)}" style="--i:${j}"><i>${esc(badge)}</i><span>${esc(text)}</span></button>`).join('')}</div>`;
 function ring(v,max,col){const r=54,c=2*Math.PI*r,p=max?v/max:0;return `<svg viewBox="0 0 132 132" aria-hidden="true"><circle class="tr" cx="66" cy="66" r="${r}"/><circle class="rg" cx="66" cy="66" r="${r}" stroke="${col}" stroke-dasharray="${c}" stroke-dashoffset="${c}" data-o="${c*(1-p)}"/></svg>`}
 const anim=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{$$('.rg').forEach(e=>e.style.strokeDashoffset=e.dataset.o);$$('.sb .col i').forEach(e=>e.style.height=e.dataset.h)}));
 const col=(v,m)=>v/m>=.75?'#0E8A4F':v/m>=.5?'#D98A06':'#E3101F';
@@ -597,7 +670,7 @@ function testState(t){const d=sget(t.id);
   if(d.a){const n=d.e?5:d.d?4:d.c?3:d.b?2:1;return{k:'run',st:`Davom etmoqda: Test ${d.a.ok}/8 bajarildi, ${d.d?'E bosqich qoldi':d.c?'D bosqichdan davom eting':d.b?'C bosqichdan davom eting':'B bosqichdan davom eting'}`,go:'Davom ettirish',n}}
   if(d.run&&d.run.s==='A')return{k:'run',st:`Test boshlangan: ${d.run.i+1}-gapdan davom etasiz`,go:'Davom ettirish',n:0};
   return{k:'new',st:'Yangi · 8 ta gap · taxminan 12 daqiqa',go:'Boshlash',n:0}}
-function hub(){LEAVE=null;setBar(DOC.title,PREVIEW?'Namuna · '+DOC.tests.length+' ta test':"EDUNEST · A'zamjon Toxirov");setBack(PREVIEW?'':mapHref(),STEP?'Xarita':'Orqaga');
+function hub(){LEAVE=null;TCUR=null;setBar(DOC.title,PREVIEW?'Namuna · '+DOC.tests.length+' ta test':"EDUNEST · A'zamjon Toxirov");setBack(PREVIEW?'':mapHref(),STEP?'Xarita':'Orqaga');
   const E=ENG[DOC.kind],ds=DOC.tests.map(t=>sget(t.id)).filter(d=>d.done),avg=k=>ds.length?ds.reduce((s,d)=>s+d[k].ok,0)/ds.length:null;
   view(`<section class="hero"><div class="dec" aria-hidden="true">${[30,55,80,45,100,70,38,62,90,50,28,66,84,42].map(h=>`<i style="--h:${h}%"></i>`).join('')}</div>
       <span class="eb">Multi-Level · ${esc(DOC.sec||'Listening')}</span><h1>${esc(DOC.title)}</h1>
@@ -615,7 +688,7 @@ function hub(){LEAVE=null;setBar(DOC.title,PREVIEW?'Namuna · '+DOC.tests.length
     ${PREVIEW?`<p style="margin:18px 4px 0;font-size:13.5px;color:var(--slate)">Sinab ko‘rgach natijalarni o‘chirish: <button type="button" class="btn sm" id="wipe">Hammasini tozalash</button></p>`:''}`,'');
   $$('[data-t]').forEach(b=>b.onclick=()=>{FEEL.play('open');go(b.dataset.t)});
   const w=$('#wipe');if(w)w.onclick=()=>modal('Natijalar o‘chadi','Shu qurilmadagi barcha natijalar o‘chadi. Davom etasizmi?',[{t:'Bekor qilish'},{t:'Tozalash',cls:'pri',f:()=>{DOC.tests.forEach(t=>{try{localStorage.removeItem(skey(t.id))}catch(e){}});hub()}}])}
-function openTest(t){setBar(DOC.title,'Test '+t.n+' · '+t.mock);
+function openTest(t){TCUR=t;setBar(DOC.title,'Test '+t.n+' · '+t.mock);
   if(isStep(t.id))setBack(mapHref(),'Xarita');else setBack(link(''),'Testlar');
   ENG[DOC.kind].open(t)}
 /* tap-to-match table, shared by the boosters (Part 1: phrases and their meaning; Part 2: the notes' words and the speaker's).
@@ -628,7 +701,7 @@ function matchStage(t,o){const rows=o.rows,n=rows.length,k={placed:Array(n).fill
     $('#rows').innerHTML=rows.map((r,i)=>{const p=k.placed[i],cls=k.rev[i]?'rev':k.locked[i]?'ok':p!=null?'full':k.row===i?'sel':'';
       return `<div class="mr"><span class="i">${i+1}</span><div class="l">${esc(r[0])}</div><button type="button" class="slot ${cls}" data-i="${i}">${p!=null?esc(rows[p][1]):k.chip!=null?'shu yerga':'bo‘sh'}</button></div>`}).join('');
     const used=new Set(k.placed.filter(x=>x!=null));
-    $('#chips').innerHTML=k.order.map(j=>`<button type="button" class="chip ${used.has(j)?'used':''} ${k.chip===j?'sel':''}" data-j="${j}">${esc(rows[j][1])}</button>`).join('');
+    $('#chips').innerHTML=k.order.map(j=>`<button type="button" class="chip hlok ${used.has(j)?'used':''} ${k.chip===j?'sel':''}" data-j="${j}">${esc(rows[j][1])}</button>`).join('');
     $('#hint').textContent=k.locked.every(Boolean)?'':used.size===n?'Hammasi joylandi: «Tekshirish»ni bosing':k.chip!=null?'Endi bo‘sh katakni bosing':o.pick;
     $('.bank').classList.toggle('full',used.size===n);
     $$('.chip').forEach(c=>c.onclick=()=>{const j=+c.dataset.j;if(used.has(j))return;if(k.row!=null){k.placed[k.row]=j;k.row=null;k.chip=null}else k.chip=k.chip===j?null:j;draw()});
@@ -677,7 +750,7 @@ function runA(t,run){
   const next=()=>{st.i++;if(st.i>=8){finish();return}draw()};
   nx.onclick=next;
   function draw(){keep();const it=t.items[st.i];
-    pane(stageCard({n:st.i+1,of:8,it,two:true})+optsHTML(it.o.map(([L,x])=>[L,L,x])));
+    pane(stageCard({n:st.i+1,of:8,it,two:true})+optsHTML(it.o.map(([L,x])=>[L,L,x])),st.i);
     nx.disabled=!st.ans[st.i];nx.innerHTML=(st.i<7?'Keyingi gap':'Testni tugatish')+' '+ic('arr');
     $$('.opt').forEach(b=>{if(b.dataset.v===st.ans[st.i])b.classList.add('sel');
       b.onclick=()=>{st.ans[st.i]=b.dataset.v;$$('.opt').forEach(x=>x.classList.toggle('sel',x===b));nx.disabled=false;$('#dkn').textContent=st.ans.filter(Boolean).length;keep()}});
@@ -710,11 +783,11 @@ function tipsA(t,r){const f=[],c=trapsOf(t,r.ans);
   if(c.blank)f.push(['ban','Hech qachon javobsiz qoldirmang: taxmin ham to‘g‘ri chiqishi mumkin.']);
   return f}
 function resA(t,fresh,back){const r=sget(t.id).a,c=trapsOf(t,r.ans),nt=Object.keys(c).filter(k=>k!=='blank').reduce((s,k)=>s+c[k],0);LEAVE=null;
-  view(`${back?'':stepper('A')}<section class="card"><div class="res"><div class="ring">${ring(r.ok,8,col(r.ok,8))}<div><b>${r.ok}/8</b><small>to‘g‘ri</small></div></div>
+  view(`${back?'':stepper('A',1)}<section class="card"><div class="res"><div class="ring">${ring(r.ok,8,col(r.ok,8))}<div><b>${r.ok}/8</b><small>to‘g‘ri</small></div></div>
       <div><div class="mini"><div><b>${Math.round(r.ok/8*100)}%</b><span>aniqlik</span></div><div><b>${nt}</b><span>tuzoqqa tushish</span></div><div><b>${c.blank||0}</b><span>javobsiz</span></div></div></div></div>
       <ul class="tips">${tipsA(t,r).map(f=>`<li><span class="hi">${ic(f[0])}</span><span>${f[1]}</span></li>`).join('')}</ul></section>
     <h2 class="sech">Javoblar va tahlil<button type="button" class="tgl" id="tgl">Hammasini ochish</button></h2>
-    <div>${t.items.map((it,i)=>{const a=r.ans[i],good=a===it.k;return `<div class="rv ${good?'good':'open'}"><button type="button" class="rvh" aria-expanded="${good?'false':'true'}"><span class="rvn">${good?ic('check'):i+1}</span><b>${esc(it.s)}</b><span class="ch">${ic('chev')}</span></button>
+    <div>${t.items.map((it,i)=>{const a=r.ans[i],good=a===it.k;return `<div class="rv ${good?'good':'open'}"><button type="button" class="rvh hlok" aria-expanded="${good?'false':'true'}"><span class="rvn">${good?ic('check'):i+1}</span><b>${esc(it.s)}</b><span class="ch">${ic('chev')}</span></button>
       <div class="rvb"><div><div class="rvi"><div class="rvl"><button type="button" class="lsn" data-p="${i}" aria-label="Tinglash">${ic('vol')}</button><div class="uz">${esc(it.uz)}</div></div>
         <div class="ro">${it.o.map(([L,x])=>{const right=L===it.k,mine=L===a&&!right,tr=it.traps[L];return `<div class="o ${right?'right':mine?'mine':''}"><div class="ol"><em>${L})</em><span>${esc(x)}</span>${right?'<span class="tg g">to‘g‘ri javob</span>':`<span class="tg">${esc(DOC.trap[tr[0]])}</span>`}${mine?'<span class="tg you">siz tanladingiz</span>':''}</div>${right?'':`<p>${esc(tr[1])}</p>`}</div>`}).join('')}</div>
         <div class="why"><b>Nega ${it.k}?</b> ${esc(it.why)}${a?'':' <span class="tg you">javob bermadingiz</span>'}</div></div></div></div></div>`}).join('')}</div>`,
@@ -810,7 +883,7 @@ function report(t,fresh){const d=sget(t.id),a=d.a,e=d.e,tr=trapsOf(t,a.ans),tr2=
   view(`<section class="win"><span class="eb">Test ${t.n} · ${esc(t.mock)}</span><h1>${fresh?'Test yakunlandi!':'Bu test bajarilgan'}</h1>
       <div class="cmp"><div class="cb"><small>Test</small><b>${a.ok}<em>/8</em></b></div>${ic('arr')}<div class="cb"><small>Tezkor raund</small><b>${e.ok}<em>/8</em></b></div></div>
       ${up>0?`<span class="upb">${ic('up')} +${up} o‘sish</span>`:up===0&&e.ok===8?`<span class="upb">${ic('check')} barqaror a’lo</span>`:''}</section>
-    <section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
+    ${tmCard(t)}<section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
       <p class="sub" style="margin:12px 0 0">B bosqichda ${d.b.listens} marta tingladingiz. D bosqich: birinchi urinishdagi natija.</p></section>
     ${tl?`<section class="card"><h3>Men tushgan tuzoqlar</h3><div class="tw"><table><thead><tr><th>Tuzoq turi</th><th class="c">A · Test</th><th class="c">E · Tezkor raund</th></tr></thead><tbody>${tl}</tbody></table></div></section>`:''}
     <section class="card"><h3>Mening iboralar jadvalim</h3><p class="sub">Bu jadvalni lug‘at daftaringizga ko‘chiring.</p>
@@ -821,7 +894,7 @@ function report(t,fresh){const d=sget(t.id),a=d.a,e=d.e,tr=trapsOf(t,a.ans),tr2=
   dockin.classList.add('three');anim();
   if(fresh){FEEL.play('celebrate');confetti()}
   $('#ra').onclick=()=>resA(t,false,true);
-  $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});openTest(t)}}]);
+  $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});HL.clear(ST+'hl:'+UID+':'+DID+':'+t.id+':');openTest(t)}}]);
   const dn=$('#dn');if(dn)dn.onclick=goDone;
   const b=$('#nt');if(b)b.onclick=()=>go(nx.id);const h=$('#hm');if(h)h.onclick=()=>go('')}
 
@@ -953,11 +1026,11 @@ function p2tips(r){const c=p2cnt(r.cat),f=[];
   if(c.blank)f.push(['flag','Hech qachon bo‘sh qoldirmang: taxmin ham to‘g‘ri chiqishi mumkin.']);
   return f}
 function p2resA(t,fresh,back){const r=sget(t.id).a,c=p2cnt(r.cat);LEAVE=null;
-  view(`${back?'':stepper('A')}<section class="card"><div class="res"><div class="ring">${ring(r.ok,6,col(r.ok,6))}<div><b>${r.ok}/6</b><small>to‘g‘ri</small></div></div>
+  view(`${back?'':stepper('A',1)}<section class="card"><div class="res"><div class="ring">${ring(r.ok,6,col(r.ok,6))}<div><b>${r.ok}/6</b><small>to‘g‘ri</small></div></div>
       <div><div class="mini"><div><b>${Math.round(r.ok/6*100)}%</b><span>aniqlik</span></div><div><b>${(c.spell||0)+(c.plural||0)}</b><span>imlo xatosi</span></div><div><b>${c.trap||0}</b><span>tuzoqqa tushish</span></div></div></div></div>
       <ul class="tips">${p2tips(r).map(f=>`<li><span class="hi">${ic(f[0])}</span><span>${f[1]}</span></li>`).join('')}</ul></section>
     <h2 class="sech">Javoblar va tahlil<button type="button" class="tgl" id="tgl">Hammasini ochish</button></h2>
-    <div>${t.items.map((it,i)=>{const u=r.ans[it.n],k=r.cat[it.n],good=k==='ok',tp=p2trap(it,u);return `<div class="rv ${good?'good':'open'}"><button type="button" class="rvh" aria-expanded="${good?'false':'true'}"><span class="rvn">${good?ic('check'):it.n}</span><b>${p2line(t,it.n,gVal(it.n,it.show))}</b><span class="ch">${ic('chev')}</span></button>
+    <div>${t.items.map((it,i)=>{const u=r.ans[it.n],k=r.cat[it.n],good=k==='ok',tp=p2trap(it,u);return `<div class="rv ${good?'good':'open'}"><button type="button" class="rvh hlok" aria-expanded="${good?'false':'true'}"><span class="rvn">${good?ic('check'):it.n}</span><b>${p2line(t,it.n,gVal(it.n,it.show))}</b><span class="ch">${ic('chev')}</span></button>
       <div class="rvb"><div><div class="rvi">${good?'':`<div class="you">${u?`<span>Siz yozdingiz:</span><s>${esc(u)}</s>`:''}<span class="tg you">${P2CAT[k]}</span><span>To‘g‘ri javob:</span><b>${esc(it.show)}</b></div>`}
         <div class="rvl"><button type="button" class="lsn" data-p="${i}" aria-label="Tinglash">${ic('vol')}</button><div class="exc">${p2ex(it)}</div></div>
         <span class="uz">${esc(it.uz)}</span>
@@ -1052,7 +1125,7 @@ function p2report(t,fresh){const d=sget(t.id),a=d.a,e=d.e,ca=p2cnt(a.cat),ce=p2c
   view(`<section class="win"><span class="eb">Test ${t.n} · ${esc(t.mock)}</span><h1>${fresh?'Test yakunlandi!':'Bu test bajarilgan'}</h1>
       <div class="cmp"><div class="cb"><small>Test</small><b>${a.ok}<em>/6</em></b></div>${ic('arr')}<div class="cb"><small>Tezkor raund</small><b>${e.ok}<em>/6</em></b></div></div>
       ${up>0?`<span class="upb">${ic('up')} +${up} o‘sish</span>`:up===0&&e.ok===6?`<span class="upb">${ic('check')} barqaror a’lo</span>`:''}</section>
-    <section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
+    ${tmCard(t)}<section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
       <p class="sub" style="margin:12px 0 0">C bosqich: birinchi urinishdagi natija. D bosqichda ${d.d.listens} marta tingladingiz.</p></section>
     ${tl?`<section class="card"><h3>Mening xatolarim</h3><div class="tw"><table><thead><tr><th>Xato turi</th><th class="c">A · Test</th><th class="c">E · Tezkor raund</th></tr></thead><tbody>${tl}</tbody></table></div></section>`:''}
     <section class="card"><h3>Mening kalit so‘zlar jadvalim</h3><p class="sub">Bu jadvalni lug‘at daftaringizga ko‘chiring.</p>
@@ -1064,7 +1137,7 @@ function p2report(t,fresh){const d=sget(t.id),a=d.a,e=d.e,ca=p2cnt(a.cat),ce=p2c
   if(fresh){FEEL.play('celebrate');confetti()}
   $('#pa').onclick=()=>{if(AUP){stopAu();return}ensureAudio(t).then(()=>playAu(t.src,{len:t.dur}),()=>toast('Audio yuklanmadi. Internetni tekshiring.'))};
   $('#ra').onclick=()=>p2resA(t,false,true);
-  $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});openTest(t)}}]);
+  $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});HL.clear(ST+'hl:'+UID+':'+DID+':'+t.id+':');openTest(t)}}]);
   const dn=$('#dn');if(dn)dn.onclick=goDone;
   const b=$('#nt');if(b)b.onclick=()=>go(nx.id);const h=$('#hm');if(h)h.onclick=()=>go('')}
 /* ======================================================================================================================
@@ -1153,11 +1226,11 @@ function p3tips(t,r){const wrong=r.ans.filter((a,i)=>a&&a!==t.key[i]).length,bla
   if(blank)f.push(['flag','Hech qachon javobsiz qoldirmang: taxmin ham to‘g‘ri chiqishi mumkin.']);
   return f}
 function p3resA(t,fresh,back){const r=sget(t.id).a,wrong=r.ans.filter((a,i)=>a&&a!==t.key[i]).length,blank=r.ans.filter(a=>!a).length;LEAVE=null;
-  view(`${back?'':stepper('A')}<section class="card"><div class="res"><div class="ring">${ring(r.ok,4,col(r.ok,4))}<div><b>${r.ok}/4</b><small>to‘g‘ri</small></div></div>
+  view(`${back?'':stepper('A',1)}<section class="card"><div class="res"><div class="ring">${ring(r.ok,4,col(r.ok,4))}<div><b>${r.ok}/4</b><small>to‘g‘ri</small></div></div>
       <div><div class="mini"><div><b>${Math.round(r.ok/4*100)}%</b><span>aniqlik</span></div><div><b>${wrong}</b><span>tuzoqqa tushish</span></div><div><b>${blank}</b><span>javobsiz</span></div></div></div></div>
       <ul class="tips">${p3tips(t,r).map(f=>`<li><span class="hi">${ic(f[0])}</span><span>${f[1]}</span></li>`).join('')}</ul></section>
     <h2 class="sech">Javoblar va tahlil<button type="button" class="tgl" id="tgl">Hammasini ochish</button></h2>
-    <div>${t.sp.map((s,i)=>{const a=r.ans[i],k=t.key[i],good=a===k;return `<div class="rv ${good?'good':'open'}"><button type="button" class="rvh" aria-expanded="${good?'false':'true'}"><span class="rvn">${good?ic('check'):i+1}</span><b>Speaker ${i+1} → ${esc(p3lab(t,k))}</b><span class="ch">${ic('chev')}</span></button>
+    <div>${t.sp.map((s,i)=>{const a=r.ans[i],k=t.key[i],good=a===k;return `<div class="rv ${good?'good':'open'}"><button type="button" class="rvh hlok" aria-expanded="${good?'false':'true'}"><span class="rvn">${good?ic('check'):i+1}</span><b>Speaker ${i+1} → ${esc(p3lab(t,k))}</b><span class="ch">${ic('chev')}</span></button>
       <div class="rvb"><div><div class="rvi">${good?'':`<div class="you">${a?`<span>Siz tanladingiz:</span><s>${esc(p3lab(t,a))}</s><span class="tg you">Tuzoq</span>`:'<span class="tg you">Javob bermadingiz</span>'}</div>`}
         <div class="rvl"><button type="button" class="lsn" data-p="${i}" aria-label="Tinglash">${ic('vol')}</button><div class="exc">${p3ex(s)}</div></div>
         <span class="uz">${esc(s.uz)}</span>
@@ -1253,7 +1326,7 @@ function p3report(t,fresh){const d=sget(t.id),a=d.a,e=d.e,nx=DOC.tests[DOC.tests
   view(`<section class="win"><span class="eb">Test ${t.n} · ${esc(t.mock)}</span><h1>${fresh?'Test yakunlandi!':'Bu test bajarilgan'}</h1>
       <div class="cmp"><div class="cb"><small>Test</small><b>${a.ok}<em>/4</em></b></div>${ic('arr')}<div class="cb"><small>Tezkor raund</small><b>${e.ok}<em>/4</em></b></div></div>
       ${up>0?`<span class="upb">${ic('up')} +${up} o‘sish</span>`:up===0&&e.ok===4?`<span class="upb">${ic('check')} barqaror a’lo</span>`:''}</section>
-    <section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
+    ${tmCard(t)}<section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
       <p class="sub" style="margin:12px 0 0">B bosqich: birinchi urinishdagi natija. D bosqichda ${d.d.listens} marta tingladingiz.</p></section>
     <section class="card"><h3>Mening javoblarim</h3><div class="tw"><table><thead><tr><th>So‘zlovchi</th><th>To‘g‘ri javob</th><th class="c">A · Test</th><th class="c">E · Tezkor raund</th></tr></thead><tbody>${t.sp.map((s,i)=>`<tr><td><b>Speaker ${i+1}</b></td><td>${esc(p3lab(t,t.key[i]))}</td>${cell(a.ans[i],t.key[i])}${cell(e.ans[i],t.key[i])}</tr>`).join('')}</tbody></table></div></section>
     <section class="card"><h3>Mening kalit so‘zlar jadvalim</h3><p class="sub">Bu jadvalni lug‘at daftaringizga ko‘chiring.</p>
@@ -1266,7 +1339,7 @@ function p3report(t,fresh){const d=sget(t.id),a=d.a,e=d.e,nx=DOC.tests[DOC.tests
   if(fresh){FEEL.play('celebrate');confetti()}
   $('#pa').onclick=()=>{if(AUP){stopAu();return}ensureAudio(t).then(()=>playAu(t.src,{len:t.dur}),()=>toast('Audio yuklanmadi. Internetni tekshiring.'))};
   $('#ra').onclick=()=>p3resA(t,false,true);
-  $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});openTest(t)}}]);
+  $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});HL.clear(ST+'hl:'+UID+':'+DID+':'+t.id+':');openTest(t)}}]);
   const dn=$('#dn');if(dn)dn.onclick=goDone;
   const b=$('#nt');if(b)b.onclick=()=>go(nx.id);const h=$('#hm');if(h)h.onclick=()=>go('')}
 /* ======================================================================================================================
@@ -1391,12 +1464,12 @@ function p4tips(t,r){const wrong=r.ans.filter((a,q)=>a&&a!==t.key[q]).length,bla
 function p4resA(t,fresh,back){const r=sget(t.id).a,wrong=r.ans.filter((a,q)=>a&&a!==t.key[q]).length,blank=r.ans.filter(a=>!a).length;LEAVE=null;
   const sol={ring:{},pins:{}};t.key.forEach((k,q)=>{sol.ring[k]='ok';(sol.pins[k]=sol.pins[k]||[]).push([String(t.qs[q][0]),'ok'])});
   r.ans.forEach((a,q)=>{if(a&&a!==t.key[q]){if(!sol.ring[a])sol.ring[a]='no';(sol.pins[a]=sol.pins[a]||[]).push([String(t.qs[q][0]),'no'])}});
-  v4(`${back?'':stepper('A')}<section class="card"><div class="res"><div class="ring">${ring(r.ok,5,col(r.ok,5))}<div><b>${r.ok}/5</b><small>to‘g‘ri</small></div></div>
+  v4(`${back?'':stepper('A',1)}<section class="card"><div class="res"><div class="ring">${ring(r.ok,5,col(r.ok,5))}<div><b>${r.ok}/5</b><small>to‘g‘ri</small></div></div>
       <div><div class="mini"><div><b>${Math.round(r.ok/5*100)}%</b><span>aniqlik</span></div><div><b>${wrong}</b><span>tuzoqqa tushish</span></div><div><b>${blank}</b><span>javobsiz</span></div></div></div></div>
       <ul class="tips">${p4tips(t,r).map(f=>`<li><span class="hi">${ic(f[0])}</span><span>${f[1]}</span></li>`).join('')}</ul></section>
     <section class="card"><h3>Javoblar xaritada</h3><p class="sub">Yashil raqam — savolning to‘g‘ri javobi.${wrong?' Qizil raqam — siz qo‘ygan noto‘g‘ri harf.':''}</p>${p4map(t,sol)}</section>
     <h2 class="sech">Javoblar va tahlil<button type="button" class="tgl" id="tgl">Hammasini ochish</button></h2>
-    <div>${t.items.map((it,q)=>{const a=r.ans[q],k=t.key[q],good=a===k;return `<div class="rv ${good?'good':'open'}"><button type="button" class="rvh" aria-expanded="${good?'false':'true'}"><span class="rvn">${good?ic('check'):it.n}</span><b>${it.n} · ${esc(t.qs[q][1])} → ${k}</b><span class="ch">${ic('chev')}</span></button>
+    <div>${t.items.map((it,q)=>{const a=r.ans[q],k=t.key[q],good=a===k;return `<div class="rv ${good?'good':'open'}"><button type="button" class="rvh hlok" aria-expanded="${good?'false':'true'}"><span class="rvn">${good?ic('check'):it.n}</span><b>${it.n} · ${esc(t.qs[q][1])} → ${k}</b><span class="ch">${ic('chev')}</span></button>
       <div class="rvb"><div><div class="rvi">${good?'':`<div class="you">${a?`<span>Siz tanladingiz:</span><s>${a}</s><span class="tg you">Tuzoq</span>`:'<span class="tg you">Javob bermadingiz</span>'}</div>`}
         <div class="rvl"><button type="button" class="lsn" data-p="${q}" aria-label="Tinglash">${ic('vol')}</button><div class="exc">${p4ex(it)}</div></div>
         <span class="uz">${esc(it.uz)}</span>
@@ -1505,7 +1578,7 @@ function p4report(t,fresh){const d=sget(t.id),a=d.a,e=d.e,nx=DOC.tests[DOC.tests
   v4(`<section class="win"><span class="eb">Test ${t.n} · ${esc(t.mock)}</span><h1>${fresh?'Test yakunlandi!':'Bu test bajarilgan'}</h1>
       <div class="cmp"><div class="cb"><small>Test</small><b>${a.ok}<em>/5</em></b></div>${ic('arr')}<div class="cb"><small>Tezkor raund</small><b>${e.ok}<em>/5</em></b></div></div>
       ${up>0?`<span class="upb">${ic('up')} +${up} o‘sish</span>`:up===0&&e.ok===5?`<span class="upb">${ic('check')} barqaror a’lo</span>`:''}</section>
-    <section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
+    ${tmCard(t)}<section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
       <p class="sub" style="margin:12px 0 0">B bosqich: birinchi urinishdagi natija. D bosqichda ${d.d.listens} marta tingladingiz.</p></section>
     <section class="card"><h3>Mening javoblarim</h3><div class="tw"><table><thead><tr><th>#</th><th>Joy</th><th class="c">Javob</th><th class="c">A · Test</th><th class="c">E · Tezkor raund</th></tr></thead><tbody>${t.qs.map(([n,nm],q)=>`<tr><td class="n">${n}</td><td><b>${esc(nm)}</b></td><td class="c">${t.key[q]}</td>${cell(a.ans[q],t.key[q])}${cell(e.ans[q],t.key[q])}</tr>`).join('')}</tbody></table></div></section>
     <section class="card"><h3>Mening yo‘nalish iboralarim</h3><p class="sub">Bu jadvalni lug‘at daftaringizga ko‘chiring.</p>
@@ -1518,7 +1591,7 @@ function p4report(t,fresh){const d=sget(t.id),a=d.a,e=d.e,nx=DOC.tests[DOC.tests
   if(fresh){FEEL.play('celebrate');confetti()}
   $('#pa').onclick=()=>{if(AUP){stopAu();return}ensureAudio(t).then(()=>playAu(t.src,{len:t.dur}),()=>toast('Audio yuklanmadi. Internetni tekshiring.'))};
   $('#ra').onclick=()=>p4resA(t,false,true);
-  $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});openTest(t)}}]);
+  $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});HL.clear(ST+'hl:'+UID+':'+DID+':'+t.id+':');openTest(t)}}]);
   const dn=$('#dn');if(dn)dn.onclick=goDone;
   const b=$('#nt');if(b)b.onclick=()=>go(nx.id);const h=$('#hm');if(h)h.onclick=()=>go('')}
 /* ======================================================================================================================
@@ -1618,11 +1691,11 @@ function p5tips(t,r){const wrong=r.ans.filter((a,i)=>a&&a!==t.qs[i].k).length,bl
   if(blank)f.push(['flag','Hech qachon javobsiz qoldirmang: taxmin ham to‘g‘ri chiqishi mumkin.']);
   return f}
 function p5resA(t,fresh,back){const r=sget(t.id).a,wrong=r.ans.filter((a,i)=>a&&a!==t.qs[i].k).length,blank=r.ans.filter(a=>!a).length;LEAVE=null;
-  view(`${back?'':stepper('A')}<section class="card"><div class="res"><div class="ring">${ring(r.ok,6,col(r.ok,6))}<div><b>${r.ok}/6</b><small>to‘g‘ri</small></div></div>
+  view(`${back?'':stepper('A',1)}<section class="card"><div class="res"><div class="ring">${ring(r.ok,6,col(r.ok,6))}<div><b>${r.ok}/6</b><small>to‘g‘ri</small></div></div>
       <div><div class="mini"><div><b>${Math.round(r.ok/6*100)}%</b><span>aniqlik</span></div><div><b>${wrong}</b><span>tuzoqqa tushish</span></div><div><b>${blank}</b><span>javobsiz</span></div></div></div></div>
       <ul class="tips">${p5tips(t,r).map(f=>`<li><span class="hi">${ic(f[0])}</span><span>${f[1]}</span></li>`).join('')}</ul></section>
     <h2 class="sech">Javoblar va tahlil<button type="button" class="tgl" id="tgl">Hammasini ochish</button></h2>
-    <div>${t.qs.map((q,i)=>{const a=r.ans[i],k=q.k,good=a===k;return `<div class="rv ${good?'good':'open'}"><button type="button" class="rvh" aria-expanded="${good?'false':'true'}"><span class="rvn">${good?ic('check'):q.n}</span><b>${esc(q.q)} → ${esc(p5lab(q,k))}</b><span class="ch">${ic('chev')}</span></button>
+    <div>${t.qs.map((q,i)=>{const a=r.ans[i],k=q.k,good=a===k;return `<div class="rv ${good?'good':'open'}"><button type="button" class="rvh hlok" aria-expanded="${good?'false':'true'}"><span class="rvn">${good?ic('check'):q.n}</span><b>${esc(q.q)} → ${esc(p5lab(q,k))}</b><span class="ch">${ic('chev')}</span></button>
       <div class="rvb"><div><div class="rvi">${good?'':`<div class="you">${a?`<span>Siz tanladingiz:</span><s>${esc(p5lab(q,a))}</s><span class="tg you">Tuzoq</span>`:'<span class="tg you">Javob bermadingiz</span>'}</div>`}
         <div class="rvl"><button type="button" class="lsn" data-p="${i}" aria-label="Tinglash">${ic('vol')}</button><div class="exc p5e">${p5lines(t,q.x,q.exl,q.hl)}</div></div>
         <span class="uz">${esc(q.uz)}</span>
@@ -1730,7 +1803,7 @@ function p5report(t,fresh){const d=sget(t.id),a=d.a,e=d.e,nx=DOC.tests[DOC.tests
   view(`<section class="win"><span class="eb">Test ${t.n} · ${esc(t.mock)}</span><h1>${fresh?'Test yakunlandi!':'Bu test bajarilgan'}</h1>
       <div class="cmp"><div class="cb"><small>Test</small><b>${a.ok}<em>/6</em></b></div>${ic('arr')}<div class="cb"><small>Tezkor raund</small><b>${e.ok}<em>/6</em></b></div></div>
       ${up>0?`<span class="upb">${ic('up')} +${up} o‘sish</span>`:up===0&&e.ok===6?`<span class="upb">${ic('check')} barqaror a’lo</span>`:''}</section>
-    <section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
+    ${tmCard(t)}<section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
       <p class="sub" style="margin:12px 0 0">D bosqichda ${d.d.listens} marta tingladingiz.</p></section>
     <section class="card"><h3>Mening javoblarim</h3><div class="tw"><table><thead><tr><th>#</th><th>To‘g‘ri javob</th><th class="c">A · Test</th><th class="c">E · Tezkor raund</th></tr></thead><tbody>${t.qs.map((q,i)=>`<tr><td class="n">${q.n}</td><td>${esc(p5lab(q,q.k))}</td>${cell(a.ans[i],q.k)}${cell(e.ans[i],q.k)}</tr>`).join('')}</tbody></table></div></section>
     <section class="card"><h3>Mening kalit so‘zlar jadvalim</h3><p class="sub">To‘g‘ri variant va suhbatda u qanday aytilgani. Bu jadvalni lug‘at daftaringizga ko‘chiring.</p>
@@ -1743,7 +1816,7 @@ function p5report(t,fresh){const d=sget(t.id),a=d.a,e=d.e,nx=DOC.tests[DOC.tests
   if(fresh){FEEL.play('celebrate');confetti()}
   $('#pa').onclick=()=>{if(AUP){stopAu();return}ensureAudio(t).then(()=>playAu(t.src,{len:t.dur}),()=>toast('Audio yuklanmadi. Internetni tekshiring.'))};
   $('#ra').onclick=()=>p5resA(t,false,true);
-  $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});openTest(t)}}]);
+  $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});HL.clear(ST+'hl:'+UID+':'+DID+':'+t.id+':');openTest(t)}}]);
   const dn=$('#dn');if(dn)dn.onclick=goDone;
   const b=$('#nt');if(b)b.onclick=()=>go(nx.id);const h=$('#hm');if(h)h.onclick=()=>go('')}
 /* ======================================================================================================================
@@ -1833,23 +1906,23 @@ ENG.rb5=rbEng(6,'Matnni o‘qib, xulosadagi 4 ta bo‘sh joyni to‘ldirasiz va 
 
 /* ----- A · the test, like the exam ----- */
 function rbA(t){LEAVE=null;const N=t.qs.length;
-  view(`${stepper('A')}<section class="card cover"><span class="eb">Test ${t.n} · ${N} ta savol · ${DOC.mins} daqiqa</span><h2>${esc(t.mock)} · Part ${DOC.part}</h2>
+  view(`${stepper('A')}<section class="card cover"><span class="eb">Test ${t.n} · ${N} ta savol · ${FREE()?'vaqt cheklanmagan':DOC.mins+' daqiqa'}</span><h2>${esc(t.mock)} · Part ${DOC.part}</h2>
     <p class="q">${esc(t.instr)}</p>
     <ul class="rules"><li><span class="ri">${ic('clock')}</span><span>Vaqt: <b>${DOC.mins} daqiqa</b>. Vaqt tugasa, test o‘zi yakunlanadi</span></li>
       <li><span class="ri">${ic('q')}</span><span>${RBT[DOC.part].rule}</span></li>
       <li><span class="ri">${ic('book')}</span><span>Telefonda <b>«Matn»</b> va <b>«Savollar»</b> tugmalari bilan almashtiring, kompyuterda ikkalasi yonma-yon</span></li>
       <li><span class="ri">${ic('hl')}</span><span>Matnni <b>belgilash</b> (highlight) mumkin: so‘zlarni belgilang va «Highlight»ni bosing (telefonda so‘zni bosib turing, keyin suring).</span></li>
       <li><span class="ri">${ic('flag')}</span><span>Bitta urinish: oxirida javoblar va tahlilni ko‘rasiz</span></li></ul></section>`,
-    `<div class="dk-l"><b>${N}</b> ta savol · ${DOC.mins} daqiqa</div><button type="button" class="btn pri" id="go">Boshlash ${ic('arr')}</button>`);
+    `<div class="dk-l"><b>${N}</b> ta savol · ${FREE()?'vaqt cheklanmagan':DOC.mins+' daqiqa'}</div><button type="button" class="btn pri" id="go">Boshlash ${ic('arr')}</button>`);
   $('#go').onclick=()=>rbRunA(t)}
 function rbRunA(t){const N=t.qs.length,d0=sget(t.id);let run=d0.run&&d0.run.s==='A'?d0.run:null;
   if(!run){run={s:'A',t0:Date.now(),end:Date.now()+DOC.mins*60000,ans:t.qs.map(()=>'')};d0.run=run;sput(t.id,d0);HL.clear(ST+'hl:'+UID+':'+DID+':'+t.id+':')}   /* a new attempt starts with a clean paper */
-  const ans=Array.isArray(run.ans)&&run.ans.length===N?run.ans.slice():t.qs.map(()=>''),pos={t:0,q:0};let ended=false,warned=false,tab='t';
-  LEAVE={h:'Test davom etmoqda',p:'Chiqsangiz ham vaqt to‘xtamaydi. Qaytsangiz, shu joydan davom etasiz.'};
+  const ans=Array.isArray(run.ans)&&run.ans.length===N?run.ans.slice():t.qs.map(()=>''),pos={t:0,q:0},free=FREE();let ended=false,warned=false,tab='t';   /* free: an untimed attempt (03.12.2026), no end */
+  LEAVE={h:'Test davom etmoqda',p:free?'Chiqsangiz, qaytganingizda shu joydan davom etasiz.':'Chiqsangiz ham vaqt to‘xtamaydi. Qaytsangiz, shu joydan davom etasiz.'};
   view(`${stepper('A')}<div class="rbsw" role="tablist"><button type="button" role="tab" data-v="t" class="on" aria-selected="true">${ic('book')}Matn</button><button type="button" role="tab" data-v="q" aria-selected="false">${ic('q')}Savollar <em id="sq">0/${N}</em></button></div>
     <div class="rbx" data-v="t"><section class="card rbt"><span class="eb">${esc(t.mock)} · Part ${DOC.part}</span>${rbText(t)}</section>
       <section class="card rbq"><span class="eb">Savollar ${t.qs[0].n}–${t.qs[N-1].n}</span>${rbQs(t)}</section></div>`,
-    `<div class="dk-l rbclk"><span class="tmr" id="tmr">${rbMin(Math.max(0,Math.round((run.end-Date.now())/1000)))}</span><span><b id="dkn">0</b> / ${N}</span></div><button type="button" class="btn pri" id="fin">Testni tugatish</button>`,t.id+':a');
+    `<div class="dk-l rbclk"><span class="tmr" id="tmr"${free?' hidden':''}>${free?'':rbMin(Math.max(0,Math.round((run.end-Date.now())/1000)))}</span><span><b id="dkn">0</b> / ${N}</span></div><button type="button" class="btn pri" id="fin">Testni tugatish</button>`,t.id+':a');
   const save=()=>{const d=sget(t.id);if(d.run&&d.run.s==='A'){d.run.ans=ans.slice();sput(t.id,d)}};
   const sync=()=>{$$('.rbb').forEach(b=>{const on=ans[+b.dataset.q]===b.dataset.v;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',String(on))});
     $$('.rbo li').forEach(li=>li.classList.toggle('sel',ans[+li.dataset.q]===li.dataset.v));
@@ -1861,19 +1934,29 @@ function rbRunA(t){const N=t.qs.length,d0=sget(t.id);let run=d0.run&&d0.run.s===
   $$('.rgin').forEach(g=>{const j=+g.dataset.q;g.value=ans[j]||'';g.oninput=()=>{ans[j]=g.value.replace(/\s+/g,' ').trim();sync();save()}});
   const sw=v=>{if(v===tab)return;pos[tab]=scrollY;tab=v;$('.rbx').dataset.v=v;$$('.rbsw button').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))});FEEL.play('open');scrollTo({top:pos[v]})};
   $$('.rbsw button').forEach(b=>b.onclick=()=>sw(b.dataset.v));
-  const tick=()=>{if(ended)return;const left=Math.max(0,Math.round((run.end-Date.now())/1000)),e=$('#tmr');if(!e)return;
+  rbFit();if(document.fonts)document.fonts.ready.then(rbFit);
+  const tick=()=>{if(ended||free)return;const left=Math.max(0,Math.round((run.end-Date.now())/1000)),e=$('#tmr');if(!e)return;
     e.textContent=rbMin(left);e.classList.toggle('low',left<=60);
     if(left<=60&&!warned){warned=true;if(left>0)toast('1 daqiqa qoldi')}
     if(left<=0){toast('Vaqt tugadi');finish();return}later(tick,1000-(Date.now()%1000)+5)};
   $('#fin').onclick=()=>{const n=ans.filter(Boolean).length;if(isStu()&&n*2<N){toast(`Tugatish uchun kamida ${Math.ceil(N/2)} ta savolga javob bering: yarmidan kam javob berilgan urinish hisoblanmaydi`);return}if(n<N)modal('Testni tugatasizmi?',`${N-n} ta savol javobsiz qoldi. Tugatsangiz, natija hisoblanadi.`,[{t:'Davom etish'},{t:'Tugatish',cls:'pri',f:finish}]);else finish()};
   function finish(){if(ended)return;ended=true;LEAVE=null;clearTimers();closeModal();
     if(voidA(t,ans.filter(Boolean).length,N,()=>ENG[DOC.kind].open(t)))return;   /* api v13 */
-    const ok=t.qs.filter((q,i)=>rbOk(q,ans[i])).length,d=sget(t.id),t0=run.t0||run.end-DOC.mins*60000,secs=Math.max(1,Math.round((Math.min(Date.now(),run.end)-t0)/1000));
+    const ok=t.qs.filter((q,i)=>rbOk(q,ans[i])).length,d=sget(t.id),t0=run.t0||run.end-DOC.mins*60000,secs=free?Math.max(1,Math.round(CLK.secs('A'))):Math.max(1,Math.round((Math.min(Date.now(),run.end)-t0)/1000));
     delete d.run;d.n=d.n||1;d.a={ans:ans.slice(),ok,secs,at:Date.now()};sput(t.id,d);
     sendRes({kind:'ex',doc:DID,sec:t.id,aid:isStep(t.id)?STEP.a:'',step:isStep(t.id)?STEP.s:null,title:DOC.title+' · Test '+t.n+(d.n>1?' · '+d.n+'-urinish':''),ok,of:N,secs,
       det:t.qs.map((q,i)=>[String(q.n),rbLab(t,q,ans[i]),rbOk(q,ans[i])?1:0,rbLab(t,q,q.k)])});
     rbResA(t,true)}
   sync();tick()}
+/* the split view of stage A (computer / tablet): the two halves start under the step line, wherever it is now (full screen hides the
+   top bar) and end at the bottom bar */
+const RBSPLIT=matchMedia('(min-width:1000px),(hover:hover) and (pointer:fine)');
+function rbFit(){const x=document.querySelector('.rbx');if(!x||!RBSPLIT.matches)return;scrollTo(0,0);const s=document.querySelector('main .stp');
+  let y=0;for(let e=s;e;e=e.offsetParent)y+=e.offsetTop;   /* the step line's resting place (its entrance slide would add up to 14 px) */
+  x.style.setProperty('--rbtop',Math.round(s?y+s.offsetHeight+10-scrollY:x.getBoundingClientRect().top)+'px');
+  const d=document.querySelector('.dock');x.style.setProperty('--rbbot',(d&&!d.hidden?Math.max(0,Math.round(innerHeight-d.getBoundingClientRect().top)):0)+'px')}
+addEventListener('resize',rbFit);new MutationObserver(rbFit).observe(document.body,{attributes:true,attributeFilter:['class']});
+if(window.ResizeObserver&&document.querySelector('.dock'))new ResizeObserver(rbFit).observe(document.querySelector('.dock'));
 /* where a sentence is: "C · <the text's name>", "Advert 9", "Paragraph IV", "3-xatboshi" */
 const rbWhereLab=(t,b)=>t.fmt==='people'?t.B[b].h+' · '+t.B[b].t:t.fmt==='ads'?t.B[b].h+'-matn':DOC.part===3?'Paragraph '+t.B[b].h:(b+1)+'-xatboshi';
 /* where a question's evidence is; in Parts 4-5 it may span paragraphs: "4- va 5-xatboshi" */
@@ -1884,19 +1967,19 @@ const RBNOT={people:'Bu matn bu odamning talablariga mos kelmaydi.',ads:'Bu gap 
 function rbTips(t,r){const N=t.qs.length,wrong=r.ans.filter((a,i)=>a&&!rbOk(t.qs[i],a)).length,blank=r.ans.filter(a=>!a).length,f=[];
   f.push(r.ok===N?['trophy','A’lo! Hamma javob to‘g‘ri.']:r.ok>=Math.ceil(N*2/3)?['check','Yaxshi! Xato javoblarni pastda dalil bilan solishtiring.']:['pin','Bu test qiyin bo‘ldi. Pastda har bir savolning dalilini o‘qing: javob matnning qaysi gapida ekanini ko‘ring.']);
   if(wrong)f.push(['warn',RBT[DOC.part].trap]);
-  if(r.secs>=DOC.mins*60-2)f.push(['clock','Vaqt yetmadi. Avval savollarni o‘qing va kalit so‘zlarni belgilang, keyin matndan aynan shularni qidiring.']);
+  if(!FREE()&&r.secs>=DOC.mins*60-2)f.push(['clock','Vaqt yetmadi. Avval savollarni o‘qing va kalit so‘zlarni belgilang, keyin matndan aynan shularni qidiring.']);
   if(blank)f.push(['flag','Hech qachon javobsiz qoldirmang: taxmin ham to‘g‘ri chiqishi mumkin.']);
   return f}
 function rbRv(t,q,a){const good=rbOk(q,a),k=q.k,near=q.ty==='gap'&&!good&&!!a&&rbNear(a,q.acc);
   const you=good?'':`<div class="you">${a?`<span>Siz:</span><s>${esc(rbLab(t,q,a))}</s><span class="tg you">${near?'Imlo xatosi':'Xato'}</span>`:'<span class="tg you">Javob bermadingiz</span>'}</div>`;
   const not=a&&!good&&q.ty!=='gap'?(q.traps&&q.traps[a])||(q.ty==='pick'?RBNOT[t.fmt==='people'?'people':t.fmt==='ads'?'ads':3]:''):'';
   const nm=v=>q.ty==='tf'?rbTx(t,q,v):v;   /* True / False / No Information by name, not by letter */
-  return `<div class="rv ${good?'good':'open'}"><button type="button" class="rvh" aria-expanded="${good?'false':'true'}"><span class="rvn">${good?ic('check'):q.n}</span><b>${esc(rbHead(t,q))} → ${esc(rbLab(t,q,k))}</b><span class="ch">${ic('chev')}</span></button>
+  return `<div class="rv ${good?'good':'open'}"><button type="button" class="rvh hlok" aria-expanded="${good?'false':'true'}"><span class="rvn">${good?ic('check'):q.n}</span><b>${esc(rbHead(t,q))} → ${esc(rbLab(t,q,k))}</b><span class="ch">${ic('chev')}</span></button>
     <div class="rvb"><div><div class="rvi">${you}
       <div class="rbev"><small>Dalil · ${esc(rbWhereEv(t,q))}</small><div class="exc">${q.ev.map(([b,s])=>rbHl(t.B[b].s[s],q.hl)).join(' … ')}</div></div>
       <div class="why"><b>Nega ${q.ty==='gap'?'«'+esc(k)+'»':esc(nm(k))}?</b> ${esc(q.why)}${near?` <b style="color:var(--bad)">Imlo:</b> to‘g‘ri yozilishi «${esc(k)}».`:''}${not?` <b style="color:var(--bad)">Siz tanlagan ${esc(nm(a))}:</b> ${esc(not)}`:''}</div></div></div></div></div>`}
 function rbResA(t,fresh,back){const r=sget(t.id).a,N=t.qs.length,wrong=r.ans.filter((a,i)=>a&&!rbOk(t.qs[i],a)).length;LEAVE=null;
-  view(`${back?'':stepper('A')}<section class="card"><div class="res"><div class="ring">${ring(r.ok,N,col(r.ok,N))}<div><b>${r.ok}/${N}</b><small>to‘g‘ri</small></div></div>
+  view(`${back?'':stepper('A',1)}<section class="card"><div class="res"><div class="ring">${ring(r.ok,N,col(r.ok,N))}<div><b>${r.ok}/${N}</b><small>to‘g‘ri</small></div></div>
       <div><div class="mini"><div><b>${Math.round(r.ok/N*100)}%</b><span>aniqlik</span></div><div><b>${wrong}</b><span>xato</span></div><div><b>${rbMin(r.secs)}</b><span>vaqt</span></div></div></div></div>
       <ul class="tips">${rbTips(t,r).map(f=>`<li><span class="hi">${ic(f[0])}</span><span>${f[1]}</span></li>`).join('')}</ul></section>
     <h2 class="sech">Javoblar va tahlil<button type="button" class="tgl" id="tgl">Hammasini ochish</button></h2>
@@ -1969,7 +2052,7 @@ function rbE(t){LEAVE=null;const N=t.qs.length;
       <li><span class="ri">${ic('clock')}</span><span>Har bir savolga <b>${DOC.es} soniya</b></span></li>
       <li><span class="ri">${ic('q')}</span><span>${RBT[DOC.part].e}</span></li>
       <li><span class="ri">${ic('up')}</span><span>Natija A bosqichdagi testingiz bilan solishtiriladi</span></li></ul></section>`,
-    `<div class="dk-l"><b>${N}</b> ta savol · ${DOC.es} soniyadan</div><button type="button" class="btn pri" id="go">Boshlash ${ic('arr')}</button>`);
+    `<div class="dk-l"><b>${N}</b> ta savol · ${FREE()?'vaqt cheklanmagan':DOC.es+' soniyadan'}</div><button type="button" class="btn pri" id="go">Boshlash ${ic('arr')}</button>`);
   $('#go').onclick=()=>rbRunE(t)}
 const rbEOps=(t,q)=>q.ty==='tf'?t.tfo.slice():q.ty==='gap'?[q.k,...q.x].map(w=>[w,w]):[q.k,...q.ex].map(L=>[L,rbTx(t,q,L)]);
 function rbEP(t,q){const ev=q.ev.map(([b,s])=>esc(t.B[b].s[s])).join(' … ');
@@ -1985,12 +2068,12 @@ function rbRunE(t){const N=t.qs.length,order=shuf([...t.qs.keys()]),ans=t.qs.map
   const next=()=>{p++;if(p>=N){LEAVE=null;const d=sget(t.id);d.e={ans:ans.slice(),ok:score(),at:Date.now()};d.done=true;d.at=Date.now();
       d.r={ok:d.a.ok,of:N,inf:`A ${d.a.ok}/${N} · B ${d.b.ok}/${N} · C ${d.c.ok}/${d.c.of} · D ${d.d.ok}/${d.d.of} · E ${d.e.ok}/${N}`};sput(t.id,d);rbReport(t,true);return}draw()};
   function draw(){const i=order[p],q=t.qs[i],ops=shuf(rbEOps(t,q));let did=false;
-    pane(`<section class="card rbf"><span class="eb">Savol ${p+1} / ${N}${q.ty==='tf'||q.ty==='mc'?' · '+q.n:''}</span>${rbEP(t,q)}<div class="rbtm" aria-hidden="true"><i style="animation-duration:${S}s"></i></div></section>`+optsHTML(ops.map(([v,s],j)=>[String(j),String(j+1),s])));   /* numbers, not the letters of the paper */
+    pane(`<section class="card rbf"><span class="eb">Savol ${p+1} / ${N}${q.ty==='tf'||q.ty==='mc'?' · '+q.n:''}</span>${rbEP(t,q)}${FREE()?'':`<div class="rbtm" aria-hidden="true"><i style="animation-duration:${S}s"></i></div>`}</section>`+optsHTML(ops.map(([v,s],j)=>[String(j),String(j+1),s])));   /* numbers, not the letters of the paper */
     const pick=v=>{if(did)return;did=true;clearTimers();ans[i]=v;const good=!!v&&v===q.k,bar=$('.rbtm');if(bar)bar.classList.add('stop');
       $$('.opt').forEach((y,j)=>{y.disabled=true;const L=ops[j][0];if(L===q.k)y.classList.add('ok');else if(L===v)y.classList.add('no');else y.classList.add('dim')});
       $('#dkn').textContent=score();FEEL.play(good?'correct':'wrong');later(next,good?900:1900)};
     $$('.opt').forEach((b,j)=>b.onclick=()=>pick(ops[j][0]));
-    later(()=>pick(''),S*1000)}
+    if(!FREE())later(()=>pick(''),S*1000)}
   draw()}
 
 /* ----- the report of one test ----- */
@@ -2001,8 +2084,8 @@ function rbReport(t,fresh){const d=sget(t.id),a=d.a,e=d.e,N=t.qs.length,nx=DOC.t
   view(`<section class="win"><span class="eb">Test ${t.n} · ${esc(t.mock)}</span><h1>${fresh?'Test yakunlandi!':'Bu test bajarilgan'}</h1>
       <div class="cmp"><div class="cb"><small>Test</small><b>${a.ok}<em>/${N}</em></b></div>${ic('arr')}<div class="cb"><small>Tezkor raund</small><b>${e.ok}<em>/${N}</em></b></div></div>
       ${up>0?`<span class="upb">${ic('up')} +${up} o‘sish</span>`:up===0&&e.ok===N?`<span class="upb">${ic('check')} barqaror a’lo</span>`:''}</section>
-    <section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
-      <p class="sub" style="margin:12px 0 0">Testga ${rbMin(a.secs)} daqiqa sarfladingiz (vaqt: ${DOC.mins} daqiqa).</p></section>
+    ${tmCard(t)}<section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
+      <p class="sub" style="margin:12px 0 0">Testga ${rbMin(a.secs)} daqiqa sarfladingiz (${FREE()?'vaqt cheklanmagan edi':'vaqt: '+DOC.mins+' daqiqa'}).</p></section>
     <section class="card"><h3>Mening javoblarim</h3><div class="tw"><table><thead><tr><th>#</th><th>To‘g‘ri javob</th><th class="c">A · Test</th><th class="c">E · Tezkor raund</th></tr></thead><tbody>${t.qs.map((q,i)=>`<tr><td class="n">${q.n}</td><td>${esc(rbLab(t,q,q.k))}</td>${cell(q,a.ans[i])}${cell(q,e.ans[i])}</tr>`).join('')}</tbody></table></div></section>
     <section class="card"><h3>Mening kalit so‘zlar jadvalim</h3><p class="sub">Savoldagi so‘z va matnda u qanday aytilgani. Bu jadvalni lug‘at daftaringizga ko‘chiring.</p>
       <div class="tw"><table><thead><tr><th>Savolda</th><th>Matnda</th></tr></thead><tbody>${t.pairs.map(([x,y])=>`<tr><td><b>${esc(x)}</b></td><td class="u">${esc(y)}</td></tr>`).join('')}</tbody></table></div></section>
@@ -2013,7 +2096,7 @@ function rbReport(t,fresh){const d=sget(t.id),a=d.a,e=d.e,N=t.qs.length,nx=DOC.t
   dockin.classList.add('three');anim();
   if(fresh){FEEL.play('celebrate');confetti()}
   $('#ra').onclick=()=>rbResA(t,false,true);
-  $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});openTest(t)}}]);
+  $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});HL.clear(ST+'hl:'+UID+':'+DID+':'+t.id+':');openTest(t)}}]);
   const dn=$('#dn');if(dn)dn.onclick=goDone;
   const b=$('#nt');if(b)b.onclick=()=>go(nx.id);const h=$('#hm');if(h)h.onclick=()=>go('')}
 /* ================= router, keys, start ================= */
@@ -2037,7 +2120,12 @@ FEEL.init({ns:ST,quiet:()=>AUP});   /* sound, vibration and press feedback (FEEL
 /* text highlighter (HL, top of this script; the same engine as the test player: select words → "Highlight", a highlight → "Clear"):
    on the question paper of a test (the notes of a Part 2 test, the instruction and options of a Part 3 test). Kept per student, booster and test; "Qayta ishlash" clears it. */
 HL.init({ns:ST,root:'#main',key:()=>HLK?ST+'hl:'+UID+':'+DID+':'+HLK:null,
-  units:HLU.join(','),out:'.rv,.scr,.p2f',
-  top:()=>{const b=$('.bar');return b?b.getBoundingClientRect().bottom:0},
+  units:HLU.join(','),sub:HLZ,out:'.stp,.stage,.cfb,.hstats,.tl,.how',   /* 03.12.2026: every text of a test view (the review and the report too) */
+  top:()=>{const b=$('.bar');return b?Math.max(0,b.getBoundingClientRect().bottom):0},
   bottom:()=>dock.hidden?0:Math.max(0,innerHeight-dock.getBoundingClientRect().top)});
+/* the highlighter draws its marks again whenever a part of a view changes (the next sentence, the feedback, the chips); not for a
+   change it makes itself (its marks), nor for the running audio card, nor for a number that only changes its text */
+{let hlT=0;const quiet=m=>{const e=m.target.nodeType===1?m.target:m.target.parentElement;if(e&&e.closest&&e.closest('.stage'))return true;
+    const ok=n=>n.nodeType===3||(n.nodeName==='MARK'&&n.classList.contains('uh'));return [...m.addedNodes].every(ok)&&[...m.removedNodes].every(ok)};
+  new MutationObserver(ms=>{if(!hlT&&ms.some(m=>!quiet(m)))hlT=setTimeout(()=>{hlT=0;HL.scan()},0)}).observe(main,{childList:true,subtree:true})}
 boot();

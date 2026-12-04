@@ -1448,7 +1448,8 @@ function tcardHTML(t,i){return `<button class="tcard ${t.finished?'fin':''}" dat
 /* the classic view: every section one under another (when the student picks "Ro‘yxat") */
 function listHTML(p,T){
   return `${SECS.map(([k,l])=>[k,l,T.filter(t=>secOf(t)===k)]).filter(g=>g[2].length).map(([k,l,ts])=>`<h2 class="sech">${l}</h2>
-  <div class="tgrid">${ts.map(t=>tcardHTML(t,T.indexOf(t))).join('')}</div>`).join('')}`;
+  <div class="tgrid">${ts.map(t=>tcardHTML(t,T.indexOf(t))).join('')}</div>`).join('')}${G3?'':`<h2 class="sech">🎮 Games</h2>
+  <div class="tgrid">${gameCardHTML()}</div>`}`;
 }
 
 /* ================= DASHBOARD + TAHLIL (Multi-Level, 28.11.2026) =================
@@ -1668,9 +1669,22 @@ const GREG={mock:['🏁','#FF4D5A'],reading:['📖','#19B5BA'],listening:['🎧'
   u1:['1️⃣','#F0558A'],u2:['2️⃣','#F2B000'],u3:['3️⃣','#9B6BFF'],u4:['4️⃣','#19B5BA'],u5:['5️⃣','#FF4D5A'],u6:['6️⃣','#FF8A3D'],u7:['7️⃣','#4C8DFF'],u8:['8️⃣','#00B3A4'],u9:['9️⃣','#C2410C'],rev:['🔁','#2BC46A']};
 const homeView=()=>store(ST+'hv:'+U.id)==='list'?'list':'globe';
 const viewTog=cur=>`<div class="vtog" role="group" aria-label="Ko‘rinish">${[['globe','🌍','Sayyora'],['list','☰','Ro‘yxat']].map(([k,e,l])=>`<button data-hv="${k}" class="${cur===k?'on':''}" aria-pressed="${cur===k}"><i aria-hidden="true">${e}</i><span>${l}</span></button>`).join('')}</div>`;
+/*GAMES{*/
+/* 04.12.2026 (his "I WANT THE GAME TO BE ON MULTI LEVEL PLATFFORM, GLOBE, IN JAPAN, AS IT CALLED GAMES"): one more place on the globe,
+   "Games", for every signed-in Multi-Level student (also with no maps). It is always LAST in the list and has its own pin at Japan
+   (r.at), so every other place keeps the pin it had (ANC[i%ANC.length]). Its card is a plain link to game/ (Detective Passport): no km.
+   General English 3 never gets it: platform/build.py puts the old text back there (byte-identical). */
+const GAMES=()=>({k:'games',l:'Games',e:'🎮',c:'#FF8A3D',ts:[],d:0,n:0,open:false,game:true,at:[138.5,36.2]});
+const gameCardHTML=()=>`<a class="tcard gmcard" href="game/" style="text-decoration:none">${coverHTML('',0,'<span class="tnum" aria-hidden="true">🔍</span><span class="tbadge">Listening</span>',{k:'O‘yin',w:'GAMES',c1:'#2B1A5E',c2:'#FF8A3D',art:'dots'})}
+      <div class="tbody"><b>Detective Passport</b><small>Detektiv o‘yini · Listening</small><span class="tgo">O‘ynash →</span></div></a>`;
+const gamePanelHTML=r=>`<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>Games</h2>
+    <small>1 ta o‘yin</small></div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
+    <div class="tgrid">${gameCardHTML()}</div></div>`;
+/*}GAMES*/
 function globeRegions(p,T){
   const R=SECS.map(([k,l])=>({k,l,ts:T.filter(t=>secOf(t)===k)})).filter(r=>r.ts.length);
   R.forEach(r=>{r.e=GREG[r.k][0];r.c=GREG[r.k][1];r.d=r.ts.reduce((a,t)=>a+t.done,0);r.n=r.ts.reduce((a,t)=>a+t.total,0);r.open=r.ts.some(t=>!t.finished)});
+  if(!G3)R.push(GAMES());
   return R}
 function globeHTML(p,T){
   const R=globeRegions(p,T);ui.greg=R;ui.gT=T;if(!R.length)return '';
@@ -1680,9 +1694,10 @@ function globeHTML(p,T){
       <button class="glbback" id="glbBack">↺ Butun sayyora</button>
       <div class="glbz"><button data-gz="1" aria-label="Yaqinlashtirish">+</button><button data-gz="-1" aria-label="Uzoqlashtirish">−</button></div>
       <span class="glbhint" aria-hidden="true">👆 Har tomonga aylantiring, belgini bosing</span></div>
-    <div id="glbPanel"></div></div><nav class="glb-nav" aria-labelledby="glbNavTitle"><h3 id="glbNavTitle">Bo‘limlar</h3><div class="glbchips">${R.map((r,i)=>`<button class="glbchip" data-gi="${i}" style="--gc:${r.c}" aria-pressed="false"><i aria-hidden="true">${r.e}</i>${esc(r.l)}<small>${r.d}/${r.n}</small></button>`).join('')}</div>
+    <div id="glbPanel"></div></div><nav class="glb-nav" aria-labelledby="glbNavTitle"><h3 id="glbNavTitle">Bo‘limlar</h3><div class="glbchips">${R.map((r,i)=>`<button class="glbchip" data-gi="${i}" style="--gc:${r.c}" aria-pressed="false"><i aria-hidden="true">${r.e}</i>${esc(r.l)}${r.game?'':`<small>${r.d}/${r.n}</small>`}</button>`).join('')}</div>
   </nav></div></section>`}
 function gpanelHTML(r,T){
+  if(r.game)return gamePanelHTML(r);
   return `<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>${esc(r.l)}</h2>
     <small>${r.ts.length} ta topshiriq · ${r.d}/${r.n} bosqich bajarildi</small></div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
     <div class="tgrid">${r.ts.map(t=>tcardHTML(t,T.indexOf(t))).join('')}</div></div>`}
@@ -1772,7 +1787,7 @@ function globeInit(){
   const G=geoData();
   /* the sections stand on real land, spread round the world (Tashkent first) */
   const ANC=[[69.3,41.3],[-98,39],[134,-24],[22,2],[-60,-11],[9,49],[113,33],[78,22],[-110,58],[28,-26]];
-  const C=R.map((r,i)=>{const a=ANC[i%ANC.length],lo=a[0]*rad,la=a[1]*rad;return{lo,la,v:[Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)]}});
+  const C=R.map((r,i)=>{const a=r.at||ANC[i%ANC.length],lo=a[0]*rad,la=a[1]*rad;return{lo,la,v:[Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)]}});
   let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const STARS=Array.from({length:300},()=>{const z=rnd()*2-1,t=rnd()*TAU,r=Math.sqrt(1-z*z);return[r*Math.cos(t),z,r*Math.sin(t),rnd()*TAU,.6+rnd()*.9]});
   const NDOT=22000;   /* dots over the whole sphere; the land keeps about 29% of them */
@@ -1854,8 +1869,8 @@ function globeInit(){
       ctx.globalAlpha=al;ctx.fillStyle='rgba(7,13,30,.9)';ctx.beginPath();ctx.arc(x,y,pr,0,TAU);ctx.fill();ctx.lineWidth=sel?3:2;ctx.strokeStyle=r.c;ctx.stroke();
       ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.font=Math.round(pr*1.02)+'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';ctx.fillText(r.e,x,y+1);
       const la=sel?1:al*Math.max(0,Math.min(1,(o.fz-zt)/.25));
-      if(la>.05){const sub=r.d+'/'+r.n;ctx.font='700 13px Inter,system-ui,sans-serif';
-        const w1=ctx.measureText(r.l).width;ctx.font='600 12px Inter,system-ui,sans-serif';const w2=ctx.measureText(sub).width,w=w1+w2+26,ly=Math.min(y+pr+7,H-26);
+      if(la>.05){const sub=r.game?'':r.d+'/'+r.n;ctx.font='700 13px Inter,system-ui,sans-serif';
+        const w1=ctx.measureText(r.l).width;ctx.font='600 12px Inter,system-ui,sans-serif';const w2=ctx.measureText(sub).width,w=w1+(sub?w2+26:20),ly=Math.min(y+pr+7,H-26);
         const lx=Math.max(4,Math.min(W-4-w,x-w/2));   /* keep the whole label inside the frame */
         ctx.globalAlpha=la;ctx.fillStyle='rgba(8,13,32,.86)';pill(lx,ly,w,23,11.5);ctx.fill();
         ctx.strokeStyle=r.c;ctx.lineWidth=1.5;ctx.stroke();ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='700 13px Inter,system-ui,sans-serif';ctx.fillText(r.l,lx+10,ly+12);

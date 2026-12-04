@@ -2287,6 +2287,39 @@ body.bxfsf .bx-fsx{display:flex}
 @media(max-width:560px){.bx-fsb span{display:none}.bx-fsb{padding:0 10px}.bx-clk{gap:2px 10px;font-size:12.5px}.bx-clk .fr{display:none}}
 /* 04.12.2026: the bottom bar for ticked students (Ustoz paneli): its ghost buttons had the white card background under white text */
 .rs-bulk .btn.ghost{background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.4);color:#fff}.rs-bulk .btn.ghost:hover{background:rgba(255,255,255,.18);border-color:#fff}
+
+/* 04.12.2026: Faollik = Guruh / Jurnal / Test / Lenta (the teacher's group activity and results register) */
+.gav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px}
+.gav button{border:0;background:none;border-radius:10px;padding:10px 4px;font:inherit;font-weight:800;font-size:14px;color:var(--head);cursor:pointer;white-space:nowrap}
+.gav button.on{background:var(--navy);color:#fff}
+.gaf{display:grid;gap:10px;margin-bottom:10px}.gaf select,.gats select,.gaso select{min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-weight:700;background:var(--card);color:var(--head);width:100%}
+.gap{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.gap .gchip{padding:8px 13px;font-size:13.5px;flex:none}.gchip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.gad{display:flex;align-items:center;gap:8px}.gad input{flex:1;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 10px;font:inherit;background:var(--card);color:var(--head)}
+.gaper{margin:2px 0 10px;font-size:13.5px}
+.gast{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.gast .gchip{padding:8px 12px;font-size:13px}.gast .gchip b{margin-left:4px}
+.gaso{display:flex;align-items:center;gap:10px;margin-bottom:12px}.gaso label{font-weight:700;font-size:13.5px;color:var(--mute);flex:none}
+.gal{display:grid;gap:10px}.gar{padding:12px 14px}.garh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gas{font-size:18px;flex:none;text-align:right}.gas small{display:block;font-size:11px;font-weight:700;color:var(--mute)}
+.gar.st-none{opacity:.8}.gam{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:10px 0 6px;text-align:center}
+.gam span{font-size:11px;color:var(--mute);display:grid}.gam b{font-size:15.5px;color:var(--head)}
+.galast{font-size:12.5px;margin:4px 0}.garl .rrow{padding-left:0;padding-right:0}.gaxp{width:100%;margin-top:6px;min-height:40px}
+.gahl{border-top:1px solid var(--line);margin-top:10px;padding-top:4px}.gah{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:6px}
+.gah .rrow{padding-left:0;padding-right:0}.gah .evx{font-size:13.5px;padding:8px 0}
+.gats{display:flex;align-items:center;gap:10px;margin:0 0 12px}.gats label{font-weight:700;font-size:13.5px;color:var(--mute);flex:none}
+.gajt{display:none;padding:10px}.gajw{overflow-x:auto}.gajt table{border-collapse:collapse;font-size:13px;min-width:100%}
+.gajt th,.gajt td{border-bottom:1px solid var(--line);padding:6px;text-align:center;white-space:nowrap}.gajt tbody th{text-align:left;position:sticky;left:0;background:var(--card)}
+.gath{border:0;background:none;font:inherit;font-weight:800;color:var(--head);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;display:block}.gath.on{color:var(--red)}
+.gajt thead small{color:var(--mute);font-weight:600}.gac{border:0;border-radius:8px;padding:5px 7px;font:inherit;font-weight:800;cursor:pointer;color:#fff;min-width:46px}
+.gac.g{background:#159947}.gac.y{background:#D98A00}.gac.r{background:#E3101F}.gac small{font-size:10px;margin-left:3px;opacity:.85}.gan{color:var(--mute)}
+.gajn{font-size:12.5px;margin:8px 2px 0}.lnk{border:0;background:none;font:inherit;font-weight:800;color:var(--head);cursor:pointer;padding:0;text-align:left}
+.gajr{padding:8px 12px 2px;border-bottom:1px solid var(--line)}.gajr:last-child{border-bottom:0}.gajr .rrow{padding-left:0;padding-right:0}.gajr>small{display:block;margin:-4px 0 6px}
+.gano{display:flex;flex-wrap:wrap;gap:8px 14px;padding:12px 14px}.gano .lnk{font-weight:700;color:var(--mute)}
+.gatk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px}.gatk .card{padding:12px 8px;text-align:center}.gatk b{display:block;font-size:20px;color:var(--head)}.gatk b small{font-size:12px;color:var(--mute)}.gatk span{font-size:11.5px;color:var(--mute)}
+.gaq{padding:6px 14px}.gaqr{display:grid;grid-template-columns:40px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.gaqr:last-of-type{border-bottom:0}
+.gaqn{display:grid;place-items:center;height:36px;border-radius:10px;background:var(--navy);color:#fff;font-weight:800}.gaqt>b{font-size:15px;color:var(--head)}.gaqt small{font-size:12.5px;color:var(--mute)}
+.gaqb{height:7px;border-radius:9px;background:var(--line);margin:6px 0;overflow:hidden}.gaqb b{display:block;height:100%;border-radius:9px}.gaqb b.g{background:#159947}.gaqb b.y{background:#D98A00}.gaqb b.r{background:#E3101F}
+@media (min-width:900px){.gajt{display:block}.gaf{grid-template-columns:220px 1fr}.gaf .gad{grid-column:2}}
+@media (max-width:420px){.gatk{grid-template-columns:repeat(2,1fr)}.gav button{font-size:13px}}
 /* ===== FEEL (26.11.2026): touch feedback styles; only while the engine runs on the page (html.fx) ===== */
 /* no grey tap flash (the press animation is the feedback), no double-tap zoom delay */
 html.fx{-webkit-tap-highlight-color:transparent}

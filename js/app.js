@@ -3140,8 +3140,8 @@ function tStuAct(j){const a=actOf(j),R=j.res||[],avg=R.length?Math.round(R.reduc
 async function tVisits(id){let j=null;try{j=await cget({action:'tvis',key:U.pass,id},20000)}catch(e){}const b=$('#tVis');if(!b)return;
   if(!j||!j.ok){b.innerHTML='<p class="muted">Yuklanmadi.</p>';return}
   const V=j.vis.slice().reverse();b.innerHTML=V.length?`<table class="vtab"><thead><tr><th>Kun</th><th>Birinchi kirish</th><th>Oxirgi faollik</th><th>Necha marta</th></tr></thead><tbody>${V.slice(0,60).map(v=>`<tr><td><b>${v.d.split('-').reverse().join('.')}</b> <small>${WD[new Date(v.d+'T12:00:00Z').getUTCDay()]}</small></td><td>${hm(v.f)}</td><td>${hm(v.l)}</td><td>${v.n}</td></tr>`).join('')}</tbody></table>${V.length>60?`<p class="muted">… yana ${V.length-60} kun</p>`:''}`:`<p class="muted empty">Hali kirmagan (${G3?'hisob platforma yangilangan kundan boshlangan':'hisob 25.11.2026 dan boshlangan'}).</p>`}
-async function tAct(){
-  const B=$('#tBody');B.innerHTML='<div class="loading" style="margin-top:30px"><div class="spin"></div>Yuklanmoqda…</div>';
+async function tFeed(){
+  const B=$('#gaBody')||$('#tBody');B.innerHTML='<div class="loading" style="margin-top:30px"><div class="spin"></div>Yuklanmoqda…</div>';
   let j=null;try{j=await cget({action:'tact',key:U.pass,days:14},30000)}catch(e){}
   if(!j||!j.ok){B.innerHTML='<div class="card sec"><h3>Yuklanmadi</h3><p class="muted">Internetni tekshiring, so‘ng “Yangilash”ni bosing.</p></div>';return}
   const F=ui.af=ui.af||{g:'ALL',q:'',k:'',n:120};
@@ -3177,6 +3177,146 @@ async function tAct(){
   $('#evMore').onclick=()=>{F.n+=120;draw()};
   document.querySelectorAll('.actg [data-s]').forEach(b=>b.onclick=()=>go('#/teacher/s/'+encodeURIComponent(b.dataset.s)));
   draw()}
+/* ---------- 04.12.2026 (his "i want to get the full control of what my students doing ... full monitoring of their results"):
+   Faollik = 👥 Guruh (every student of a group in a period: what they did, how they did), 📒 Jurnal (tests x students, first try),
+   🎯 Test (one test: who took it, first-try scores, the most missed questions), 📰 Lenta (the feed as before).
+   Data: api v20 tjour (results without answers + steps + days, in a date range) and tmat (one test with every answer). Read only.
+   Honest rules: the first attempt counts ("xatolar ustida" = redo of the wrong ones is never a first try); retries are shown apart;
+   a student with no record shows "Hali urinmagan" / "Faollik yo‘q", never a 0. ---------- */
+const GA_V=[['grp','👥 Guruh'],['jur','📒 Jurnal'],['test','🎯 Test'],['feed','📰 Lenta']];
+const GA_P=[['today','Bugun'],['week','Shu hafta'],['7','7 kun'],['30','30 kun'],['all','Hammasi'],['own','Sana']];
+const GA_ST={sub:['✅','Natija topshirdi'],open:['📂','Ochdi, natija yo‘q'],came:['👀','Faqat kirdi'],none:['💤','Faollik yo‘q']};
+const gaDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function gaRange(F){const n=new Date(),t=gaDay(n),back=k=>{const d=new Date(n);d.setDate(d.getDate()-k);return gaDay(d)};
+  if(F.p==='today')return[t,t];if(F.p==='week')return[back((n.getDay()+6)%7),t];if(F.p==='7')return[back(6),t];if(F.p==='30')return[back(29),t];
+  if(F.p==='all')return['2026-11-25',t];const a=F.from||back(6),z=F.to||t;return a<=z?[a,z]:[z,a]}
+const gaBase=ti=>String(ti||'Mashq').replace(/ · (\d+-urinish|xatolar ustida|vaqt tugadi)$/,'');
+const gaRedo=r=>/ · xatolar ustida$/.test(String(r.ti||''));
+const gaKey=r=>r.k+'|'+r.d+'|'+(r.x||'');
+const gaDur=s=>!s?'–':s<3600?Math.max(1,Math.round(s/60))+' daq':Math.floor(s/3600)+' soat '+Math.round(s%3600/60)+' daq';
+const gaPc=r=>r.k==='exam'&&r.b!=null?r.b+'/75':pctOf(r)+'%';
+let GAC=null;
+function gaStud(F){return TD.roster.filter(s=>F.g==='GUEST'?s.type==='guest':s.type!=='guest'&&s.group===F.g)}
+function gaStats(j,ids){const S={};ids.forEach(id=>S[id]={res:[],op:0,dn:0,vis:[],secs:0});
+  j.res.forEach(r=>{const s=S[r.id];if(s){s.res.push(r);s.secs+=r.sec||0}});
+  j.prog.forEach(p=>{const s=S[p.id];if(s){if(p.st==='done')s.dn++;else s.op++}});
+  j.vis.forEach(v=>{const s=S[v.id];if(s)s.vis.push(v)});
+  ids.forEach(id=>{const s=S[id];s.res.sort((a,b)=>a.p-b.p);
+    s.last=Math.max(0,...s.res.map(r=>r.at),...s.vis.map(v=>v.l||0));
+    s.state=s.res.length?'sub':(s.op||s.dn)?'open':s.vis.length?'came':'none';
+    const f={};s.res.forEach(r=>{if(!gaRedo(r)&&!f[gaKey(r)])f[gaKey(r)]=r});s.first=Object.values(f);
+    s.avg=s.first.length?Math.round(s.first.reduce((q,r)=>q+pctOf(r),0)/s.first.length):null;
+    s.mock=s.res.filter(r=>r.k==='exam').length;s.lastR=s.res[s.res.length-1]||null});
+  return S}
+function gaTests(j,ids){const IN=new Set(ids),T={};
+  j.res.forEach(r=>{if(!IN.has(r.id))return;const k=gaKey(r),t=T[k]=T[k]||{key:k,k:r.k,d:r.d,x:r.x||'',ti:gaBase(r.ti),who:new Set(),n:0,last:0};
+    t.who.add(r.id);t.n++;t.last=Math.max(t.last,r.at)});
+  return Object.values(T).sort((a,b)=>b.who.size-a.who.size||b.last-a.last)}
+async function tAct(){
+  const F=ui.ga=ui.ga||{v:'grp',g:tGroups()[0]||'GUEST',p:'week',st:'',so:'last',tk:'',op:'',y:0};
+  if(F.g!=='GUEST'&&!tGroups().includes(F.g))F.g=tGroups()[0]||'GUEST';
+  const B=$('#tBody'),[from,to]=gaRange(F);
+  B.innerHTML=`<div class="gav" role="tablist">${GA_V.map(([k,l])=>`<button class="${F.v===k?'on':''}" data-gv="${k}" role="tab" aria-selected="${F.v===k}">${l}</button>`).join('')}</div>
+    ${F.v==='feed'?'':`<div class="gaf"><select id="gaG" aria-label="Guruh">${tGroups().map(g=>`<option ${F.g===g?'selected':''}>${esc(g)}</option>`).join('')}<option value="GUEST" ${F.g==='GUEST'?'selected':''}>Mehmonlar</option></select>
+      <div class="gap">${GA_P.map(([k,l])=>`<button class="gchip ${F.p===k?'on':''}" data-gp="${k}">${l}</button>`).join('')}</div>
+      ${F.p==='own'?`<div class="gad"><input type="date" id="gaA" value="${from}" min="2026-11-25" aria-label="Boshlanish"><span>—</span><input type="date" id="gaZ" value="${to}" min="2026-11-25" aria-label="Tugash"></div>`:''}</div>`}
+    <div id="gaBody"><div class="loading" style="margin-top:30px"><div class="spin"></div>Yuklanmoqda…</div></div>`;
+  document.querySelectorAll('[data-gv]').forEach(x=>x.onclick=()=>{F.v=x.dataset.gv;F.y=0;tAct()});
+  const g=$('#gaG');if(g)g.onchange=()=>{F.g=g.value;F.op='';F.y=0;tAct()};
+  document.querySelectorAll('[data-gp]').forEach(x=>x.onclick=()=>{F.p=x.dataset.gp;F.y=0;if(F.p==='own'&&!F.from){F.from=from;F.to=to}tAct()});
+  ['#gaA','#gaZ'].forEach((s,i)=>{const e=$(s);if(e)e.onchange=()=>{if(!e.value)return;F[i?'to':'from']=e.value;tAct()}});
+  if(F.v==='feed')return tFeed();
+  let j=GAC&&GAC.from===from&&GAC.to===to&&Date.now()-GAC.t<120000?GAC.j:null;
+  if(!j){try{j=await cget({action:'tjour',key:U.pass,from,to},45000)}catch(e){}
+    if(!j||!j.ok){const b=$('#gaBody');if(b)b.innerHTML=`<div class="card sec"><h3>Yuklanmadi</h3><p class="muted">${j&&j.error==='unknown action'?'Server hali yangilanmagan.':'Internetni tekshiring, so‘ng “Yangilash”ni bosing.'}</p></div>`;return}
+    GAC={from,to,j,t:Date.now()}}
+  if(ui.ga!==F||!$('#gaBody'))return;
+  gaDraw(F,j)}
+function gaDraw(F,j){const box=$('#gaBody'),S0=gaStud(F),ids=S0.map(s=>s.id),S=gaStats(j,ids),T=gaTests(j,ids);
+  const per=j.from===j.to?j.from.split('-').reverse().join('.'):j.from.split('-').reverse().join('.')+' – '+j.to.split('-').reverse().join('.');
+  const head=`<p class="muted gaper">${esc(F.g==='GUEST'?'Mehmonlar':F.g)} · ${per} · ${S0.length} o‘quvchi${j.full?' · <b>juda ko‘p natija: davrni qisqartiring</b>':''}</p>`;
+  const who=s=>`<button class="who" data-s="${esc(s.id)}">${avHTML((TD.av||{})[s.id],s.name,frOf((TD.fr||{})[s.id],xpOf(s.id).T),'xs',(TD.ph||{})[s.id])}<b>${esc(s.name)}</b><small>${esc(s.id)}</small></button>`;
+  const lastTx=t=>t?dmY(t)+' '+hm(t):'—';
+  let html='';
+  if(F.v==='grp'){const cnt=k=>S0.filter(s=>S[s.id].state===k).length;
+    const so={last:(a,b)=>S[b.id].last-S[a.id].last,name:(a,b)=>a.name.localeCompare(b.name),n:(a,b)=>S[b.id].res.length-S[a.id].res.length,avg:(a,b)=>(S[a.id].avg==null?999:S[a.id].avg)-(S[b.id].avg==null?999:S[b.id].avg)}[F.so]||(()=>0);
+    const L=S0.filter(s=>!F.st||S[s.id].state===F.st).sort(so);
+    html=head+`<div class="gast"><button class="gchip ${F.st?'':'on'}" data-gs="">Hammasi <b>${S0.length}</b></button>${Object.entries(GA_ST).map(([k,[i,l]])=>`<button class="gchip st-${k} ${F.st===k?'on':''}" data-gs="${k}">${i} ${l} <b>${cnt(k)}</b></button>`).join('')}</div>
+      <div class="gaso"><label for="gaSo">Tartib</label><select id="gaSo"><option value="last">Oxirgi faollik</option><option value="name">Ism</option><option value="n">Natijalar soni</option><option value="avg">O‘rtacha natija (pastdan)</option></select></div>
+      <div class="gal">${L.map(s=>{const x=S[s.id],[ic,lb]=GA_ST[x.state],days=new Set(x.vis.map(v=>v.d)).size,open=F.op===s.id;
+        return `<div class="card gar st-${x.state}"><div class="garh">${who(s)}<span class="gas" title="${lb}">${ic} <small>${lb}</small></span></div>
+          <div class="gam"><span><b>${x.res.length}</b>natija</span><span><b>${x.mock}</b>mock</span><span><b>${x.avg==null?'–':x.avg+'%'}</b>1-urinish</span><span><b>${gaDur(x.secs)}</b>vaqt</span><span><b>${days}</b>kun</span></div>
+          <p class="galast muted">Oxirgi faollik: ${lastTx(x.last)}${x.op||x.dn?` · bosqich: ${x.op} ochdi, ${x.dn} bajardi`:''}</p>
+          ${x.lastR?`<div class="garl">${resRow(x.lastR)}</div>`:''}
+          ${x.res.length||x.op||x.dn?`<button class="btn ghost gaxp" data-gx="${esc(s.id)}" aria-expanded="${open}">${open?'Yopish ▴':'Shu davrda nima qildi ▾'}</button>`:''}
+          ${open?gaHist(j,s.id):''}</div>`}).join('')||'<div class="card sec"><p class="muted">Bu tanlovda o‘quvchi yo‘q.</p></div>'}</div>`}
+  else{const TL=T,tk=TL.find(t=>t.key===F.tk)?F.tk:(TL[0]||{}).key||'';F.tk=tk;const t=TL.find(x=>x.key===tk);
+    const sel=TL.length?`<div class="gats"><label for="gaT">${F.v==='jur'?'Test':'Test yoki mashq'}</label><select id="gaT">${TL.map(x=>`<option value="${esc(x.key)}" ${x.key===tk?'selected':''}>${esc(x.ti)} · ${x.who.size} o‘quvchi</option>`).join('')}</select></div>`:'';
+    if(!TL.length)html=head+'<div class="card sec"><p class="muted">Bu davrda bu guruhdan tekshirilgan natija yo‘q.</p></div>';
+    else if(F.v==='jur')html=head+gaJur(S0,S,TL,t)+sel+gaJurList(S0,S,t);
+    else html=head+sel+`<div id="gaTest"><div class="loading"><div class="spin"></div>Yuklanmoqda…</div></div>`}
+  box.innerHTML=html;
+  document.querySelectorAll('[data-gs]').forEach(x=>x.onclick=()=>{F.st=x.dataset.gs;F.y=0;gaDraw(F,j)});
+  const so=$('#gaSo');if(so){so.value=F.so;so.onchange=()=>{F.so=so.value;gaDraw(F,j)}}
+  const ts=$('#gaT');if(ts)ts.onchange=()=>{F.tk=ts.value;gaDraw(F,j)};
+  document.querySelectorAll('[data-gx]').forEach(x=>x.onclick=()=>{F.op=F.op===x.dataset.gx?'':x.dataset.gx;F.y=scrollY;gaDraw(F,j);scrollTo(0,F.y)});
+  document.querySelectorAll('[data-gt]').forEach(x=>x.onclick=()=>{F.tk=x.dataset.gt;gaDraw(F,j);const e=$('#gaT');if(e)e.scrollIntoView({block:'center'})});
+  document.querySelectorAll('#gaBody [data-s]').forEach(x=>x.onclick=()=>{F.y=scrollY;go('#/teacher/s/'+encodeURIComponent(x.dataset.s))});
+  bindRes();
+  if(F.v==='test'&&F.tk)gaTest(F,S0,T.find(x=>x.key===F.tk));
+  if(F.y){const y=F.y;F.y=0;requestAnimationFrame(()=>scrollTo(0,y))}}
+function gaHist(j,id){const A={};TD.assignments.forEach(a=>A[a.aid]=a);
+  const ev=[];j.res.forEach(r=>{if(r.id===id)ev.push({t:r.at,r})});
+  j.prog.forEach(p=>{if(p.id!==id)return;const k=String(p.a).split(':'),a=A[k[0]];ev.push({t:p.at,st:p.st,a,i:+k[1],info:p.i})});
+  ev.sort((x,y)=>y.t-x.t);let last='',h='';
+  ev.forEach(e=>{const d=dmY(e.t);if(d!==last){h+=`<h4 class="evd">${d}</h4>`;last=d}
+    h+=e.r?`<div class="gah"><span class="evt">${hm(e.t)}</span>${resRow(e.r)}</div>`
+      :`<div class="gah"><span class="evt">${hm(e.t)}</span><span class="evx ${e.st==='done'?'dn':''}">${e.st==='done'?'✔ bajardi':'📂 ochdi'}: <b>${esc(e.a?e.a.title:'Xarita')}</b>${e.a?' · '+esc((e.a.steps[e.i]||{}).t||('Bosqich '+(e.i+1))):''}${e.info?` <span class="tag ok">${esc(e.info)}</span>`:''}</span></div>`});
+  return `<div class="gahl">${h||'<p class="muted">Yozuv yo‘q.</p>'}</div>`}
+function gaTries(S,id,key){return S[id].res.filter(r=>gaKey(r)===key)}
+function gaCell(L){if(!L.length)return'';const f=L.find(r=>!gaRedo(r))||L[0],more=L.length-1;return{f,more,best:L.reduce((q,r)=>Math.max(q,pctOf(r)),0)}}
+function gaJur(S0,S,TL,t){const C=TL.slice(0,12);
+  return `<div class="card gajt"><div class="gajw"><table><thead><tr><th>O‘quvchi</th>${C.map(x=>`<th><button class="gath ${t&&x.key===t.key?'on':''}" data-gt="${esc(x.key)}" title="${esc(x.ti)}">${esc(x.ti)}</button><small>${x.who.size}</small></th>`).join('')}</tr></thead>
+    <tbody>${S0.map(s=>`<tr><th><button class="lnk" data-s="${esc(s.id)}">${esc(s.name)}</button></th>${C.map(x=>{const c=gaCell(gaTries(S,s.id,x.key));
+      return c?`<td><button class="gac ${pcCls(pctOf(c.f))}" data-rp="${c.f.p}" title="${esc(x.ti)}">${gaPc(c.f)}${c.more?`<small>+${c.more}</small>`:''}</button></td>`:'<td class="gan">·</td>'}).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="muted gajn">Katakda — birinchi urinish (bosing: har bir javob). <b>+2</b> — yana 2 urinish. “·” — hali urinmagan.</p></div>`}
+function gaJurList(S0,S,t){if(!t)return'';const L=S0.map(s=>({s,L:gaTries(S,s.id,t.key)}));const done=L.filter(x=>x.L.length),not=L.filter(x=>!x.L.length);
+  done.sort((a,b)=>pctOf(gaCell(b.L).f)-pctOf(gaCell(a.L).f));
+  return `<div class="gajl"><h3 class="sech">${esc(t.ti)} <small class="muted">${done.length}/${S0.length} o‘quvchi</small></h3>
+    <div class="card rlist">${done.map(({s,L})=>{const c=gaCell(L);return `<div class="gajr"><button class="lnk" data-s="${esc(s.id)}">${esc(s.name)}</button>${resRow(c.f)}${c.more?`<small class="muted">yana ${c.more} urinish · eng yaxshisi ${c.best}%</small>`:''}</div>`}).join('')}</div>
+    ${not.length?`<h4 class="evd">Hali urinmagan · ${not.length}</h4><div class="card gano">${not.map(({s})=>`<button class="lnk" data-s="${esc(s.id)}">${esc(s.name)}</button>`).join('')}</div>`:''}</div>`}
+async function gaTest(F,S0,t){const box=$('#gaTest');if(!box||!t)return;
+  let j=null;try{j=await cget({action:'tmat',key:U.pass,k:t.k,d:t.d,x:t.x},45000)}catch(e){}
+  if(!$('#gaTest')||F.tk!==t.key)return;
+  if(!j||!j.ok){box.innerHTML='<div class="card sec"><p class="muted">Yuklanmadi. Qayta urinib ko‘ring.</p></div>';return}
+  const IN={};S0.forEach(s=>IN[s.id]=s);const by={};
+  j.res.filter(r=>IN[r.id]).sort((a,b)=>a.p-b.p).forEach(r=>(by[r.id]=by[r.id]||[]).push(r));
+  const firsts=Object.values(by).map(L=>L.find(r=>!gaRedo(r))).filter(Boolean),retry=Object.values(by).reduce((q,L)=>q+L.length,0)-firsts.length;
+  const not=S0.filter(s=>!by[s.id]);
+  const avg=firsts.length?Math.round(firsts.reduce((q,r)=>q+pctOf(r),0)/firsts.length):0,secs=firsts.filter(r=>r.sec),avgS=secs.length?secs.reduce((q,r)=>q+r.sec,0)/secs.length:0;
+  const ex=firsts.filter(r=>r.k==='exam'&&r.b!=null),avgB=ex.length?Math.round(ex.reduce((q,r)=>q+r.b,0)/ex.length):null;
+  /* the most missed questions: each student's first attempt, students whose answers were saved */
+  const Q={};firsts.forEach(r=>(r.det||[]).forEach(d=>{if(!Array.isArray(d))return;const n=String(d[0]),q=Q[n]=Q[n]||{n,tot:0,bad:0,blank:0,right:'',wr:{}};
+    q.tot++;q.right=q.right||String(d[3]||'');if(!d[2]){q.bad++;const g=String(d[1]||'').trim();if(!g)q.blank++;else q.wr[g]=(q.wr[g]||0)+1}}));
+  const QL=Object.values(Q).filter(q=>q.bad).sort((a,b)=>b.bad/b.tot-a.bad/a.tot||b.bad-a.bad||(+a.n)-(+b.n));
+  const nShow=F.qall?QL.length:Math.min(8,QL.length);
+  box.innerHTML=`<div class="gatk">
+      <div class="card"><b>${firsts.length}<small>/${S0.length}</small></b><span>o‘quvchi topshirdi</span></div>
+      <div class="card"><b>${avgB!=null?avgB+'<small>/75</small>':avg+'<small>%</small>'}</b><span>o‘rtacha, 1-urinish</span></div>
+      <div class="card"><b>${avgS?gaDur(Math.round(avgS)):'–'}</b><span>o‘rtacha vaqt</span></div>
+      <div class="card"><b>${retry}</b><span>qayta urinish</span></div></div>
+    <h3 class="sech">Eng ko‘p xato qilingan savollar <small class="muted">har o‘quvchining birinchi urinishi · barcha vaqt</small></h3>
+    <div class="card gaq">${QL.slice(0,nShow).map(q=>{const w=Object.entries(q.wr).sort((a,b)=>b[1]-a[1]).slice(0,2);
+      return `<div class="gaqr"><span class="gaqn">${esc(q.n)}</span><div class="gaqt"><b>${q.bad} / ${q.tot} xato</b>${q.blank?` <small>(${q.blank} tasi bo‘sh)</small>`:''}
+        <div class="gaqb"><b class="${pcCls(100-Math.round(q.bad/q.tot*100))}" style="width:${Math.round(q.bad/q.tot*100)}%"></b></div>
+        <small>To‘g‘ri javob: <b>${esc(q.right)}</b>${w.length?' · ko‘p berilgan xato: '+w.map(([g,n])=>`“${esc(g)}” (${n})`).join(', '):''}</small></div></div>`}).join('')||'<p class="muted">Xato qilingan savol yo‘q 👏</p>'}
+      ${QL.length>nShow?`<button class="btn ghost block" id="gaQall">Hammasi (${QL.length} ta savol)</button>`:''}</div>
+    <h3 class="sech">Birinchi urinishlar</h3>
+    <div class="card rlist">${firsts.slice().sort((a,b)=>pctOf(b)-pctOf(a)).map(r=>`<div class="gajr"><button class="lnk" data-s="${esc(r.id)}">${esc(IN[r.id].name)}</button>${resRow(r)}${by[r.id].length>1?`<small class="muted">yana ${by[r.id].length-1} urinish</small>`:''}</div>`).join('')||'<p class="muted">Hali hech kim topshirmagan.</p>'}</div>
+    ${not.length?`<h4 class="evd">Hali urinmagan · ${not.length}</h4><div class="card gano">${not.map(s=>`<button class="lnk" data-s="${esc(s.id)}">${esc(s.name)}</button>`).join('')}</div>`:''}`;
+  const qa=$('#gaQall');if(qa)qa.onclick=()=>{F.qall=1;gaTest(F,S0,t)};
+  document.querySelectorAll('#gaTest [data-s]').forEach(x=>x.onclick=()=>{F.y=scrollY;go('#/teacher/s/'+encodeURIComponent(x.dataset.s))});
+  bindRes()}
 async function teacherStudent(id){
   document.body.classList.remove('st-mode');
   setBack('#/teacher/'+(ui.ttab||'students'),'Orqaga');

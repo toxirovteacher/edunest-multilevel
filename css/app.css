@@ -2320,6 +2320,34 @@ body.bxfsf .bx-fsx{display:flex}
 .gaqb{height:7px;border-radius:9px;background:var(--line);margin:6px 0;overflow:hidden}.gaqb b{display:block;height:100%;border-radius:9px}.gaqb b.g{background:#159947}.gaqb b.y{background:#D98A00}.gaqb b.r{background:#E3101F}
 @media (min-width:900px){.gajt{display:block}.gaf{grid-template-columns:220px 1fr}.gaf .gad{grid-column:2}}
 @media (max-width:420px){.gatk{grid-template-columns:repeat(2,1fr)}.gav button{font-size:13px}}
+
+/* O‘quvchi tarixi (04.12.2026, Ustoz paneli step 2) */
+.thf{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.thl{padding:4px 0}
+.thd{margin:0;padding:12px 16px 6px;font:800 13px Onest,sans-serif;color:var(--head);border-bottom:1px solid var(--line);background:var(--hover)}
+.thd small{color:var(--mute);font-weight:700;margin-left:4px}
+.thi .rtx small{display:block}
+.thtags{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+.thtags i{font-style:normal;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--track);color:var(--head)}
+.thtags .thn{background:var(--head);color:#fff}
+.thtags .tht.ok{background:#e3f5ea;color:#0f6e33}.thtags .tht.bad{background:#fde4e6;color:#a40c17}
+.thtags .tht.up{background:#e3f5ea;color:#0f6e33}.thtags .tht.dn{background:#fde4e6;color:#a40c17}
+.thm{grid-template-columns:auto 1fr}
+.thic{min-width:52px;text-align:center;font-size:22px}
+.thai .aibody{padding:0 16px 14px}
+.thai .ailv{min-width:52px}
+.thmore{margin:10px 0 0;width:100%}
+.thsub{margin:18px 0 8px;font-size:16px;color:var(--head)}.thsub small{font-weight:600;font-size:12.5px}
+.thr{padding:6px 0}
+.thri{padding:10px 16px;border-bottom:1px solid var(--line)}.thri:last-child{border-bottom:0}
+.thri>b{display:block;margin-bottom:6px;color:var(--head)}
+.thra{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.thch{display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card,#fff);font:800 13px Onest,sans-serif;color:var(--head);cursor:pointer}
+.thch i{font-style:normal;font-size:10.5px;color:var(--mute)}.thch small{font-size:10.5px;color:var(--mute);font-weight:700}
+.thch.cnt{border-color:#159947;box-shadow:inset 0 0 0 1px #159947}.thch.emp{opacity:.6;text-decoration:line-through}
+.thar{color:var(--mute);font-weight:800}
+.thcov{font-size:12.5px;margin:10px 2px 0}
+@media (max-width:560px){.thd{padding:10px 12px 5px}.thri{padding:10px 12px}}
 /* ===== FEEL (26.11.2026): touch feedback styles; only while the engine runs on the page (html.fx) ===== */
 /* no grey tap flash (the press animation is the feedback), no double-tap zoom delay */
 html.fx{-webkit-tap-highlight-color:transparent}

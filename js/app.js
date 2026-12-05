@@ -2679,7 +2679,7 @@ function tRows(){
     const ac=actT(s.id),rs=rsT(s.id);
     return{s,done:+b.done||0,last:Math.max(b.last||0,ac.last||0,rs.last||0),sdone,stot,xp:xpOf(s.id).T,rank:rk[s.id],ac,rs}});
 }
-const TTABS=[['students','O‘quvchilar'],['act','Faollik'],['assign','Topshiriqlar'],...(G3?[]:[['tasks','Vazifalar']]),['league','Reyting'],...(G3?[]:[['ai','AI Writing'],['guests','Mehmonlar'],['photos','Rasmlar']]),['settings','Sozlamalar']];
+const TTABS=[['students','O‘quvchilar'],['act','Faollik'],['assign','Topshiriqlar'],...(G3?[]:[['tasks','Vazifalar']]),['league','Reyting'],...(G3?[]:[['ai','AI tekshiruvlari'],['guests','Mehmonlar'],['photos','Rasmlar']]),['settings','Sozlamalar']];
 async function teacherHome(tab){
   document.body.classList.remove('st-mode');
   tab=TTABS.some(t=>t[0]===tab)?tab:'students';ui.ttab=tab;setBack(null);
@@ -2719,33 +2719,53 @@ function aiDetail(c){const r=c.r||{},all=r.mistakes||[],er=all.filter(m=>m.kind!
     <div class="aiblk"><h4>Xatolar (${er.length})</h4>${er.length?er.map(mi).join(''):'<p>Xato topilmadi.</p>'}</div>
     ${tp.length?`<div class="aiblk"><h4>Tavsiyalar (${tp.length}) — xato emas</h4>${tp.map(mi).join('')}</div>`:''}
     ${r.improved?`<div class="aiblk"><h4>AI yaxshilagan variant</h4><p class="pre">${esc(r.improved)}</p></div>`:''}</div>`}
+/* ---------- AI tekshiruvlari (04.12.2026, Ustoz paneli step 4; was "AI Writing"): the students' AI Writing and AI Speaking checks
+   first, with filters (Writing / Speaking, group, task type, name); the Gemini key, the daily limit and on/off are in Sozlamalar
+   (aiSettings). Same server calls as before (ailist, setAi). The students' AI Writing and AI Speaking pages are not touched. ---------- */
+const AI_KIND=[['','Hammasi'],['w','✍️ Writing'],['s','🎙️ Speaking']];
 async function tAI(){
   const B=$('#tBody');B.innerHTML='<div class="loading" style="margin-top:30px"><div class="spin"></div>Yuklanmoqda…</div>';
   let j=null;try{j=await cget({action:'ailist',key:U.pass},30000)}catch(e){}
-  if(!j||!j.ok){B.innerHTML='<div class="card sec"><h3>Yuklanmadi</h3><p class="muted">Google skript yangilanganini tekshiring (yangi versiya), so‘ng “Yangilash”ni bosing.</p></div>';return}
-  const A=j.ai,C=j.checks||[];const F=ui.aif=ui.aif||{q:'',t:''};if(ui.aiq){F.q=ui.aiq;ui.aiq=''}
+  if(!j||!j.ok){B.innerHTML='<div class="card sec"><h3>Yuklanmadi</h3><p class="muted">Internetni tekshiring, so‘ng “Yangilash”ni bosing.</p></div>';return}
+  const A=j.ai||{},C=j.checks||[];const F=ui.aif=ui.aif||{q:'',t:'',k:'',g:''};if(F.k==null)F.k='';if(F.g==null)F.g='';if(ui.aiq){F.q=ui.aiq;ui.aiq=''}
   const week=Date.now()-7*864e5,wk=C.filter(c=>c.at>week),avg=C.length?Math.round(C.reduce((s,c)=>s+c.score,0)/C.length):0;
-  B.innerHTML=`<div class="card sec aiset"><h3>${AI_SVG} AI Writing tekshiruvi <small>Google Gemini · bepul</small></h3>
-      <p class="aist ${A.on?'on':''}">${A.on?'Yoqilgan — o‘quvchilar Writing sahifalarida va «AI Writing yordamchi»da tekshira oladi':A.hasKey?'O‘chirilgan — o‘quvchilar hozir tekshira olmaydi':'Hali ulanmagan — Gemini kalitini qo‘ying'}</p>
-      ${A.hasKey?'':`<ol class="aisteps"><li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener"><b>aistudio.google.com/apikey</b></a> sahifasini oching va Google akkauntingiz bilan kiring.</li><li><b>Create API key</b> tugmasini bosing, kalitni nusxa oling.</li><li>Kalitni pastdagi qatorga qo‘yib, <b>Ulash</b>ni bosing. Kalit faqat sizning Google skriptingizda saqlanadi.</li></ol>`}
-      <div class="setrow"><input id="aiKey" type="password" autocomplete="off" placeholder="${A.hasKey?'Yangi kalit (almashtirish uchun)':'AIza…'}"><button class="btn red" id="aiKeySave">${A.hasKey?'Almashtirish':'Ulash'}</button></div>
-      ${A.hasKey?`<div class="setrow airow2"><label for="aiLim">Kunlik limit, 1 o‘quvchiga</label><input id="aiLim" type="number" inputmode="numeric" min="0" max="50" value="${A.limit}"><button class="btn ghost" id="aiLimSave">Saqlash</button><button class="btn ${A.on?'ghost':'navy'}" id="aiOn">${A.on?'O‘chirish':'Yoqish'}</button></div>
-      <p class="muted aihint">0 = cheksiz. Bepul Google limiti butun sayt uchun umumiy: juda ko‘p o‘quvchi bir vaqtda tekshirsa, ularga «biroz kuting» chiqadi. Bepul tarifda Google yuborilgan matnlardan o‘z mahsulotlarini yaxshilash uchun foydalanishi mumkin; o‘quvchi ismi va ID yuborilmaydi.</p>`:''}</div>
-    <div class="kpis"><div class="card kpi"><div class="l">Jami tekshiruv</div><div class="v">${C.length}</div><div class="muted ks">oxirgi 300 tasi</div></div>
+  const gs=[...new Set(C.map(c=>c.group).filter(Boolean))].sort();
+  B.innerHTML=`<div class="aitop ${A.on?'on':''}"><span>${A.on?`✓ AI yoqilgan${A.limit?' · kuniga '+A.limit+' ta tekshiruv':''}`:A.hasKey?'⚠ AI o‘chirilgan — o‘quvchilar hozir tekshira olmaydi':'⚠ AI hali ulanmagan'}</span><button class="btn ghost" id="aiToSet">⚙️ Sozlamalar</button></div>
+    <div class="aiflt"><div class="gav aik" role="tablist">${AI_KIND.map(([k,l])=>`<button class="${F.k===k?'on':''}" data-aik="${k}" role="tab" aria-selected="${F.k===k}">${l} <b>${C.filter(c=>!k||(k==='s')===/^S/.test(c.type)).length}</b></button>`).join('')}</div>
+      <div class="tfil"><input id="aiQ" placeholder="Ism yoki ID" value="${esc(F.q)}" aria-label="Qidirish"><select id="aiG" aria-label="Guruh"><option value="">Barcha guruhlar</option>${gs.map(g=>`<option value="${esc(g)}" ${F.g===g?'selected':''}>${g==='GUEST'?'Mehmonlar':esc(g)}</option>`).join('')}</select><select id="aiT" aria-label="Topshiriq turi"><option value="">Barcha turlar</option>${['1.1','1.2','2','S1.1','S1.2','S2','S3'].map(k=>`<option value="${k}" ${F.t===k?'selected':''}>${AI_TN[k]}</option>`).join('')}</select></div></div>
+    <p class="muted aicnt" id="aiCnt"></p>
+    <div id="aiList" class="ailist"></div>
+    <div class="kpis aikpi"><div class="card kpi"><div class="l">Jami tekshiruv</div><div class="v">${C.length}</div><div class="muted ks">oxirgi 300 tasi</div></div>
       <div class="card kpi"><div class="l">Shu hafta</div><div class="v">${wk.length}</div><div class="muted ks">${new Set(wk.map(c=>c.id)).size} o‘quvchi</div></div>
       <div class="card kpi"><div class="l">O‘rtacha ball</div><div class="v">${avg}</div><div class="muted ks">75 dan, taxminiy</div></div>
-      <div class="card kpi"><div class="l">Foydalanganlar</div><div class="v">${new Set(C.map(c=>c.id)).size}</div><div class="muted ks">o‘quvchi</div></div></div>
-    <div class="tfil"><input id="aiQ" placeholder="Ism yoki ID" value="${esc(F.q)}" aria-label="Qidirish"><select id="aiT" aria-label="Topshiriq turi"><option value="">Barcha turlar</option>${['1.1','1.2','2','S1.1','S1.2','S2','S3'].map(k=>`<option value="${k}" ${F.t===k?'selected':''}>${AI_TN[k]}</option>`).join('')}</select></div>
-    <div id="aiList" class="ailist"></div>`;
-  const draw=()=>{const q=F.q.toLowerCase();const L=C.filter(c=>(!F.t||c.type===F.t)&&(!q||(c.name+' '+c.id).toLowerCase().includes(q)));
+      <div class="card kpi"><div class="l">Foydalanganlar</div><div class="v">${new Set(C.map(c=>c.id)).size}</div><div class="muted ks">o‘quvchi</div></div></div>`;
+  const draw=()=>{const q=F.q.toLowerCase();const L=C.filter(c=>(!F.k||(F.k==='s')===/^S/.test(c.type))&&(!F.g||c.group===F.g)&&(!F.t||c.type===F.t)&&(!q||(c.name+' '+c.id).toLowerCase().includes(q)));
+    $('#aiCnt').textContent=C.length?L.length+' ta tekshiruv · eng yangisi tepada · bosing — matn, ballar va xatolar':'';
     $('#aiList').innerHTML=L.length?L.map(c=>{const i=C.indexOf(c);return `<div class="card aichk"><button class="aihd" data-ai="${i}" aria-expanded="false">
         <span class="ailv" style="background:${aiLvC(c.level)}">${esc(c.level==='B1 dan past'?'B1−':c.level)}<small>${c.r&&c.r.max?c.r.points+'/'+c.r.max:c.r&&c.r.kind==='speaking'?c.r.pct+'%':c.score}</small></span>
         <span class="aitx"><b>${esc(c.name)}</b><small>${esc(c.group)} · ${AI_TN[c.type]||esc(c.type)} · ${c.words} so‘z · ${new Date(c.at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</small></span>
-        <span class="aiar">›</span></button><div class="aibody" hidden></div></div>`}).join(''):'<p class="muted empty">Hali tekshiruvlar yo‘q.</p>';
+        <span class="aiar">›</span></button><div class="aibody" hidden></div></div>`}).join(''):`<p class="muted empty">${C.length?'Bu tanlovda tekshiruv yo‘q.':'Hali tekshiruvlar yo‘q.'}</p>`;
     document.querySelectorAll('[data-ai]').forEach(b=>b.onclick=()=>{const bd=b.nextElementSibling,open=bd.hidden;if(open&&!bd.innerHTML)bd.innerHTML=aiDetail(C[+b.dataset.ai]);bd.hidden=!open;b.setAttribute('aria-expanded',open)})};
-  $('#aiQ').oninput=e=>{F.q=e.target.value;draw()};$('#aiT').onchange=e=>{F.t=e.target.value;draw()};draw();
-  const save=async(body,ok)=>{try{const x=await cpost(Object.assign({action:'setAi',key:U.pass},body));if(!x.ok)throw x;toast(x.warn==='busy'?'Kalit saqlandi. Google hozir band — birozdan keyin sinab ko‘ring.':ok);tAI()}
-    catch(e){toast(e&&e.error==='badkey'?'Google bu kalitni qabul qilmadi. Kalitni tekshiring.':'Saqlanmadi. Skript yangilanganini tekshiring.');const kb=$('#aiKeySave');if(kb){kb.disabled=false;kb.textContent=A.hasKey?'Almashtirish':'Ulash'}}};
+  $('#aiQ').oninput=e=>{F.q=e.target.value;draw()};$('#aiT').onchange=e=>{F.t=e.target.value;draw()};$('#aiG').onchange=e=>{F.g=e.target.value;draw()};
+  document.querySelectorAll('[data-aik]').forEach(b=>b.onclick=()=>{F.k=b.dataset.aik;document.querySelectorAll('[data-aik]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});
+    if(F.t&&(F.k==='s')!==/^S/.test(F.t)&&F.k){F.t='';$('#aiT').value=''}draw()});
+  $('#aiToSet').onclick=()=>{ui.toAiSet=1;go('#/teacher/settings')};
+  draw();
+}
+/* the Gemini settings (moved from the AI tab to Sozlamalar, 04.12.2026): status, how to get a key, key, daily limit, on/off. Same setAi calls */
+async function aiSettings(box){
+  let j=null;try{j=await cget({action:'ailist',key:U.pass},30000)}catch(e){}
+  if(!j||!j.ok||!j.ai){box.innerHTML=`<h3>${AI_SVG} AI tekshiruvi</h3><p class="muted">Yuklanmadi. “Yangilash”ni bosing.</p>`;return}
+  const A=j.ai;
+  box.innerHTML=`<h3>${AI_SVG} AI tekshiruvi <small>Google Gemini · bepul</small></h3>
+      <p class="aist ${A.on?'on':''}">${A.on?'Yoqilgan — o‘quvchilar Writing sahifalarida va «AI Writing yordamchi»da tekshira oladi':A.hasKey?'O‘chirilgan — o‘quvchilar hozir tekshira olmaydi':'Hali ulanmagan — Gemini kalitini qo‘ying'}</p>
+      ${A.hasKey?'':`<ol class="aisteps"><li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener"><b>aistudio.google.com/apikey</b></a> sahifasini oching va Google akkauntingiz bilan kiring.</li><li><b>Create API key</b> tugmasini bosing, kalitni nusxa oling.</li><li>Kalitni pastdagi qatorga qo‘yib, <b>Ulash</b>ni bosing. Kalit faqat serverda saqlanadi, saytda ko‘rinmaydi.</li></ol>`}
+      <div class="setrow"><input id="aiKey" type="password" autocomplete="off" placeholder="${A.hasKey?'Yangi kalit (almashtirish uchun)':'AIza…'}"><button class="btn red" id="aiKeySave">${A.hasKey?'Almashtirish':'Ulash'}</button></div>
+      ${A.hasKey?`<div class="setrow airow2"><label for="aiLim">Kunlik limit, 1 o‘quvchiga</label><input id="aiLim" type="number" inputmode="numeric" min="0" max="50" value="${A.limit}"><button class="btn ghost" id="aiLimSave">Saqlash</button><button class="btn ${A.on?'ghost':'navy'}" id="aiOn">${A.on?'O‘chirish':'Yoqish'}</button></div>
+      <p class="muted aihint">0 = cheksiz. Bepul Google limiti butun sayt uchun umumiy: juda ko‘p o‘quvchi bir vaqtda tekshirsa, ularga «biroz kuting» chiqadi. Bepul tarifda Google yuborilgan matnlardan o‘z mahsulotlarini yaxshilash uchun foydalanishi mumkin; o‘quvchi ismi va ID yuborilmaydi.</p>`:''}
+      <p class="muted aihint">O‘quvchilarning tekshiruvlari — “AI tekshiruvlari” bo‘limida.</p>`;
+  const save=async(body,ok)=>{try{const x=await cpost(Object.assign({action:'setAi',key:U.pass},body));if(!x.ok)throw x;toast(x.warn==='busy'?'Kalit saqlandi. Google hozir band — birozdan keyin sinab ko‘ring.':ok);aiSettings(box)}
+    catch(e){toast(e&&e.error==='badkey'?'Google bu kalitni qabul qilmadi. Kalitni tekshiring.':'Saqlanmadi. Qayta urining.');const kb=$('#aiKeySave');if(kb){kb.disabled=false;kb.textContent=A.hasKey?'Almashtirish':'Ulash'}}};
   $('#aiKeySave').onclick=()=>{const k=$('#aiKey').value.trim();if(!/^\S{20,}$/.test(k)){toast('Kalit noto‘g‘ri ko‘rinishda');return}$('#aiKeySave').disabled=true;$('#aiKeySave').textContent='Tekshirilmoqda…';save({aikey:k},'AI ulandi va yoqildi ✓')};
   if($('#aiLimSave'))$('#aiLimSave').onclick=()=>save({limit:+$('#aiLim').value||0},'Limit saqlandi');
   if($('#aiOn'))$('#aiOn').onclick=()=>save({on:!A.on},A.on?'AI o‘chirildi':'AI yoqildi');
@@ -2895,7 +2915,8 @@ function tSettings(){
     <div class="card sec"><h3>O‘quvchi parollari</h3>
       <p class="muted">Har bir o‘quvchi birinchi kirishda o‘ziga 4–8 xonali parol o‘ylab topadi. Parolni unutgan o‘quvchining profilini oching va “Parolni yangilash” ni bosing: keyingi kirishda u yangi parol o‘ylab topadi.</p>
       <p><b>${TD.roster.filter(r=>r.type!=='guest'&&r.hasPin).length}</b> / ${TD.roster.filter(r=>r.type!=='guest').length} o‘quvchi parol o‘rnatgan.</p></div>
-  </div>`;
+  ${G3?'':`<div class="card sec aiset" id="aiSet"><h3>${AI_SVG} AI tekshiruvi</h3><div class="loading"><div class="spin"></div>Yuklanmoqda…</div></div>`}</div>`;
+  if(!G3){const ab=$('#aiSet');aiSettings(ab).then(()=>{if(ui.toAiSet){ui.toAiSet=0;ab.scrollIntoView({block:'start',behavior:'smooth'})}})}
   $('#tgSave').onclick=async()=>{const t=$('#tgTok').value.trim();if(!/^\d{6,12}:[\w-]{30,}$/.test(t)){toast('Token noto‘g‘ri ko‘rinishda');return}
     $('#tgSave').disabled=true;try{const j=await cpost({action:'setBotToken',key:U.pass,token:t});if(!j.ok)throw j;sstore(ST+'tgbot',null);toast('Bot ulandi: @'+j.bot);TD=null;teacherHome('settings')}
     catch(e){$('#tgSave').disabled=false;toast(e&&e.error==='token'?'Telegram bu tokenni qabul qilmadi':'Ulab bo‘lmadi. Skriptga ruxsat berilganini tekshiring.')}};

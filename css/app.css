@@ -2361,6 +2361,18 @@ body.bxfsf .bx-fsx{display:flex}
 .audw{color:var(--red);font-weight:800}.audok{color:var(--mute)}
 .audbox #aAdd{width:100%}
 @media(max-width:640px){.asv button{font-size:13px;padding:9px 3px}}
+
+/* AI tekshiruvlari (04.12.2026, Ustoz paneli step 4): the checks first; settings in Sozlamalar */
+.aitop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;border-radius:14px;background:#FDE8E9;color:#9b111b;font-weight:700;font-size:14.5px}
+.aitop.on{background:#E4F5EC;color:#0E7A45}
+body.dark .aitop{background:#3a1a1d;color:#ffb3b8}body.dark .aitop.on{background:#123524;color:#8be0b2}
+.aitop .btn{min-height:40px;padding:8px 14px}
+.aik{grid-template-columns:repeat(3,1fr)}
+.aik button b{font-size:12px;opacity:.8}
+.aiflt .tfil select{flex:0 1 auto}
+.aicnt{font-size:13.5px;margin:0 0 10px}
+.aikpi{margin-top:16px}
+@media(max-width:640px){.aiflt .tfil input{min-width:0;flex:1 1 100%}.aiflt .tfil select{flex:1 1 40%;min-width:0}}
 /* ===== FEEL (26.11.2026): touch feedback styles; only while the engine runs on the page (html.fx) ===== */
 /* no grey tap flash (the press animation is the feedback), no double-tap zoom delay */
 html.fx{-webkit-tap-highlight-color:transparent}

@@ -358,6 +358,8 @@ body.in-play #backdrop { opacity: 1; }
 .bf-rules li b { color: var(--text); font-weight: 650; }
 .bf-n { width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; background: var(--c-owl); color: #06121d; font: 700 14px/1 var(--f-disp); }
 @keyframes ruleIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.bf-more { margin: 2px 0 0; padding-left: 36px; color: var(--muted); font-size: 14.5px; line-height: 1.35; animation: ruleIn .45s var(--ease) both; }
+.bf-more .uz { margin-top: 2px; font-size: 13.5px; font-style: italic; }
 .bf-go { display: flex; flex-direction: column; gap: 8px; margin-top: auto; animation: ruleIn .45s var(--ease) both; }
 .bf-ready { margin: 0; font: 600 18px/1.2 var(--f-disp); letter-spacing: .01em; color: var(--c-owl); }
 
@@ -381,6 +383,9 @@ body.in-play #backdrop { opacity: 1; }
 /* the step shown again after "Again" */
 .lcard.again { animation: cardAgain 1.4s var(--ease); }
 @keyframes cardAgain { 0% { box-shadow: 0 0 0 0 rgba(143, 211, 255, 0); border-color: var(--line); } 25% { box-shadow: 0 0 0 3px rgba(143, 211, 255, .5); border-color: rgba(143, 211, 255, .85); } 100% { box-shadow: 0 0 0 0 rgba(143, 211, 255, 0); border-color: var(--line); } }
+.wh-pic { margin: -18px -16px 0; height: 150px; flex: none; overflow: hidden; border-radius: 22px 22px 0 0; position: relative; }
+.wh-pic img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 27%; }
+.wh-pic::after { content: ""; position: absolute; inset: auto 0 0; height: 46px; background: linear-gradient(to bottom, rgba(12, 18, 25, 0), rgba(12, 18, 25, .93)); }
 .wh-top { display: flex; align-items: flex-start; gap: 10px; }
 .wh-top > div { flex: 1; min-width: 0; }
 .wh-k { display: block; color: var(--muted); font: 600 13.5px/1 var(--f-disp); letter-spacing: .03em; }
@@ -473,6 +478,17 @@ body.nocc #subText { display: none; }
 .eq i { width: 3px; height: 100%; border-radius: 2px; background: var(--who, var(--sky)); animation: eq .9s ease-in-out infinite; transform-origin: bottom; }
 .eq i:nth-child(2) { animation-delay: -.2s; } .eq i:nth-child(3) { animation-delay: -.45s; } .eq i:nth-child(4) { animation-delay: -.1s; } .eq i:nth-child(5) { animation-delay: -.6s; }
 @keyframes eq { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
+/* who a character is, beside the name on their first line */
+.role { font-family: var(--f-ui); font-weight: 500; font-size: .86em; letter-spacing: 0; color: var(--muted); }
+
+/* rules 3-5: a small card under the top bar while the Owl's line says the same thing */
+#ruleCard { position: absolute; z-index: 19; left: 12px; right: 12px; top: calc(var(--safeT) + 64px); padding: 10px 14px 11px; border-radius: 16px;
+  background: rgba(8, 12, 17, .8); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, .14);
+  border-left: 3px solid var(--c-owl); box-shadow: 0 12px 34px rgba(0, 0, 0, .45); pointer-events: none; animation: ruleIn .45s var(--ease) both; }
+#ruleCard .rc-k { display: block; color: var(--c-owl); font: 600 13px/1 var(--f-disp); letter-spacing: .05em; text-transform: uppercase; margin-bottom: 5px; }
+#ruleCard .rc-t { margin: 0; font-size: 15.5px; line-height: 1.38; color: #d3dbe2; }
+#ruleCard .rc-t b { color: var(--text); font-weight: 650; }
+#ruleCard .uz { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; font-style: italic; }
 
 /* the reply sheet (story replies and the lesson's tries) */
 #choice {
@@ -573,13 +589,47 @@ body.nocc #subText { display: none; }
 .lc-who img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
 .lc-who b { display: block; font: 600 17px/1.1 var(--f-disp); }
 .lc-who span { color: var(--muted); font-size: 13.5px; }
-.ls-ctl { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
+.ls-ctl { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
 .ls-ctl .btn { flex: 1; }
+#btnLsGo { flex: 1 1 100%; order: -1; animation: ruleIn .45s var(--ease) both; }
+/* the four traps: closed until opened; "Hear it" plays the Owl's line */
+.lcard.traps { padding: 0; }
+.lcard.traps summary { list-style: none; cursor: pointer; padding: 14px 44px 14px 14px; position: relative; }
+.lcard.traps summary::-webkit-details-marker { display: none; }
+.lcard.traps summary h3 { margin: 0; }
+.tr-open { position: absolute; right: 14px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; border: 1px solid var(--line2); }
+.tr-open::before, .tr-open::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 2px; margin: -1px 0 0 -5px; background: var(--text); border-radius: 1px; }
+.tr-open::after { transform: rotate(90deg); transition: transform .2s var(--ease); }
+.lcard.traps[open] .tr-open::after { transform: rotate(0deg); }
+.lcard.traps .trap { margin: 0 14px; padding: 12px 0 14px; border-top: 1px solid var(--line); }
+.tr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.tr-head b { font: 600 16.5px/1.15 var(--f-disp); color: var(--rose); letter-spacing: .01em; }
+.tr-hear { flex: none; min-height: 32px; padding: 0 10px; font-size: 13.5px; }
 
 /* "where are you looking?" */
 #look { position: absolute; z-index: 24; left: 0; right: 0; bottom: 0; padding: 18px 14px calc(var(--safeB) + 16px); background: linear-gradient(to bottom, rgba(13, 19, 26, .9), rgba(8, 12, 17, .97)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid var(--line2); border-radius: 22px 22px 0 0; animation: sheetIn .4s var(--ease); }
 .lk-in { display: flex; flex-direction: column; gap: 12px; }
-.lk-q { margin: 0; font: 700 26px/1.1 var(--f-disp); }
+.lk-top { display: flex; align-items: center; gap: 10px; }
+.lk-q { flex: 1; margin: 0; font: 700 26px/1.1 var(--f-disp); }
+.lk-who { flex: 1; margin: 0; font: 600 18px/1.15 var(--f-disp); letter-spacing: .01em; color: var(--sky); }
+#look[data-st="pick"] .lk-who, #look:not([data-st="pick"]) .lk-q, #look:not([data-st="pick"]) .lk-opts { display: none; }
+.lk-watching { margin: 0; display: flex; align-items: center; gap: 9px; color: #d6ebff; font-size: 15.5px; }
+.lk-watching svg { width: 22px; height: 22px; color: var(--sky); animation: blink 1.6s steps(2) infinite; }
+#look:not([data-st="watch"]) .lk-watching, #look[data-st="pick"] .lk-ask, #look[data-st="watch"] .lk-ask, #look[data-st="done"] .lk-say { display: none; }
+.lk-ask { display: flex; flex-direction: column; gap: 9px; }
+.lk-say { margin: 0; font: 650 18px/1.25 var(--f-ui); }
+.lk-say .uz, .lk-hint .uz, .lookres .uz { margin-top: 3px; font-size: 13.5px; font-style: italic; font-weight: 400; }
+.lk-say .uz { color: var(--muted); }
+.lk-facts { display: flex; flex-direction: column; gap: 7px; }
+.lkfact { width: 100%; padding: 10px 13px; border-radius: 13px; text-align: left; border: 1px solid var(--line2); background: rgba(255, 255, 255, .05); font: 500 15.5px/1.35 var(--f-ui); transition: background .18s, border-color .18s, opacity .2s; }
+.lkfact:hover:not(:disabled) { background: rgba(255, 255, 255, .09); }
+.lkfact:disabled:not(.right):not(.wrong) { opacity: .5; }
+.lkfact.right { border-color: rgba(57, 197, 142, .7); background: rgba(57, 197, 142, .12); }
+.lkfact.wrong { border-color: rgba(255, 123, 123, .5); background: rgba(255, 123, 123, .07); color: #e7cfcf; }
+.lk-hint { margin: 0; padding: 9px 12px; border-radius: 12px; background: rgba(124, 196, 255, .08); border-left: 3px solid var(--sky); color: #d6ebff; font-size: 14.5px; }
+.lk-hint .uz { color: #a9c3da; }
+.lk-tools { display: flex; gap: 8px; }
+.lk-tools .btn { flex: 1; padding: 0 8px; }
 .lk-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .lookopt { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 6px 10px; border-radius: 16px; border: 1px solid var(--line2); background: rgba(255, 255, 255, .05); font-weight: 600; transition: background .2s, opacity .2s, border-color .2s; }
 .lookopt img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
@@ -588,6 +638,8 @@ body.nocc #subText { display: none; }
 .lookres { padding: 12px 14px; border-radius: 14px; background: var(--paper); color: var(--ink); animation: cardIn .4s var(--ease); }
 .lk-lab { display: block; font: 600 13.5px/1 var(--f-disp); letter-spacing: .02em; color: #8a6d4a; margin-bottom: 5px; }
 .lookres p { margin: 0; font: 16.5px/1.45 var(--f-type); }
+.lookres .uz { color: #6f5a3f; }
+.lookres .lk-lab .uz { margin-top: 2px; font-family: var(--f-ui); letter-spacing: 0; }
 
 /* ---------- exam: calm, one column */
 #exam { background: var(--bg); display: flex; flex-direction: column; }
@@ -934,12 +986,14 @@ body:not(.ml-ok) #home { visibility: hidden; }   /* the home screen shows only o
           <div class="bf-head"><img class="av" src="media/img/av_owl.jpg" alt=""><div><b>The Owl</b><span>Detective</span></div><button class="uzbtn" aria-pressed="false">UZ</button></div>
           <div class="bf-lines" aria-live="polite"></div>
           <ol class="bf-rules" hidden></ol>
+          <p class="bf-more" hidden></p>
           <div class="bf-go" hidden><p class="bf-ready"></p><button id="btnBriefGo" class="btn primary">I’m ready</button></div>
         </div>
       </div>
       <div id="title" hidden><div class="tt-bars"></div><div class="tt-in"><span class="tt-kick"><span class="seal">1</span><span id="ttKick">Japan · Tokyo</span></span><h2 id="ttText">Rain in Tokyo</h2></div></div>
       <div id="note" hidden><div class="letter"><div class="lt-rim"></div><div class="lt-sheet"><p class="lt-text">Someone at your wedding is not who they seem.</p></div><span class="nt-env">No name. No address.</span></div></div>
       <div id="rec" hidden><span class="rec-dot"></span><b>REC</b><span id="recTime">00:00</span><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></div>
+      <div id="ruleCard" hidden><span class="rc-k"></span><p class="rc-t"></p><p class="uz"></p></div>
       <div id="pauseMark" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span>Paused · tap to go on</span></div>
       <header id="hud">
         <button id="btnMenu" class="icon" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -957,18 +1011,30 @@ body:not(.ml-ok) #home { visibility: hidden; }   /* the home screen shows only o
         </div>
         <div id="lsCards" class="ls-cards"></div>
         <div class="ls-ctl">
+          <button id="btnLsGo" class="btn primary" hidden>Start the case work</button>
           <button id="btnLsReplay" class="btn ghost sm"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg>Hear it again</button>
           <button id="btnSpeed" class="btn ghost sm" aria-pressed="false">Speed 1×</button>
         </div>
       </div>
 
-      <div id="look" hidden>
+      <div id="look" hidden data-st="pick">
         <div class="lk-in">
-          <p class="lk-q">Where are you looking?</p>
+          <div class="lk-top"><p class="lk-q">Where are you looking?</p><p class="lk-who"></p><button class="uzbtn" aria-pressed="false">UZ</button></div>
           <div class="lk-opts">
             <button class="lookopt" data-who="fox"><img src="media/img/av_fox.jpg" alt=""><span>The fox</span></button>
             <button class="lookopt" data-who="wolf"><img src="media/img/av_wolf.jpg" alt=""><span>The wolf</span></button>
             <button class="lookopt" data-who="crane"><img src="media/img/av_crane.jpg" alt=""><span>The crane</span></button>
+          </div>
+          <p class="lk-watching"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Watch closely.</p>
+          <div class="lk-ask">
+            <p class="lk-say"></p>
+            <div class="lk-facts"></div>
+            <p class="lk-hint" hidden></p>
+            <div class="lk-tools">
+              <button id="btnLookAgain" class="btn ghost sm" type="button"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg>Watch again</button>
+              <button id="btnLookHint" class="btn ghost sm" type="button">Hint</button>
+              <button id="btnLookShow" class="btn ghost sm" type="button">Show me</button>
+            </div>
           </div>
           <div class="lookres" hidden></div>
           <button id="btnLookNext" class="btn primary" hidden>Write it down</button>
@@ -1098,9 +1164,10 @@ body:not(.ml-ok) #home { visibility: hidden; }   /* the home screen shows only o
       <button id="btnMenuHome" class="btn ghost">Home</button>
     </div>
   </div>
-  <!-- who is who (before breakfast, and from the menu): the fox is not on it -->
+  <!-- who is who (from the menu since 04.12): the fox is not on it, nor in its picture (the breakfast table, T2) -->
   <div id="who" class="ovl" hidden role="dialog" aria-labelledby="whoTitle">
     <div class="ov-card wh-in">
+      <div class="wh-pic"><img src="media/img/T2_z.jpg" alt="" loading="lazy"></div>
       <div class="wh-top"><div><span class="wh-k">Case 1 · The honeymoon</span><h2 id="whoTitle">Who’s who</h2></div><button class="uzbtn" aria-pressed="false">UZ</button></div>
       <ul class="wh-list">
         <li><img src="media/img/av_owl.jpg" alt=""><div><b>The Owl</b><span>The detective</span><span class="uz">Boyqush — detektiv.</span></div></li>
@@ -1110,15 +1177,15 @@ body:not(.ml-ok) #home { visibility: hidden; }   /* the home screen shows only o
         <li><img src="media/img/av_otter.jpg" alt=""><div><b>The Otter</b><span>A waiter at the hotel</span><span class="uz">Suvsar — mehmonxona ofitsianti.</span></div></li>
       </ul>
       <p class="wh-pair">The crane and the wolf are a couple. They are on their honeymoon in Tokyo.<span class="uz">Turna va bo‘ri er-xotin. Ular Tokioda asal oyini o‘tkazishyapti.</span></p>
-      <button id="btnWhoGo" class="btn primary">Got it</button>
+      <button id="btnWhoGo" class="btn primary">Close</button>
     </div>
   </div>
-  <!-- "Did you understand this step?" after each step of the Owl's lesson -->
+  <!-- "Did you understand this step?" once in the Owl's lesson (after the job, the method and the tea example) -->
   <div id="check" class="ovl" hidden role="dialog" aria-labelledby="ckQ">
     <div class="ov-card ck-in">
       <div class="ck-owl"><img src="media/img/av_owl.jpg" alt=""><div><b>The Owl</b><span id="ckStep" class="ck-step"></span></div></div>
-      <p id="ckQ" class="ck-q">Did you understand this step?</p>
-      <p class="ck-uz">Bu qadamni tushundingizmi?</p>
+      <p id="ckQ" class="ck-q">Did you understand?</p>
+      <p class="ck-uz">Tushundingizmi?</p>
       <div class="ck-btns">
         <button id="btnCheckAgain" class="btn ghost"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.9h3.9"/></svg><span class="ck-b">Again<small>Yana bir bor</small></span></button>
         <button id="btnCheckOk" class="btn primary"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="ck-b">I understand<small>Tushundim</small></span></button>
@@ -1130,7 +1197,7 @@ body:not(.ml-ok) #home { visibility: hidden; }   /* the home screen shows only o
 
 <script>
 "use strict";
-const DATA = {"lines":{"bf1":["owl","Good morning. I am the Owl, a detective."],"bf2":["owl","And you are my new assistant."],"bf3":["owl","Our work has five rules. Follow them, and learn them well."],"bf4":["owl","Listen. People will talk to you. Listen carefully."],"bf5":["owl","Reply. Choose the right reply: A, B or C."],"bf6":["owl","Learn. Learn my lesson, then fix every mistake."],"bf7":["owl","Watch. In your notebook, write facts, not guesses."],"bf8":["owl","Get the stamp. 6 of 8 right at the border, and Japan is stamped in your passport."],"bf9":["owl","Ready, assistant?"],"o1":["owl","Tokyo. Seven forty-five in the morning. And it is raining."],"o2":["owl","Our client is on her honeymoon here. Three weeks ago, she got a letter with no name on it."],"o3":["owl","It said only this: someone at your wedding is not who they seem."],"o4":["owl","So we're going to breakfast. Keep your eyes open… and your ears."],"t1":["otter","I'm so sorry, madam! I'll clean it right away."],"c1":["crane","Don't worry. It's only tea. Are you all right?"],"o5":["owl","That's our client, the crane. Kind to everyone."],"t2":["otter","Good morning. Would you like some green tea?"],"t3":["otter","Erm… sorry?"],"o6":["owl","He is offering you something. Accept it, or say no politely."],"t4":["otter","Of course. Here you are."],"w1":["wolf","Welcome! You must be the detective's assistant. Shall I take your coat?"],"w2":["wolf","Ha… I meant your coat."],"o7":["owl","He's offering to help. Accept it politely."],"w3":["wolf","My pleasure."],"c2":["crane","Thank you for coming. It's probably nothing. Just a silly letter."],"c3":["crane","My oldest friend is joining us too. She's late, as always! Please — today, you are our guests."],"o8":["owl","Before she arrives — one lesson. In English, every sentence has a job. Find the job, and you find the answer."],"L1":["owl","Lesson one: choose the right reply. In Listening Part One, you hear eight short sentences. You hear each one twice. Then you choose the best reply: A, B or C."],"L2":["owl","Here is the secret. Every sentence has a job. It can ask, offer, invite, thank, say sorry or give news. The right reply does the matching job."],"L3":["owl","So ask three questions. Who is talking? What is the job? And which reply does that job?"],"L4":["owl","Remember the otter? 'Would you like some green tea?' Who? A waiter. The job? An offer. So the reply accepts it, or says no politely: 'Yes, please. That would be lovely.'"],"L5":["owl","Now, the traps. Trap one: the same word. 'Green is my favourite colour' repeats 'green', but it does not answer the offer."],"L6":["owl","Trap two: an answer to a different question. 'At about eight o'clock' answers 'When?' But nobody asked when."],"L7":["owl","Trap three: the wrong time or person. 'How was your flight?' is about the past. 'I'm flying tomorrow' is about the future."],"L8":["owl","Trap four: it doesn't fit the situation. The English is fine, but the moment is wrong. 'I've lost my umbrella!' 'Congratulations!' No."],"L9":["owl","Your turn. Listen to the wolf."],"wx1":["wolf","Could you pass me the salt, please?"],"L10":["owl","One more. Listen to our client."],"cx1":["crane","I'm going to Seoul tomorrow!"],"L11":["owl","In the exam, use the first listening to find who is talking and the job. Use the second listening to check. Then move on."],"L12":["owl","Now, the case work: eight real exam sentences. Good luck, assistant."],"o16":["owl","Let's look at what you missed. Listen again, and find the job."],"o9":["owl","Someone new."],"c4":["crane","You came! Everyone, this is my oldest friend. We were at school together."],"f1":["fox","Sorry I'm late! Tokyo trains… and this rain!"],"c5":["crane","Darling, I don't think you two have met. This is my husband."],"w4":["wolf","Nice to meet you."],"f2":["fox","Nice to meet you, too."],"f3":["fox","Hello! Is this seat taken?"],"f4":["fox","Sorry — can I sit here or not?"],"o10":["owl","She's asking if the seat is free. Answer that."],"f5":["fox","Thank you!"],"f6":["fox","Still two?"],"w5":["wolf","…Thanks."],"o18":["owl","Hm. Where are you looking?"],"w6":["wolf","Darling, say goodnight to my mother. It's night in London now."],"c6":["crane","Goodnight! I'm fine, thank you — everything is perfect."],"w7":["wolf","Perfect. She'll love it."],"c7":["crane","Tomorrow we fly to Seoul! You'll come with us, won't you?"],"c8":["crane","So… is that a yes?"],"o11":["owl","It's an invitation. Say yes, or say no politely."],"c9":["crane","Wonderful!"],"o12":["owl","Write down what you saw. Only what you saw — not what you think. Not yet."],"o13":["owl","Tomorrow, Seoul. But first, the border. Eight sentences. Six correct replies, and you get your stamp."],"o14":["owl","Stamped. Well done, assistant. Seoul is waiting."],"o15":["owl","Not this time. Let's look at what you missed, and try another set."]},"timing":{"bf1":{"d":3.52,"w":[0.0,0.18,0.98,1.34,1.52,1.7,2.56,2.64]},"bf2":{"d":2.32,"w":[0.0,0.24,0.62,0.94,1.1,1.36]},"bf3":{"d":4.56,"w":[0.0,0.24,0.54,0.86,1.28,2.5,2.58,2.86,3.32,3.64,3.88]},"bf4":{"d":4.08,"w":[0.0,1.08,1.26,1.56,1.84,2.08,3.18,3.18]},"bf5":{"d":4.64,"w":[0.0,1.28,1.34,1.62,1.84,3.02,3.54,3.66,4.04]},"bf6":{"d":4.08,"w":[0.0,1.1,1.3,1.5,2.36,2.42,2.72,3.28]},"bf7":{"d":4.4,"w":[0.0,1.04,1.2,1.32,2.14,2.36,3.3,3.52]},"bf8":{"d":6.0,"w":[0.0,0.24,0.44,1.07,1.7,1.94,2.18,2.5,2.68,2.8,3.14,3.66,4.02,4.34,4.76,5.02,5.16]},"bf9":{"d":1.36,"w":[0.0,0.78]},"o1":{"d":4.88,"w":[0.0,0.61,1.23,1.84,2.22,2.34,2.64,3.5,3.78,3.98]},"o2":{"d":5.76,"w":[0.0,0.24,0.6,0.82,0.98,1.18,1.66,2.62,2.82,3.02,3.62,3.78,3.92,4.1,4.32,4.6,4.9,5.14,5.36]},"o3":{"d":5.12,"w":[0.0,0.16,0.42,0.84,2.12,2.32,2.64,2.84,3.18,3.62,3.96,4.26,4.44]},"o4":{"d":4.88,"w":[0.0,0.28,0.74,0.9,1.1,2.34,2.42,2.6,2.8,3.2,3.94,4.14]},"t1":{"d":3.36,"w":[0.0,0.24,0.6,1.4,2.06,2.2,2.36,2.56,2.74]},"c1":{"d":3.6,"w":[0.0,0.34,0.98,1.2,1.44,2.52,2.66,3.03,3.4]},"o5":{"d":4.0,"w":[0.0,0.44,0.6,1.58,1.66,2.9,2.94,3.18]},"t2":{"d":2.4,"w":[0.0,0.16,0.96,1.12,1.26,1.42,1.62,1.84]},"t3":{"d":1.84,"w":[0.0,1.34]},"o6":{"d":4.64,"w":[0.0,0.32,0.46,0.92,1.22,2.3,2.6,3.04,3.4,3.62,3.86]},"t4":{"d":1.68,"w":[0.0,0.16,0.9,1.1,1.24]},"w1":{"d":4.24,"w":[0.0,0.86,1.08,1.22,1.44,1.6,2.16,3.12,3.3,3.44,3.56,3.72]},"w2":{"d":2.08,"w":[0.0,0.0,0.88,1.04,1.24]},"o7":{"d":3.44,"w":[0.0,0.4,0.82,1.08,2.08,2.38,2.62]},"w3":{"d":1.12,"w":[0.0,0.28]},"c2":{"d":4.32,"w":[0.0,0.22,0.4,0.54,1.48,1.74,2.04,3.08,3.2,3.4,3.62]},"c3":{"d":8.4,"w":[0.0,0.18,0.58,0.94,1.2,1.44,1.72,2.62,2.8,3.54,3.66,5.08,5.6,6.12,6.2,6.86,7.18,7.42]},"o8":{"d":8.48,"w":[0.0,0.38,0.64,1.17,1.7,1.94,3.08,3.14,3.9,4.22,4.58,5.02,5.2,6.24,6.34,6.52,6.78,7.26,7.38,7.64,7.84]},"L1":{"d":13.28,"w":[0.0,0.74,1.48,1.58,1.86,2.08,3.4,3.48,3.88,4.37,4.86,4.9,5.15,5.4,5.8,7.16,7.26,7.46,7.72,8.08,9.36,9.48,9.76,10.0,10.18,10.4,11.54,12.14,12.26,12.68]},"L2":{"d":12.24,"w":[0.0,0.28,0.52,0.7,1.92,2.2,2.6,3.06,3.24,4.2,4.28,4.5,5.18,6.04,6.98,7.6,7.86,8.2,8.62,8.78,9.86,9.94,10.16,10.58,11.02,11.22,11.62]},"L3":{"d":6.96,"w":[0.0,0.22,0.56,0.98,2.24,2.36,2.52,3.6,3.76,3.94,4.12,5.14,5.18,5.4,5.88,6.2,6.42]},"L4":{"d":13.36,"w":[0.0,0.38,0.58,1.66,1.74,1.86,2.04,2.28,2.52,3.58,4.48,4.52,5.42,5.62,6.44,6.54,7.54,7.72,7.86,8.22,8.76,9.16,9.56,9.86,10.14,11.28,11.52,12.22,12.28,12.4,12.56]},"L5":{"d":9.76,"w":[0.0,0.3,0.66,2.16,2.16,3.1,3.14,3.48,4.76,4.9,5.14,5.32,5.7,6.5,6.78,7.68,7.92,8.08,8.2,8.58,9.02,9.18]},"L6":{"d":9.04,"w":[0.0,0.72,1.44,1.54,1.92,2.26,2.4,2.76,4.06,4.2,4.71,5.21,5.72,6.04,7.44,7.62,7.9,8.36]},"L7":{"d":9.28,"w":[0.0,0.69,1.38,1.48,1.66,2.18,2.5,3.86,3.98,4.1,4.24,4.62,5.12,5.32,5.52,6.05,6.57,7.1,7.56,8.18,8.42,8.6]},"L8":{"d":10.48,"w":[0.0,0.62,1.24,1.54,2.02,2.16,2.36,3.66,3.78,4.04,4.28,4.82,5.02,5.24,5.5,5.8,6.74,6.94,7.08,7.34,8.4,9.78]},"L9":{"d":2.56,"w":[0.0,0.24,1.32,1.46,1.78,1.92]},"wx1":{"d":1.92,"w":[0.0,0.16,0.34,0.58,0.76,0.88,1.46]},"L10":{"d":2.56,"w":[0.0,0.22,1.22,1.34,1.6,1.76]},"cx1":{"d":2.0,"w":[0.0,0.28,0.44,0.64,0.96]},"L11":{"d":8.48,"w":[0.0,0.2,0.34,1.16,1.36,1.54,1.88,2.28,2.56,2.78,3.06,3.2,3.56,4.02,4.18,5.08,5.26,5.46,5.8,6.16,6.38,7.16,7.54,7.94]},"L12":{"d":5.68,"w":[0.0,0.66,0.74,0.92,1.94,2.14,2.64,3.02,4.42,4.56,4.94]},"o16":{"d":4.08,"w":[0.0,0.36,0.46,0.62,0.76,0.92,2.08,2.2,2.54,3.02,3.32,3.54]},"o9":{"d":1.68,"w":[0.0,0.7]},"c4":{"d":5.68,"w":[0.0,0.2,1.36,2.32,2.44,2.68,2.9,3.36,4.28,4.42,4.54,4.66,4.88]},"f1":{"d":4.32,"w":[0.0,0.36,0.62,1.8,1.82,3.08,3.2,3.36]},"c5":{"d":4.4,"w":[0.0,0.7,0.96,1.38,1.5,1.7,1.86,2.02,2.92,3.12,3.4,3.58]},"w4":{"d":1.12,"w":[0.0,0.3,0.46,0.6]},"f2":{"d":1.36,"w":[0.0,0.24,0.42,0.52,0.7]},"f3":{"d":2.24,"w":[0.0,0.8,1.04,1.28,1.5]},"f4":{"d":2.64,"w":[0.0,0.43,0.86,1.04,1.18,1.42,1.74,1.96]},"o10":{"d":3.52,"w":[0.0,0.44,0.82,1.04,1.18,1.46,1.66,2.66,2.72]},"f5":{"d":0.96,"w":[0.0,0.28]},"f6":{"d":1.6,"w":[0.0,0.7]},"w5":{"d":1.04,"w":[0.0]},"o18":{"d":2.08,"w":[0.0,0.58,1.02,1.2,1.32]},"w6":{"d":3.84,"w":[0.0,0.8,1.04,1.36,1.48,1.62,2.42,2.6,2.8,3.02,3.24]},"c6":{"d":4.72,"w":[0.0,1.16,1.36,2.02,2.06,2.48,2.9,3.16,3.7]},"w7":{"d":1.92,"w":[0.0,1.06,1.24,1.52]},"c7":{"d":3.92,"w":[0.0,0.42,0.8,1.02,1.22,2.26,2.46,2.6,2.8,3.2,3.34]},"c8":{"d":2.4,"w":[0.0,0.5,1.26,1.52,1.64]},"o11":{"d":4.48,"w":[0.0,0.34,0.42,1.82,1.98,2.3,3.06,3.52,3.76]},"c9":{"d":1.2,"w":[0.0]},"o12":{"d":6.0,"w":[0.0,0.28,0.58,0.8,0.98,2.28,2.28,2.54,2.72,3.21,3.7,3.82,4.02,4.18,5.14,5.4]},"o13":{"d":7.84,"w":[0.0,0.89,1.78,1.9,2.72,2.82,3.88,4.02,5.2,5.46,5.78,6.26,6.68,6.9,7.06,7.24]},"o14":{"d":3.92,"w":[0.0,1.08,1.22,1.76,2.32,2.88,3.18]},"o15":{"d":4.32,"w":[0.0,0.22,0.44,1.34,1.62,1.74,1.88,2.0,2.16,2.48,3.08,3.4,3.7]}},"exam":{"trap":{"soz":["Same-word trap","The reply repeats a word you heard (or a word from the same topic), but it does not answer.","So‘z tuzog‘i"],"savol":["Answer to a different question","A good reply — but to a different sentence.","Boshqa gapga javob"],"zamon":["Wrong time or person","The idea is close, but the tense or the person is wrong.","Zamon yoki shaxs mos emas"],"mantiq":["Doesn’t fit the situation","It does not fit the moment, the roles or the feeling.","Vaziyatga mos emas"]},"jobs":{"info":["asking for information (What…?)","Ma’lumot so‘rayapti (nima?)"],"fikr_q":["asking for your opinion","Fikr so‘rayapti"],"yn":["asking a yes/no question","Ha yoki yo‘qligini so‘rayapti"],"tag":["asking you to agree (…, isn’t it?)","Tasdiq so‘rayapti (…, shunday emasmi?)"],"vaqt":["asking about time (When…?)","Vaqt so‘rayapti (qachon?)"],"joy":["asking about a place (Where…?)","Joy so‘rayapti (qayer?)"],"sabab":["asking for a reason (Why…?)","Sabab so‘rayapti (nega?)"],"narx":["asking the price (How much…?)","Narx so‘rayapti (qancha turadi?)"],"miqdor":["asking about an amount (How much / How many…?)","Miqdor so‘rayapti (qancha?)"],"tanlov":["asking for advice: this or that? (… or …?)","Maslahat so‘rayapti (… yoki …?)"],"taklif":["inviting you or offering something","Taklif qilyapti"],"iltimos":["asking you to do something","Iltimos qilyapti"],"yordam_s":["asking for help","Yordam so‘rayapti"],"yordam_t":["offering help (a shop assistant)","Yordam taklif qilyapti (sotuvchi)"],"maslahat":["giving advice","Maslahat beryapti"],"xabar":["giving news","Xabar beryapti"],"elon":["making an announcement (a reminder)","E’lon qilyapti (eslatma)"],"fikr":["giving an opinion","Fikrini bildiryapti"],"kutib":["welcoming you","Kutib olyapti"],"norozi":["complaining","Norozilik bildiryapti"]},"tests":{"t15":{"id":"t15","src":"15","mock":"Full Mock 15-Bagdad"},"t17":{"id":"t17","src":"17","mock":"Full Mock 17-Bagdad"},"t22":{"id":"t22","src":"22","mock":"Full Mock 22-Bagdad"},"t23":{"id":"t23","src":"23","mock":"Full Mock 23-Bagdad"},"m13":{"id":"m13","src":"ml13","mock":"Mood Mock Test 13"},"m8":{"id":"m8","src":"ml8","mock":"Mood Mock Test 8"},"m11":{"id":"m11","src":"ml11","mock":"Mood Mock Test 11"}}},"stops":[[1,"Japan","Tokyo",35.68,139.69,"Listening · Part 1 · Choose the right reply"],[2,"South Korea","Seoul",37.57,126.98,"Reading · Part 1 · Fill a gap with one word"],[3,"China","Guilin",25.27,110.29,"Speaking · Part 1.1 · Short answers about yourself"],[4,"Vietnam","Ha Long Bay",20.91,107.18,"Writing · Task 1.1 · A short, friendly reply"],[5,"Thailand","Bangkok",13.76,100.5,"Checkpoint · All four skills"],[6,"Cambodia","Siem Reap",13.36,103.86,"Listening 2: predict whether a blank needs a name, number or time before listening."],[7,"Laos","Luang Prabang",19.89,102.13,"Reading 2: match a person’s one essential requirement to the right notice."],[8,"Malaysia","Kuala Lumpur",3.14,101.69,"Use present simple and frequency expressions to describe an ordinary week aloud."],[9,"Singapore","Singapore",1.35,103.82,"Identify who will read each email and rewrite the same request for a different reader."],[10,"Indonesia","Bali",-8.65,115.22,"Checkpoint: follow four different instructions without a hint and explain one choice."],[11,"Philippines","Manila",14.6,120.98,"Listening 1: distinguish requests, offers and invitations when two replies share a keyword."],[12,"Brunei","Bandar Seri Begawan",4.89,114.94,"Reading 1: use singular/plural agreement and surrounding meaning to choose a word."],[13,"Timor-Leste","Dili",-8.56,125.57,"Speaking 1.1: respond to what, why and how often without recycling the same opener."],[14,"Australia","Sydney",-33.87,151.21,"Listening 2: follow a corrected time, price or spelling in a short announcement."],[15,"New Zealand","Auckland",-36.85,174.76,"Reading 2: find an offer that satisfies two conditions at the same time."],[16,"Fiji","Suva",-18.14,178.44,"Writing 1.1: write a complete short email with an appropriate opening and two requested details."],[17,"India","New Delhi",28.61,77.21,"Listening 3: match a short speaker extract to its main point."],[18,"Sri Lanka","Colombo",6.93,79.86,"Reading 3: choose a paragraph heading after saying the main idea in your own words."],[19,"Nepal","Kathmandu",27.72,85.32,"Speaking 1.2: describe two related pictures using one clear similarity and one difference."],[20,"Bhutan","Thimphu",27.47,89.64,"Checkpoint: switch between a recording, a notice, a friendly email and picture questions."],[21,"Bangladesh","Dhaka",23.81,90.41,"Listening 3: match several speakers while leaving unused options aside."],[22,"Pakistan","Lahore",31.55,74.34,"Reading 3: separate a paragraph’s main message from a memorable example."],[23,"Kazakhstan","Almaty",43.24,76.89,"Listening 4: follow a sequence of directions and match locations in a labelled plan."],[24,"Kyrgyzstan","Bishkek",42.87,74.59,"Reading 4: point to the sentence supporting a multiple-choice answer."],[25,"Uzbekistan","Samarkand",39.65,66.96,"Speaking 1.2: answer the follow-up about preference and justify it with an example."],[26,"Tajikistan","Dushanbe",38.56,68.77,"Writing 1.2: turn a casual request into a polite request to an organiser."],[27,"Oman","Muscat",23.59,58.41,"Listening 5: distinguish what a speaker first expected from what actually happened."],[28,"United Arab Emirates","Dubai",25.2,55.27,"Reading 4: distinguish a contradiction from information the writer never gave."],[29,"Qatar","Doha",25.29,51.53,"Writing 1.2: develop one suggestion with a reason and an expected benefit."],[30,"Jordan","Petra",30.33,35.44,"Checkpoint: choose evidence for Listening and Reading decisions and justify an idea in speech and writing."],[31,"Saudi Arabia","Riyadh",24.71,46.68,"Listening 6: predict the category of a missing lecture note and listen for a signpost."],[32,"Bahrain","Manama",26.23,50.59,"Reading 5: fill a short answer from a longer passage within the word or number limit."],[33,"Egypt","Cairo",30.04,31.24,"Speaking 2: use preparation time to make a three-point outline around the questions."],[34,"Ethiopia","Addis Ababa",9.03,38.74,"Writing 2: identify the reader, genre and purpose of an online post."],[35,"Kenya","Nairobi",-1.29,36.82,"Listening 4: follow a change of direction without losing the reference point."],[36,"Tanzania","Zanzibar",-6.17,39.2,"Reading 4: compare two close options against the same passage."],[37,"Rwanda","Kigali",-1.95,30.06,"Speaking 2: link a claim to a reason and one concrete example."],[38,"Uganda","Kampala",0.35,32.58,"Writing 2: develop one paragraph from a position, reason and specific example."],[39,"Zambia","Livingstone",-17.85,25.85,"Listening 6: follow contrast and cause as a talk moves from one idea to the next."],[40,"South Africa","Cape Town",-33.92,18.42,"Checkpoint: use evidence from longer input and sustain one clear spoken and written point."],[41,"Namibia","Windhoek",-22.56,17.08,"Listening 5: infer attitude from the speaker’s words and tone."],[42,"Botswana","Gaborone",-24.65,25.91,"Reading 5: distinguish what the writer implies from an attractive overstatement."],[43,"Ghana","Accra",5.6,-0.19,"Speaking 2: answer all three questions without spending time describing the prompt picture."],[44,"Senegal","Dakar",14.72,-17.47,"Writing 1: turn one source email into plans for two different readers."],[45,"Morocco","Marrakesh",31.63,-7.99,"Listening 2 and 6: practise dates, plurals and spelling in note completion."],[46,"Portugal","Lisbon",38.72,-9.14,"Reading 2 and 3: switch between finding a detail and finding a main idea."],[47,"Spain","Madrid",40.42,-3.7,"Speaking 1.2: compare two unfamiliar photos without inventing facts about the people."],[48,"France","Paris",48.86,2.35,"Writing 2: acknowledge an opposing view and explain your own position."],[49,"Belgium","Brussels",50.85,4.35,"Use although, because and if to express contrast, cause and consequence in a real response."],[50,"Netherlands","Amsterdam",52.37,4.9,"Checkpoint: catch a distractor, explain a choice and revise a paragraph for clarity."],[51,"Denmark","Copenhagen",55.68,12.57,"Listening 1–3: preview three instruction types and switch strategy without coaching."],[52,"Norway","Oslo",59.91,10.75,"Reading 1–3: budget time across gaps, notices and headings."],[53,"Sweden","Stockholm",59.33,18.07,"Speaking 3: identify the two sides of a prompt and select one useful argument for each."],[54,"Finland","Helsinki",60.17,24.94,"Writing 1: produce both emails from an unfamiliar message, then check coverage and register."],[55,"Estonia","Tallinn",59.44,24.75,"Listening 4–6: recover your place after missing one answer."],[56,"Latvia","Riga",56.95,24.11,"Reading 4–5: flag an uncertain item and use the remaining evidence on return."],[57,"Lithuania","Vilnius",54.69,25.28,"Speaking 2: sustain an answer within the official time using only brief preparation notes."],[58,"Poland","Warsaw",52.23,21.01,"Writing 2: produce a complete forum response with a clear point and relevant examples."],[59,"Czechia","Prague",50.08,14.44,"Edit a real response for sentences whose grammar changes the intended meaning."],[60,"Austria","Vienna",48.21,16.37,"Checkpoint: complete a timed mixed set and identify the strategy behind one correct and one uncertain answer."],[61,"Switzerland","Zurich",47.38,8.54,"Listening: maintain accuracy across a longer sequence with changes of speaker and topic."],[62,"Italy","Rome",41.9,12.5,"Reading: preserve accuracy when the text and answers express an idea in different words."],[63,"Slovenia","Ljubljana",46.06,14.51,"Speaking 3: present advantages and drawbacks, using qualifications where appropriate."],[64,"Croatia","Zagreb",45.81,15.98,"Writing 2: adapt the same argument for a blog audience and a discussion forum."],[65,"Hungary","Budapest",47.5,19.04,"Listening: follow attitude and implication in two contrasting extracts."],[66,"Slovakia","Bratislava",48.15,17.11,"Reading: separate evidence, opinion and missing information in a longer article."],[67,"Germany","Berlin",52.52,13.4,"Speaking: switch between a personal answer, photo comparison and abstract discussion."],[68,"United Kingdom","London",51.51,-0.13,"Writing: complete the two emails, then check tone and omitted content independently."],[69,"Ireland","Dublin",53.35,-6.26,"Revise an unclear spoken answer and a vague paragraph after comparing each with a model."],[70,"Iceland","Reykjavík",64.15,-21.94,"Checkpoint: complete a longer four-skill rehearsal and pick one weak point for a fresh retry."],[71,"Canada","Toronto",43.65,-79.38,"Complete a full Listening paper under the published conditions and record part scores."],[72,"United States","New York",40.71,-74.01,"Review the Listening errors, group them by cause and try different items on the same skills."],[73,"Mexico","Mexico City",19.43,-99.13,"Complete a full Reading paper using a personal time budget."],[74,"Guatemala","Antigua",14.56,-90.73,"Prove or correct the hardest Reading decisions using sentences from the text."],[75,"Belize","Belize City",17.5,-88.2,"Complete the full Speaking sequence on unfamiliar topics using the published timings."],[76,"Honduras","Tegucigalpa",14.07,-87.19,"Re-record the weakest type on a different topic and compare the responses against a rubric."],[77,"El Salvador","San Salvador",13.69,-89.22,"Complete both emails and the online writing task within the full Writing time."],[78,"Nicaragua","Managua",12.11,-86.24,"Find the weakest writing criterion and improve it on a different prompt."],[79,"Costa Rica","San José",9.93,-84.09,"Switch between receptive and productive work with realistic rest and resume points."],[80,"Panama","Panama City",8.98,-79.52,"Checkpoint: review four skill results separately and choose one specific repair before the final journey."],[81,"Guyana","Georgetown",6.8,-58.16,"Revisit the least secure Listening format with a different speaker and topic."],[82,"Colombia","Bogotá",4.71,-74.07,"Revisit the least secure Reading format with an unfamiliar passage."],[83,"Ecuador","Quito",-0.18,-78.47,"Develop a new Speaking 2 answer with fewer prompts and check coverage."],[84,"Peru","Cusco",-13.53,-71.97,"Respond to a new Writing 2 prompt and check the weakest criterion from the rehearsal."],[85,"Bolivia","La Paz",-16.49,-68.12,"Retrieve techniques from the first five countries using different examples without hints."],[86,"Brazil","Rio de Janeiro",-22.91,-43.17,"Final assessment, Listening: use a reserved paper and preserve the first independent result."],[87,"Paraguay","Asunción",-25.26,-57.58,"Final assessment, Reading: use a reserved paper and record evidence by part."],[88,"Uruguay","Montevideo",-34.9,-56.16,"Final assessment, Writing: complete a reserved prompt set using the current rubric."],[89,"Chile","Santiago",-33.45,-70.67,"Final assessment, Speaking: complete reserved prompts and preserve the four-skill evidence."],[90,"Argentina","Ushuaia",-54.8,-68.3,"Finish in Ushuaia: review four results, demonstrate one repaired weakness on a new task and stamp the passport."]],"chapters":["First steps","Understanding the task","Finding evidence","Longer answers and ideas","Handling traps","Working independently","Stamina and flexible language","Exam-format rehearsals","Independent performance"],"geo":"nlB_xBFJFJpBCrBAXGACLEuBAqBBQIKI.vjD1xBlBBZGLIBALGMImBDUFOF.nc3wBaJILCHCJfFfFlBDpBDvBAZIEIqBGSGMIKIMGMKKAeE.3rC9tBaDYELFRFbCTGEI.vuC9tBgBHLCZCbEOG.79B9sBWDWCMJPCXBXCbBTEJIMEaD.5qBrsBEHDHFHXBVDZAKIXBVDPGAIWIOCWAGKCIAQKKSCMHEFIJIH.vwD90BCAQMkBHECECICGCCAEACAcHaIEA6BEUDKBeH4BDuBFsCF6BG2CDwBF0BG4BGEItCChCEPI1BEEKIIGGDKfEPIdGwBBuBEeFiBGiBGQIHIZEbGpBCjBClBCNIZGPIFWKBSFiBCgBCQHgBCaEaGWGeCAIHIGGaEMFeEYEcAaCcGWEYEQBOAcCcDaAcEaBeBcAcAeAcAUGYEaDYCWIMFIHMFUGYHcBWFeCYEeBcBcDKINIJGXCLIDGHQQDaAaAYBUFIHcAaCaEaCUDaCSOQHWDaCQHaAYBYFQIIIUHcCUDOHaCUEWGYCcEaCSEMGGKDIFIFGFIFIAICIIGIKEGDKBIIIMGMIOGQGIIMGMGUAMGOEQCOGMGQCMDHHTFHDPEPBNDNFJFBHAHKFNDRBLFLFLJDHIHKFQDQFIHEHGHKFGHCRGHCHGHBJLHLFZDHFNHdFZDXDbDPHfBjBCfBfAGHeDWFMFVFhBCbFBHAHYFEHYHsBBkBFcFkBFyBDwBDiBFmBHUHKHYGgBGkBGqBGiBGyBAyBBoBFMIcG0BCmBEmBEqBCsBEeGNGHIAGlBApBDlBAFICQKEcEiBEYGYGSIcEaCOCgBCcCaEYEWGcGSGSGGIVEIIOIUCWGUGQIKKOEYAKHYAAIKIWBGHYBaEYCWAKHWGUEWCWCWGWCQGMGQDUCQJKFYEIIUEaAIHQIWCYAWAWBWBIFOFWEWAYAWAUEWCQGUCUCQGKMMGUDIFSDUAOFOFWGGISEWGSCYEQEQGQESBSGOGSASECISGQCUESCSBUBQDCJQFMFYBOFQFUAQESISDUBSDUAUAQVADBJTDPHCHYADHJFJJQFYBWEMIGIMGMGEGMKMCWCUCUCKIGIOIUEQEMIMCOEUBSCUCWAOEKOIFIJSBSBUCUBSAOCQBQDSEWASCUBOGKGOGYOOBOFOFaLUBSAWEUCSGMGYAOEQDKFOFWAODYFYBWCQGMGSCSBWBSCSASBSBSEWEUAWAUCSCEKCIMFEHGHIHSDWCaASCaAUAaAWBOFDHMFWDWFaDcBUDWAOGSDOFSFYBYBKHWDQHWBWAWBYAYAWDWDUDOFBHJFJJFFJJZBLHZDJHLFPHHHDFBJAHMHEFIHmBBIJjBBdDlBBRJDJHHJFaHKHSHYFcFeFuBFKJ6BDEBOF4BEuBF.rqBzhBaNcDHJTAJGFHPFVCPGTCZMTKbYSDcNaHKKGOUIOBGJ.xkB9fQHFHbFHIRJJKYKQD.-rBhffBAMEIAEOFSDCD.86CvZUFKCQEMBCXHFBPFGNNDANCLQBOLQAK.ksDxZEHQIEHAJFHNPJHIJPAPFFNLTPJJDRALGVCDGKQaUMEQGQMMKKOIGCKOK.ktDzWOTCOIFEPQFMBMIKBDRFLPCFFCJBDHJJNPHBGHCKQFMVICIOGCQAMHOAEJINSJOIAMJOF.uoD7NHDJGNINMLODGKAKHKFGFQL.wvD5KGFBLNBJCBKIGIB.vwDrK0gHDNDBIKEGAzgHGECBJ.8oDpKFBFIAG.uoDpJEPFCDBBGBQ.qfvICXGHBJDFFMDFEPBHFDBRHVJbLlBHbHVPFRHLGPGDKBSHQAOCQKCAIKOCOFIDOASGKCOKAMEIEIAMMQMGKBIIBKOCMGKGJGH.45CzIGNOGGHKHBHERCJGBGRBJGNWJOJMHBDMNITIEIJEEEVOLKHQPEPCJBNKPBRDJDRAJDNJTNHHPFJFRHJDNDNCFLHVARHJHLHPILECKJDRNRGJCLCTGLMDQDKJITCGKDOJNRDMMCMIKBOPRLFHPPIAMLOJIEEZMNATKjBBZFVHTCTJRFDJFHRALBRENBNBLJFAJDJHNCNATMLEAMKCEEAICOBMJUDMAKHOAGHIDQJQDIKHHSKFGHAKJQBGDGCMEECKBMIOCNIOSGIIQIKCEBQGMCEGGAKAWGKKGKKKCIAKOSIRKEHKGKKDCOKKGIKEAGIBAEKCKEOJMLMAMBDMKQIEBGIMMGKBSEAKPGMEMFMHQDGCMFMEIAECKJFJHHFACHFJHJCFQLQFKFOLGAKFEFSFOGEMEICMGQBIAGBMEQCEBGEKEMAGIGGJCLEBCHGJCL.qlDxGGFNAHMMD.urCrGHBZOSEKFIF.ykDlGHALCFECIODGD.ilD_FDDNSDMGAIP.4tCpGPFBECGIMUICEQGOAICGBFFVHPF.2pChFIFMCEHVDNBLAIKKC.6sChFBLdDbCAIQEMFOA.-jDlFADPIJGHIECIFQH.uiDxEDBHEHIAEMH.8jCnEmBBGIkBHINeDYLVHVKRBVCREXINCHDjBIDKRAOUYBQFIB.m0C7DJNBQEGEIEF.uhDnEFBHIJMDQECCFGFILKF.g_CtDJBDDJFLDJAPGLGCGSDKCEKCACJMAGIKGBMMCEDAL.wvClCFFNEDIUC.yxC9BGPPKPALANAEMaA.2_C5CFFDMDIHGLKNGEEMFGDIDIJIF.6zCXGfWLQWWMSASHOFWDiBNmBLOJKJELgBLGJRBENSLMVMAAHODFDWHBFNBDGRCTEPMJMLQZKPFLFCPPFJCVCRQTEDFZAIQOGFWJQlBSPAdUFJHBDIAIPKWGOABGdAHMREHKcEKGgBH.ouCcPTNDTEfARDDNSRMIkBIAJJEHLRHUZDFSXALLFHGKQTHDGCINMCUNFCXAbLDHGGSDUHAFOIOCOKgBEISOQFYBYAUO.uwCWBPJCBNIJFBHMFaEQGICLMB.kiC1DVAPSZQHMPQJOPcPSFQHQROJQPMTWBKMBgBDSRONMHSVWAQNMPOJHPMHIACNIJOBKNDX.2pCkBWRXBFNARRNBTHdBGVHHMNCJGXHHKNAPCBaJGJQBSCSMOOFQEEQIEYEOQKMIISKOOKQIAKJCHMFSFBHNAEJNHLROR.gvCoFCLALFRHUHJGPFHXMFOGKLIFHJCNLDGIQMGMIGJQGEKOABQQJCJ.4yB8DRDHQDcIgBOJKNKVDT.hmBqGRBDCGGAIMCEA.wtCuGHHFLFFLOEGEGCMMADLQS.iqC6FZRKOOMMOKUEPNL.msCuHMFMAAHJJLFAKAK.uuC0HGXPGAFGLJFAOFCDMMBAILQSB.-rCmIDRJKJQSB.6rCyLMFGGCFBHGNDPLHDPEPMBICaJBLGDBJPKHMDHNMRDJGCIGEFGBHJMDIAUIHCgBGS._oBsLDDPALBAKCCQAKB.hwBmLFDLEJGCGIAEAOBKDEF.rtBuMSDCEQAMFEAEFMABFKAKHHHJEHAHABDHADEFBHNFEAENEHBNCHDLGCIUDOBIGJIAILCEG.-kC2LPJPGBSKIWGMAEHHH.lhD-LDDDEAEDICCCEAEACCBIBEBCBGHHF.xhD8MFADEBCCCGBGB._hDoNABJAAC.xiDqNBAFADEACGCCA.xjD4NDBFECACCEA.5xBoOIHUCGDSLMJGAMDBFQAOHBDNDLANCdBOKHGLAHGDMLAREFEZEHEIETCNJHADFHBJCMGEIIEKEQCECSBQA.twB8OFBDMHGEMGAIR.4rCoOJPJQBQMSQQKFDL.zwB0QVDBIKCOB.jwB0QDNDCCKJIAC.k0CqVEFLLHGJDFLLGAKKMMDIK.0VqWNJCBABTHJCDIIACACGQA.6OqWKFQAQABDMCBFdBAEXE.2J8XFPCFDJPIJCbKEKWBWC.4F4ZMNBZJAHFHGAYDMKB.k4CmXHPEJJNZHjBBbVNGAQjBDVJXAUPNfLJJIESLGHOUGKMUMOMoBGWDUkBOJeUKIOYDYIMWEKbAPRT.gGsaHPHEFOEGOI.-5C0bODOIEVbFRTfOJVVADUKOWCGcGQWV.5nBidQBSAJHHAXIFGIG.zmB2eJAZGRKGCaFWH.ltCqeJBhBIFIPGDGVEFKAGWDMDSBIHKHUH.hjB2fNROGMDFFSFIGUHFNOECJINJPHBNEEQDEXRLAOKTETAnBABGMIHEQMUgBOMQGKADF.9yC4hBUCHVSPHALIHKJGBKAG.45C2fWhBdGLbSVANPMLNDQCUBWEOCcLSCcSKHIKEENITBR.nE2gBjBLbCQWJUcQOISCULJNEN.-H4iBLPVMBIeG.z_C2jBTHJGDKSGMEMBKF.7B0kBVTUCWADPRRUBUZOBMXGHYDBLLFIJRJZAhBFJELJRCNFLEeUSEfEFIWGLKEOeBEMNMXEFGIIFGLJAULKIUQQQA.vnDulBLBLCNGUEQB.xxB8mBHLHCFGCCIGIA.lzBmnBXJNADGQIaA.prD8nBMDMCQFUBBBNDPEHERBDC.n1BipBEJKEMFWFYFAJQCOHRFdGLITJbJHKZBQKEQGS.hJypBDNWNZN5BNRDZC3BIUIrBKkBEAGpBEMOgBCeNeMaFgBK.tvB-pBVADKIKSEQFAHBD.vwDkrByBP0BTBLOFFQ2BDoBRTJfBBRHDRAPGZGDKTCXBJGEIXDKJLHghHAZJZCSJMPKFCHFFjBE3BNRBfPbLHHbOzBPJIRJbEFNXTCHWDBbTBHPIHhBLHVdDFVbRHOHeLsBKcSMAIgBGiBYkBUkBQQeXBLRzBVPazBHxBfQNrBDdBAOdEZJ7BChCF_BlBtCvBgBBKLUDMKWBcVCRPTBXHfdbHNZXbVLLbLLALKbNBHHCHHFFANJDDDHFLDJDAJBBIBMJQXGLAXHJRDPHRBBKEQJUQENQJEBBFBBEDAFEGIEEBCGMBELCHEbFPHTFKKDIQMLKPFXNLLTBJJMLQDAJQDWOSHOACLbDJLRJJNUJITMROPAPLDELMFDPDPLBNTPbRXbRbPVBLJHGLHbJTDHVJAFOGIbGJBZRPRDNOVUZSLMPIlBBhBPNXLPRXRHMGOPMPCHMJURIRAEQRABVJdFPAPOAIRERKJMDKJGBMLILANBJCFCLIFGRAFNBRQXQBKLMBSHKCODKHGDKJMJKDLDKEOGSBQGOHMCWHKFYDaHQNJVNLCLEGaDSPYEGLENQFKBKDKHMRACHFLJEBBFCHCBHNAXDAPJJbNXXNLTNAHJFRFJBFPEZCPHRAhBLBHPGFRFHLHFRSJcHUFKJSFaDMRcHmBFaAYDUbLNCZYIIFGVSPEFQNOlBDfAbBlBGVEVCHaJCPBTJXGTQTGLSPaJBNGFHLCEJBDGNIRKDEHOHAHBHCFGFEFCDBOGKGCGFALDLEHECAFQEQAMBOOOMOOGGCBBHBDCPINMFODMBKLEFIDADHLBFHFHNJCDFBJCLBDJALFBJDDLAHFAHJFLCLFJANFDJAFTHfJRNJBFCJHNDPBFADFFABFJAFBNAFMCMDGDOFIECBICEAIBKHGAIJGLSFQNOHCNUBOCMLWJIJEFMAEFKFEFQNQJOJAEKAIEIBCFHDPDJFDFIJINeBBIVMTQfIJGLSVDBANYREDGTDDCTIXIDKHMXGRKJcRKLMLGFKFEFAHLFIDIDEHIJKAUGUCSGKCIEKAIAIEMCIGIAAFBJALDFDVJVLZRdRVVZTRdRTPVXDJDFNHFHFBDNFHDLHHJXCLMFCFFLCFBJGLKTGDEJBTEPAfEJFNHNLLTHVJVVHBNPHDBNKPEJAFEABTBHEDBHJHPFXLHFCHEBBJDPBPFJNJDBHJFJJNXVNLNHVHJBBDLCJDVELBHAVHPBLHJAHGFCJIABDECMHOGEAOLUJQPaNQHODUFOFeAYBMHIJQLYDOPSBQBMESGSCKGSEIMMGKCOAMFGFMDMAEGIFUDOJMCEBGFQPUTUNSLUAGEGGQEODEGWEQHMJEDKDCAGTHHCHFPCJMHONONARAPDPDfLLFRFRGHANELAXDNFTHDCFATIRQRKLOFCNIJKDIBOJMHIDCFEBKBEFCLKHADGAEFEBEBQCIHQJGIEKOEKBMGKESDUBKCKDKLICIAKIGGKAGGOMOGCGMAKIOMGOUKISCQOKGQQDaIQCMMMUKQIOUGOOAMJUCUDIAUKWEMIUGiBEgBCKDUIUAIDOAWKODAJQICDJJAJGDBRLJCJMAEJIDYFICQDaHKRSDcHWJKEKKFQGIQKMCcDGHIAGDUBGFaAUFSFKBQGIGSCODGJEIQFQAKEGGBCGKEOCGIQKOBQEIFKIILBRENLdBPKVCDHNDTMVALUNKKQLKWSeCIOmBBYMYGiBAiBNcHYESBYKCKDMLILCFGZSXIPKOEQQJIcIAGRDPBLFTBPFALKFUCDHVDZJLEEITGCEUIFEfEAITBFLPNAFJDFCDXLHFNGLCHSFDDXBHFPJHICENCJAXDOLJBLAJKDDGLKJHDKJKFAJREGJLBIRNAPIHQDOHKJKAGDCAELIBICOCGBEDCFGJERGLIRGPOECJIAILCFHFGAIECPCPFCJBFGJSJKPWPQAGFFDSFOFSJCDDHLKPCHLOHBJJBJPHBAGEMEEHKFKHEFILEJINCPIRONKFUJCPIJDLHHBRLlBGdFBLALRNZDBFLLHPILLHDNNDNNZATALHHHJCFIFKTEHFJEJBEQBMJCDGCOIIAIEMAIDGAIAOHIcOYBcAWDQCgBBKMEoBTWPKdIBOaEiBFFYSJuBQGQSEQEKGSecIQAEEQAEDOKDIBMHKAUEGEGSCIEQGBJDFCFKBDHFCPNGJAHUDAHWEKGWHKFOGgBIYIUDCFUAEKcGDQAQKMSIQPQAEQCMFBNGBMaGaCUDWCWKTKjBBjBFfFLMTGEUHSIMSMuBWOEBIbKhBFTNELfPnBRNbONUJRVVFHhBJRXCLPXAFSPWPeLMnBXZDbKHWFuBSM2BSmBUmBcwBmBgBQ4BYsBKgBBeQmBAkBE-BNZFWLUGiBL2BDsCXQHANVJfF5CQNDgBNCdaFQDCILKOGwBLQGLOuBUSBUFKOPMKMNM4BHKJXBALOFgBEEMqBKmCSQBTLYBOGmBCeIWLYMVMMI6BHcFoCVOKTKBGXCIILQAGkBSOSOE2BDELTPOFGNDbWLJNlBbWBIGWGGKSKLKIOVCDKQUZQkBODOKCKLHTWBJOiBIqBAkBLRSBUkBGwBBqBCPMYMWAoBK0BEGE2BCQDsBKmBAEKUIwBIiBFbFuBBEJUE6BAsBJQHDJVFzBJPFYDeDSEKNKGgBEgCDEJ0CBCOqBBgBAgBLKLLHYPgBHUUgBHiBGmBHOGiBBPScI0FLSL0BPwCEoBBQHBPYFcEkBCkBDmBCkBRYGPOKI-BFqBC6BJ.2e6ZKNKBGDPBDPDHFDAJGNSDOJeDeGCEDOEWPGGONAESUFQINMFKPDBPFOBEGIDIXGHSLGAGUBAOSEQBESDOTBPEXHRDJLRDTTSRBNWX.37BmrBNFZGPBbISGOIUDMDGD.vwD2sBghHNVADG.vwD2sBCCSAcFBDTDZB.x4BurBATaQYNFNUNUOOSCWcBeBaJCJPLOJBJlBNbBVGFJRRFHXNbBPHBLVDZPTVHPBXeBITKNcEmBHUHOJYFWHgBBWBBPGTOVeTQGKWJeNMgBIWOMOBONSXOYWJSFeOGiBFUBSESFYLGHkBAARGXSDOLeMUWMIQRaXWXHNaJSLgBFOFIPODIFCXNFNHhBFXRhBBrBEdATBPNZHdbVRQEgBaqBQeCSJRLGVGPaJiBEUWANOHXLtBLRHXPNCBSkBQfAVDCFTJVFTFLNBBALGJIABGGDBFLBJAPDHALBPFeEGDbFNAAEFFGBDNNPBGDAFGEJEDAHFHJPBCGMJIDQBHELNCOFARGBCFETNPTFNLJAJHBFVNLJHLDNENGPKNAJIVANAHFLFBJCBIHGJQJQDIEODKPQHETJDCJKLEVBRCPBHBEFAHEDDBHCHDNANMRBNELBRDRPTHJJFHANCJEFHRDNBbBJEJGJEPONELIJWDIJSGOCQEMEMIGMAQEGOGWEQAMAGDAJLJDNEBDJDNFEDAABEBADDJCBBHCBDJDDBBDFGDCEGDCAEEGACBCAKAKAGCCCGAGBEAECKBCBGDGDIBGFBBBDCHDFBHBJCDAJBBBHAFDDCFCDGJIHKHGHADIACAGDKCIEMEGGMABBMBIDIFGDMBOOICAIEQMKMACEQBQKIGIIIAGFDFBFJBGHALJJIPIAGQHGAQYIBIIIGNOBOJAFSBWCKHQBMGAEYCYAPFGJQAQJCPKAIDOHMNAJIAMJIFYDCEQAUDIDODWPCHIAELMhBKDCNPPGFkBBATQMYFiBNKJDLYGmBJeAePaVOFSAIHGXELHhBJLbbNXNPFBFNClBFdBNFHDZTZBTRJDLVAdHPHVFVPRTBNCLDTDJNJVjBRPNHHTNLHLVLPEJBRKNBLMBJaRDNOHBJRZdJnBDVCELDPEJLFVDRIHFCTOFKIGLRFPLBTFJRAPLFNUNUDHRXLLXRHHHGVMLHCRAHDRHDRHBXIVOXKHOGMJMBiBIUWQdGSQGiBYHKqBNGFZLEGcGmBKMFUBWICMgBOgBKeFeGQBYMaEmBGqBGsBBgBDeTKBIlBUjBWPOHQCGPaTkBRoBHKHONOPIIIJUGOQMKODKHJLKEEBSGEEMIOBIMEMIBGICBKGGKCIMIKHGEMDSEEDSHKFGDMEEDCDGJGJBDFHFDABDKLFBBBJBDMBDFCDIHCFCHAADDCJEDGCCAGFEHEFCBGFECFDDDEHCBEAGCIDCEEHGHIDGJIJICEEDCCDGFCBFLCFCJEJAFEJELAJEJIXWJGPGLBPFJBNENERKPCVKRIDGLCTGHIVMJMDKGCBGEGAGFKBIFKRUTOJORIBECMJGLKDOLALMHKBGJOHQCIPIFBLGBHCJCNIHONEFCAEHCAELGFGFMJGTGHGJAJKAIJIHADJHBAFMNMNKJEAQBKJGNKBDDGNELMCCIBIIAKNOLGHMHMHQHSDKLMJCBGLCFETCDEBMTUPcAEJGNSDQJKEQASFQISEkBDcFQFKCEeHKRGGDQFQDAlBUNIjBILSEMZKDQXOAKLIRGDSZQLSRCfAXGpBUREjBIbBlBKXIVDENLBVDRFVDDKKUWGFGZLNLbNOJRPVHTFFHdJFJXHNARDTHRFhBFBEWISGWMYCKIcMEEQICOMMXFFELHLKFFHKTHLABMEGLIZDRKLEBMNIIMQKGKQCOBQIQAOGDIJEOILAVDFFNGdDbGHIZMcIsBKQABJqBAPMXINKTIbIMKkBAYKGKUIUCmBKSBeMeFQHIEiBBBDgBDUCqBFmBBQBaEeFWDmBDgBJUBSIYGeBeIgBGOHOEGKOBgBRcOCPYEIGYBgBHuBHcDUCaJbJkBD2BCSEULWKTIMIYASCQDULWCiBJgBEeADMSEgBHARMQQAKUVMXICWYOaBUJcVRJ.rnC2tBJHuBGaJYKSHQRKINUSCUBWHMTGNiBJkBJBHfBMHFFjBCjBGVBlBF7BDZBLKZGRBXQMCgBCcAaElBErBBbAJIuBIfAhBGQOOI2BM.phC8tBRLdOGCaA.1vB2tBAFTCVAVDFCVKCIICuBB.j2B4tBQNSQ0BKiBVDLoBGUIsBLcHCJmBGUNwBHSHSRjBJuBLgBFeReAFNhBXXIfUZBBLULcJIDMTFNZExBQcPWLCH1BIpBMXKGGdKbKAF5BDRIOOmBAoBEFGIKYUDIHIdKpBGOEVORAPIJFjBDnCGrBGfCPIUIbAFUQSUI0BG.3-BkuBYDkBEGFTJgBHDRhBHRCNGxBQAGqBBVO.45C4tBdApBCBCSIaCcH.n6BwtBVPVCLQAKKKUEqBAmBDdR.prC0sBzBJJItBMGGQQSOTMkCCcDyBAUFWHZFvBNZN.m-C-uBVHfClBIGGkBD.v6B8uBLHbCXEKKcESF.26CovBPPpCAfDnBOKMaE2BA.x9B-vBQHALJNfBVEAKfABOWAeGcA.zjC0vBIHSEUAEJLJjCBxBJdADGqBK5CDbEcUSG4BHkBLiBAbSSIUB.-jBmsBLB_BEFIjBGBKUEBMoBQREwBQFKuBKiCOiCCiBIoBCOHNFnCJ7BH9BTdTfRER.l7BmwBWFoBASFFHYFMDcAcBgBEoBCiBBUHGHNDbFZE5BDnBAhBCzBGHMBKTIpBCVIII.zoCwwBBNPHRAlBHfDbEiBQqBMeA.z6BuwBJAlBCDEoBAOD.7kCywBlBFbGQIcCcD.uP2wBrBJjBGOELIqBEIH.xkCkxBXDfAAEUGKB.77B6wBdFPGJIAIaBKAYH.x-B-wBIHfCfGtBCUGXEBIoBB2BH.2hC-wBxDHmBaQCOA0BL.uL6xBgCNxBHJPRDJPXApBMSGdGnBSPQ4BGKFcAIGeC.8PoyBoBFdL5BB5BEDEbCVI-BGcDUG.-fqyBZBRBBBXDVEMItBAoBEeAEFMGSCeD.u-BqxBpBB3BEhBIPOZE0BOqBGoBLuBR.r2B6xBYHbFjBNjBBpBCVKCGQGlBAVGLKOIOGUCHEuBCaLiBDgBD.5qB-zB2BBqBBkBFADvBJxBDRDsBAtBLhBFhBPnBDND7BBcBNDQJRFfFJHbFEDiBAAD1BLzBG5BDdClBCBKkBEJOOC0BJZOhBEQIkBEGGbIHM2BBQBgBItBClCBjBIPIXGDGeEYAmBEeIYBWFQMaCkBC8BCMB6BCqBA.9Qm0B-DPlBHrCArDBKDmCC-BFmBGQHVJ0BGgDI8BDMHxCNJF_BBuBBXNPLAXYLdBhBFmBJERVAaRrBBYHHFbDbAaNAHnBIJFcDaLGPhBDPIXKGLXL2BAcB1BP1BP7BHVATHbTrBNLBbDbDRNANJLfPIPJPJTbBdSnBARKNUhBYJODSbSIONIUYeGIIEQVFLDRBXGBOIKUAoBDhBMRGTBPGWSLIPOXUZIAI1BMpBC1BBvBAXGhBM0BGoBCzCEtBICIsCKqCKII1BGSIkCOeCHKuBE-BE-BAWF0BKwBFcBqBFvBKCIkCMmCAaGmCC","media":{"video":["media/video/V0.mp4","media/video/V1.mp4","media/video/V2.mp4","media/video/V3.mp4","media/video/V5.mp4","media/video/V6.mp4","media/video/V7.mp4","media/video/V9.mp4","media/video/C0.mp4","media/video/C5.mp4","media/video/C7c.mp4","media/video/C4.mp4","media/video/C8v2.mp4","media/video/C10.mp4"],"voices":["media/voices/bf1.mp3","media/voices/bf2.mp3","media/voices/bf3.mp3","media/voices/bf4.mp3","media/voices/bf5.mp3","media/voices/bf6.mp3","media/voices/bf7.mp3","media/voices/bf8.mp3","media/voices/bf9.mp3","media/voices/o1.mp3","media/voices/o2.mp3","media/voices/o3.mp3","media/voices/o4.mp3","media/voices/t1.mp3","media/voices/c1.mp3","media/voices/o5.mp3","media/voices/t2.mp3","media/voices/t3.mp3","media/voices/o6.mp3","media/voices/t4.mp3","media/voices/w1.mp3","media/voices/w2.mp3","media/voices/o7.mp3","media/voices/w3.mp3","media/voices/c2.mp3","media/voices/c3.mp3","media/voices/o8.mp3","media/voices/L1.mp3","media/voices/L2.mp3","media/voices/L3.mp3","media/voices/L4.mp3","media/voices/L5.mp3","media/voices/L6.mp3","media/voices/L7.mp3","media/voices/L8.mp3","media/voices/L9.mp3","media/voices/wx1.mp3","media/voices/L10.mp3","media/voices/cx1.mp3","media/voices/L11.mp3","media/voices/L12.mp3","media/voices/o16.mp3","media/voices/o9.mp3","media/voices/c4.mp3","media/voices/f1.mp3","media/voices/c5.mp3","media/voices/w4.mp3","media/voices/f2.mp3","media/voices/f3.mp3","media/voices/f4.mp3","media/voices/o10.mp3","media/voices/f5.mp3","media/voices/f6.mp3","media/voices/w5.mp3","media/voices/o18.mp3","media/voices/w6.mp3","media/voices/c6.mp3","media/voices/w7.mp3","media/voices/c7.mp3","media/voices/c8.mp3","media/voices/o11.mp3","media/voices/c9.mp3","media/voices/o12.mp3","media/voices/o13.mp3","media/voices/o14.mp3","media/voices/o15.mp3"],"exam":["media/exam/15-1.mp3","media/exam/15-2.mp3","media/exam/15-3.mp3","media/exam/15-4.mp3","media/exam/15-5.mp3","media/exam/15-6.mp3","media/exam/15-7.mp3","media/exam/15-8.mp3","media/exam/17-1.mp3","media/exam/17-2.mp3","media/exam/17-3.mp3","media/exam/17-4.mp3","media/exam/17-5.mp3","media/exam/17-6.mp3","media/exam/17-7.mp3","media/exam/17-8.mp3","media/exam/22-1.mp3","media/exam/22-2.mp3","media/exam/22-3.mp3","media/exam/22-4.mp3","media/exam/22-5.mp3","media/exam/22-6.mp3","media/exam/22-7.mp3","media/exam/22-8.mp3","media/exam/23-1.mp3","media/exam/23-2.mp3","media/exam/23-3.mp3","media/exam/23-4.mp3","media/exam/23-5.mp3","media/exam/23-6.mp3","media/exam/23-7.mp3","media/exam/23-8.mp3","media/exam/13-1.mp3","media/exam/13-2.mp3","media/exam/13-3.mp3","media/exam/13-4.mp3","media/exam/13-5.mp3","media/exam/13-6.mp3","media/exam/13-7.mp3","media/exam/13-8.mp3","media/exam/8-1.mp3","media/exam/8-2.mp3","media/exam/8-3.mp3","media/exam/8-4.mp3","media/exam/8-5.mp3","media/exam/8-6.mp3","media/exam/8-7.mp3","media/exam/8-8.mp3","media/exam/11-1.mp3","media/exam/11-2.mp3","media/exam/11-3.mp3","media/exam/11-4.mp3","media/exam/11-5.mp3","media/exam/11-6.mp3","media/exam/11-7.mp3","media/exam/11-8.mp3"],"img":["media/img/V0_a.jpg","media/img/V0_z.jpg","media/img/V1_a.jpg","media/img/V1_z.jpg","media/img/V2_a.jpg","media/img/V2_z.jpg","media/img/V3_a.jpg","media/img/V3_z.jpg","media/img/V5_a.jpg","media/img/V5_z.jpg","media/img/V6_a.jpg","media/img/V6_z.jpg","media/img/V7_a.jpg","media/img/V7_z.jpg","media/img/V9_a.jpg","media/img/V9_z.jpg","media/img/C0_a.jpg","media/img/C0_z.jpg","media/img/C5_a.jpg","media/img/C5_z.jpg","media/img/C7c_a.jpg","media/img/C7c_z.jpg","media/img/C4_a.jpg","media/img/C4_z.jpg","media/img/C8v2_a.jpg","media/img/C8v2_z.jpg","media/img/C10_a.jpg","media/img/C10_z.jpg","media/img/av_owl.jpg","media/img/av_crane.jpg","media/img/av_fox.jpg","media/img/av_wolf.jpg","media/img/av_otter.jpg"]},"ml":{"bin":"exam.bin","st":"edunest_mlb:","login":"../#/login","home":"../"}};
+const DATA = {"lines":{"bf1":["owl","Good morning. I am the Owl, a detective."],"bf2":["owl","And you are my new assistant."],"bf3":["owl","Our work has five rules. Follow them, and learn them well."],"bf4":["owl","Listen. People will talk to you. Listen carefully."],"bf5":["owl","Reply. Choose the right reply: A, B or C."],"bf6":["owl","Learn. Learn my lesson, then fix every mistake."],"bf7":["owl","Watch. In your notebook, write facts, not guesses."],"bf8":["owl","Get the stamp. 6 of 8 right at the border, and Japan is stamped in your passport."],"bf9":["owl","Ready, assistant?"],"o1":["owl","Tokyo. Seven forty-five in the morning. And it is raining."],"o2":["owl","Our client is on her honeymoon here. Three weeks ago, she got a letter with no name on it."],"o3":["owl","It said only this: someone at your wedding is not who they seem."],"o4":["owl","So we're going to breakfast. Keep your eyes open… and your ears."],"t1":["otter","I'm so sorry, madam! I'll clean it right away."],"c1":["crane","Don't worry. It's only tea. Are you all right?"],"o5":["owl","That's our client, the crane. Kind to everyone."],"t2":["otter","Good morning. Would you like some green tea?"],"t3":["otter","Erm… sorry?"],"o6":["owl","He is offering you something. Accept it, or say no politely."],"t4":["otter","Of course. Here you are."],"w1":["wolf","Welcome! You must be the detective's assistant. Shall I take your coat?"],"w2":["wolf","Ha… I meant your coat."],"o7":["owl","He's offering to help. Accept it politely."],"w3":["wolf","My pleasure."],"c2":["crane","Thank you for coming. It's probably nothing. Just a silly letter."],"c3":["crane","My oldest friend is joining us too. She's late, as always! Please — today, you are our guests."],"o8":["owl","Before she arrives — one lesson. In English, every sentence has a job. Find the job, and you find the answer."],"L1":["owl","Lesson one: choose the right reply. In Listening Part One, you hear eight short sentences. You hear each one twice. Then you choose the best reply: A, B or C."],"L2":["owl","Here is the secret. Every sentence has a job. It can ask, offer, invite, thank, say sorry or give news. The right reply does the matching job."],"L3":["owl","So ask three questions. Who is talking? What is the job? And which reply does that job?"],"L4":["owl","Remember the otter? 'Would you like some green tea?' Who? A waiter. The job? An offer. So the reply accepts it, or says no politely: 'Yes, please. That would be lovely.'"],"L5":["owl","Now, the traps. Trap one: the same word. 'Green is my favourite colour' repeats 'green', but it does not answer the offer."],"L6":["owl","Trap two: an answer to a different question. 'At about eight o'clock' answers 'When?' But nobody asked when."],"L7":["owl","Trap three: the wrong time or person. 'How was your flight?' is about the past. 'I'm flying tomorrow' is about the future."],"L8":["owl","Trap four: it doesn't fit the situation. The English is fine, but the moment is wrong. 'I've lost my umbrella!' 'Congratulations!' No."],"L9":["owl","Your turn. Listen to the wolf."],"wx1":["wolf","Could you pass me the salt, please?"],"L10":["owl","One more. Listen to our client."],"cx1":["crane","I'm going to Seoul tomorrow!"],"L11":["owl","In the exam, use the first listening to find who is talking and the job. Use the second listening to check. Then move on."],"L12":["owl","Now, the case work: eight real exam sentences. Good luck, assistant."],"o16":["owl","Let's look at what you missed. Listen again, and find the job."],"o9":["owl","Someone new."],"c4":["crane","You came! Everyone, this is my oldest friend. We were at school together."],"f1":["fox","Sorry I'm late! Tokyo trains… and this rain!"],"c5":["crane","Darling, I don't think you two have met. This is my husband."],"w4":["wolf","Nice to meet you."],"f2":["fox","Nice to meet you, too."],"f3":["fox","Hello! Is this seat taken?"],"f4":["fox","Sorry — can I sit here or not?"],"o10":["owl","She's asking if the seat is free. Answer that."],"f5":["fox","Thank you!"],"f6":["fox","Still two?"],"w5":["wolf","…Thanks."],"o18":["owl","Hm. Where are you looking?"],"w6":["wolf","Darling, say goodnight to my mother. It's night in London now."],"c6":["crane","Goodnight! I'm fine, thank you — everything is perfect."],"w7":["wolf","Perfect. She'll love it."],"c7":["crane","Tomorrow we fly to Seoul! You'll come with us, won't you?"],"c8":["crane","So… is that a yes?"],"o11":["owl","It's an invitation. Say yes, or say no politely."],"c9":["crane","Wonderful!"],"o12":["owl","Write down what you saw. Only what you saw — not what you think. Not yet."],"o13":["owl","Tomorrow, Seoul. But first, the border. Eight sentences. Six correct replies, and you get your stamp."],"o14":["owl","Stamped. Well done, assistant. Seoul is waiting."],"o15":["owl","Not this time. Let's look at what you missed, and try another set."]},"timing":{"bf1":{"d":3.52,"w":[0.0,0.18,0.98,1.34,1.52,1.7,2.56,2.64]},"bf2":{"d":2.32,"w":[0.0,0.24,0.62,0.94,1.1,1.36]},"bf3":{"d":4.56,"w":[0.0,0.24,0.54,0.86,1.28,2.5,2.58,2.86,3.32,3.64,3.88]},"bf4":{"d":4.08,"w":[0.0,1.08,1.26,1.56,1.84,2.08,3.18,3.18]},"bf5":{"d":4.64,"w":[0.0,1.28,1.34,1.62,1.84,3.02,3.54,3.66,4.04]},"bf6":{"d":4.08,"w":[0.0,1.1,1.3,1.5,2.36,2.42,2.72,3.28]},"bf7":{"d":4.4,"w":[0.0,1.04,1.2,1.32,2.14,2.36,3.3,3.52]},"bf8":{"d":6.0,"w":[0.0,0.24,0.44,1.07,1.7,1.94,2.18,2.5,2.68,2.8,3.14,3.66,4.02,4.34,4.76,5.02,5.16]},"bf9":{"d":1.36,"w":[0.0,0.78]},"o1":{"d":4.88,"w":[0.0,0.61,1.23,1.84,2.22,2.34,2.64,3.5,3.78,3.98]},"o2":{"d":5.76,"w":[0.0,0.24,0.6,0.82,0.98,1.18,1.66,2.62,2.82,3.02,3.62,3.78,3.92,4.1,4.32,4.6,4.9,5.14,5.36]},"o3":{"d":5.12,"w":[0.0,0.16,0.42,0.84,2.12,2.32,2.64,2.84,3.18,3.62,3.96,4.26,4.44]},"o4":{"d":4.88,"w":[0.0,0.28,0.74,0.9,1.1,2.34,2.42,2.6,2.8,3.2,3.94,4.14]},"t1":{"d":3.36,"w":[0.0,0.24,0.6,1.4,2.06,2.2,2.36,2.56,2.74]},"c1":{"d":3.6,"w":[0.0,0.34,0.98,1.2,1.44,2.52,2.66,3.03,3.4]},"o5":{"d":4.0,"w":[0.0,0.44,0.6,1.58,1.66,2.9,2.94,3.18]},"t2":{"d":2.4,"w":[0.0,0.16,0.96,1.12,1.26,1.42,1.62,1.84]},"t3":{"d":1.84,"w":[0.0,1.34]},"o6":{"d":4.64,"w":[0.0,0.32,0.46,0.92,1.22,2.3,2.6,3.04,3.4,3.62,3.86]},"t4":{"d":1.68,"w":[0.0,0.16,0.9,1.1,1.24]},"w1":{"d":4.24,"w":[0.0,0.86,1.08,1.22,1.44,1.6,2.16,3.12,3.3,3.44,3.56,3.72]},"w2":{"d":2.08,"w":[0.0,0.0,0.88,1.04,1.24]},"o7":{"d":3.44,"w":[0.0,0.4,0.82,1.08,2.08,2.38,2.62]},"w3":{"d":1.12,"w":[0.0,0.28]},"c2":{"d":4.32,"w":[0.0,0.22,0.4,0.54,1.48,1.74,2.04,3.08,3.2,3.4,3.62]},"c3":{"d":8.4,"w":[0.0,0.18,0.58,0.94,1.2,1.44,1.72,2.62,2.8,3.54,3.66,5.08,5.6,6.12,6.2,6.86,7.18,7.42]},"o8":{"d":8.48,"w":[0.0,0.38,0.64,1.17,1.7,1.94,3.08,3.14,3.9,4.22,4.58,5.02,5.2,6.24,6.34,6.52,6.78,7.26,7.38,7.64,7.84]},"L1":{"d":13.28,"w":[0.0,0.74,1.48,1.58,1.86,2.08,3.4,3.48,3.88,4.37,4.86,4.9,5.15,5.4,5.8,7.16,7.26,7.46,7.72,8.08,9.36,9.48,9.76,10.0,10.18,10.4,11.54,12.14,12.26,12.68]},"L2":{"d":12.24,"w":[0.0,0.28,0.52,0.7,1.92,2.2,2.6,3.06,3.24,4.2,4.28,4.5,5.18,6.04,6.98,7.6,7.86,8.2,8.62,8.78,9.86,9.94,10.16,10.58,11.02,11.22,11.62]},"L3":{"d":6.96,"w":[0.0,0.22,0.56,0.98,2.24,2.36,2.52,3.6,3.76,3.94,4.12,5.14,5.18,5.4,5.88,6.2,6.42]},"L4":{"d":13.36,"w":[0.0,0.38,0.58,1.66,1.74,1.86,2.04,2.28,2.52,3.58,4.48,4.52,5.42,5.62,6.44,6.54,7.54,7.72,7.86,8.22,8.76,9.16,9.56,9.86,10.14,11.28,11.52,12.22,12.28,12.4,12.56]},"L5":{"d":9.76,"w":[0.0,0.3,0.66,2.16,2.16,3.1,3.14,3.48,4.76,4.9,5.14,5.32,5.7,6.5,6.78,7.68,7.92,8.08,8.2,8.58,9.02,9.18]},"L6":{"d":9.04,"w":[0.0,0.72,1.44,1.54,1.92,2.26,2.4,2.76,4.06,4.2,4.71,5.21,5.72,6.04,7.44,7.62,7.9,8.36]},"L7":{"d":9.28,"w":[0.0,0.69,1.38,1.48,1.66,2.18,2.5,3.86,3.98,4.1,4.24,4.62,5.12,5.32,5.52,6.05,6.57,7.1,7.56,8.18,8.42,8.6]},"L8":{"d":10.48,"w":[0.0,0.62,1.24,1.54,2.02,2.16,2.36,3.66,3.78,4.04,4.28,4.82,5.02,5.24,5.5,5.8,6.74,6.94,7.08,7.34,8.4,9.78]},"L9":{"d":2.56,"w":[0.0,0.24,1.32,1.46,1.78,1.92]},"wx1":{"d":1.92,"w":[0.0,0.16,0.34,0.58,0.76,0.88,1.46]},"L10":{"d":2.56,"w":[0.0,0.22,1.22,1.34,1.6,1.76]},"cx1":{"d":2.0,"w":[0.0,0.28,0.44,0.64,0.96]},"L11":{"d":8.48,"w":[0.0,0.2,0.34,1.16,1.36,1.54,1.88,2.28,2.56,2.78,3.06,3.2,3.56,4.02,4.18,5.08,5.26,5.46,5.8,6.16,6.38,7.16,7.54,7.94]},"L12":{"d":5.68,"w":[0.0,0.66,0.74,0.92,1.94,2.14,2.64,3.02,4.42,4.56,4.94]},"o16":{"d":4.08,"w":[0.0,0.36,0.46,0.62,0.76,0.92,2.08,2.2,2.54,3.02,3.32,3.54]},"o9":{"d":1.68,"w":[0.0,0.7]},"c4":{"d":5.68,"w":[0.0,0.2,1.36,2.32,2.44,2.68,2.9,3.36,4.28,4.42,4.54,4.66,4.88]},"f1":{"d":4.32,"w":[0.0,0.36,0.62,1.8,1.82,3.08,3.2,3.36]},"c5":{"d":4.4,"w":[0.0,0.7,0.96,1.38,1.5,1.7,1.86,2.02,2.92,3.12,3.4,3.58]},"w4":{"d":1.12,"w":[0.0,0.3,0.46,0.6]},"f2":{"d":1.36,"w":[0.0,0.24,0.42,0.52,0.7]},"f3":{"d":2.24,"w":[0.0,0.8,1.04,1.28,1.5]},"f4":{"d":2.64,"w":[0.0,0.43,0.86,1.04,1.18,1.42,1.74,1.96]},"o10":{"d":3.52,"w":[0.0,0.44,0.82,1.04,1.18,1.46,1.66,2.66,2.72]},"f5":{"d":0.96,"w":[0.0,0.28]},"f6":{"d":1.6,"w":[0.0,0.7]},"w5":{"d":1.04,"w":[0.0]},"o18":{"d":2.08,"w":[0.0,0.58,1.02,1.2,1.32]},"w6":{"d":3.84,"w":[0.0,0.8,1.04,1.36,1.48,1.62,2.42,2.6,2.8,3.02,3.24]},"c6":{"d":4.72,"w":[0.0,1.16,1.36,2.02,2.06,2.48,2.9,3.16,3.7]},"w7":{"d":1.92,"w":[0.0,1.06,1.24,1.52]},"c7":{"d":3.92,"w":[0.0,0.42,0.8,1.02,1.22,2.26,2.46,2.6,2.8,3.2,3.34]},"c8":{"d":2.4,"w":[0.0,0.5,1.26,1.52,1.64]},"o11":{"d":4.48,"w":[0.0,0.34,0.42,1.82,1.98,2.3,3.06,3.52,3.76]},"c9":{"d":1.2,"w":[0.0]},"o12":{"d":6.0,"w":[0.0,0.28,0.58,0.8,0.98,2.28,2.28,2.54,2.72,3.21,3.7,3.82,4.02,4.18,5.14,5.4]},"o13":{"d":7.84,"w":[0.0,0.89,1.78,1.9,2.72,2.82,3.88,4.02,5.2,5.46,5.78,6.26,6.68,6.9,7.06,7.24]},"o14":{"d":3.92,"w":[0.0,1.08,1.22,1.76,2.32,2.88,3.18]},"o15":{"d":4.32,"w":[0.0,0.22,0.44,1.34,1.62,1.74,1.88,2.0,2.16,2.48,3.08,3.4,3.7]}},"exam":{"trap":{"soz":["Same-word trap","The reply repeats a word you heard (or a word from the same topic), but it does not answer.","So‘z tuzog‘i"],"savol":["Answer to a different question","A good reply — but to a different sentence.","Boshqa gapga javob"],"zamon":["Wrong time or person","The idea is close, but the tense or the person is wrong.","Zamon yoki shaxs mos emas"],"mantiq":["Doesn’t fit the situation","It does not fit the moment, the roles or the feeling.","Vaziyatga mos emas"]},"jobs":{"info":["asking for information (What…?)","Ma’lumot so‘rayapti (nima?)"],"fikr_q":["asking for your opinion","Fikr so‘rayapti"],"yn":["asking a yes/no question","Ha yoki yo‘qligini so‘rayapti"],"tag":["asking you to agree (…, isn’t it?)","Tasdiq so‘rayapti (…, shunday emasmi?)"],"vaqt":["asking about time (When…?)","Vaqt so‘rayapti (qachon?)"],"joy":["asking about a place (Where…?)","Joy so‘rayapti (qayer?)"],"sabab":["asking for a reason (Why…?)","Sabab so‘rayapti (nega?)"],"narx":["asking the price (How much…?)","Narx so‘rayapti (qancha turadi?)"],"miqdor":["asking about an amount (How much / How many…?)","Miqdor so‘rayapti (qancha?)"],"tanlov":["asking for advice: this or that? (… or …?)","Maslahat so‘rayapti (… yoki …?)"],"taklif":["inviting you or offering something","Taklif qilyapti"],"iltimos":["asking you to do something","Iltimos qilyapti"],"yordam_s":["asking for help","Yordam so‘rayapti"],"yordam_t":["offering help (a shop assistant)","Yordam taklif qilyapti (sotuvchi)"],"maslahat":["giving advice","Maslahat beryapti"],"xabar":["giving news","Xabar beryapti"],"elon":["making an announcement (a reminder)","E’lon qilyapti (eslatma)"],"fikr":["giving an opinion","Fikrini bildiryapti"],"kutib":["welcoming you","Kutib olyapti"],"norozi":["complaining","Norozilik bildiryapti"]},"tests":{"t15":{"id":"t15","src":"15","mock":"Full Mock 15-Bagdad"},"t17":{"id":"t17","src":"17","mock":"Full Mock 17-Bagdad"},"t22":{"id":"t22","src":"22","mock":"Full Mock 22-Bagdad"},"t23":{"id":"t23","src":"23","mock":"Full Mock 23-Bagdad"},"m13":{"id":"m13","src":"ml13","mock":"Mood Mock Test 13"},"m8":{"id":"m8","src":"ml8","mock":"Mood Mock Test 8"},"m11":{"id":"m11","src":"ml11","mock":"Mood Mock Test 11"}}},"stops":[[1,"Japan","Tokyo",35.68,139.69,"Listening · Part 1 · Choose the right reply"],[2,"South Korea","Seoul",37.57,126.98,"Reading · Part 1 · Fill a gap with one word"],[3,"China","Guilin",25.27,110.29,"Speaking · Part 1.1 · Short answers about yourself"],[4,"Vietnam","Ha Long Bay",20.91,107.18,"Writing · Task 1.1 · A short, friendly reply"],[5,"Thailand","Bangkok",13.76,100.5,"Checkpoint · All four skills"],[6,"Cambodia","Siem Reap",13.36,103.86,"Listening 2: predict whether a blank needs a name, number or time before listening."],[7,"Laos","Luang Prabang",19.89,102.13,"Reading 2: match a person’s one essential requirement to the right notice."],[8,"Malaysia","Kuala Lumpur",3.14,101.69,"Use present simple and frequency expressions to describe an ordinary week aloud."],[9,"Singapore","Singapore",1.35,103.82,"Identify who will read each email and rewrite the same request for a different reader."],[10,"Indonesia","Bali",-8.65,115.22,"Checkpoint: follow four different instructions without a hint and explain one choice."],[11,"Philippines","Manila",14.6,120.98,"Listening 1: distinguish requests, offers and invitations when two replies share a keyword."],[12,"Brunei","Bandar Seri Begawan",4.89,114.94,"Reading 1: use singular/plural agreement and surrounding meaning to choose a word."],[13,"Timor-Leste","Dili",-8.56,125.57,"Speaking 1.1: respond to what, why and how often without recycling the same opener."],[14,"Australia","Sydney",-33.87,151.21,"Listening 2: follow a corrected time, price or spelling in a short announcement."],[15,"New Zealand","Auckland",-36.85,174.76,"Reading 2: find an offer that satisfies two conditions at the same time."],[16,"Fiji","Suva",-18.14,178.44,"Writing 1.1: write a complete short email with an appropriate opening and two requested details."],[17,"India","New Delhi",28.61,77.21,"Listening 3: match a short speaker extract to its main point."],[18,"Sri Lanka","Colombo",6.93,79.86,"Reading 3: choose a paragraph heading after saying the main idea in your own words."],[19,"Nepal","Kathmandu",27.72,85.32,"Speaking 1.2: describe two related pictures using one clear similarity and one difference."],[20,"Bhutan","Thimphu",27.47,89.64,"Checkpoint: switch between a recording, a notice, a friendly email and picture questions."],[21,"Bangladesh","Dhaka",23.81,90.41,"Listening 3: match several speakers while leaving unused options aside."],[22,"Pakistan","Lahore",31.55,74.34,"Reading 3: separate a paragraph’s main message from a memorable example."],[23,"Kazakhstan","Almaty",43.24,76.89,"Listening 4: follow a sequence of directions and match locations in a labelled plan."],[24,"Kyrgyzstan","Bishkek",42.87,74.59,"Reading 4: point to the sentence supporting a multiple-choice answer."],[25,"Uzbekistan","Samarkand",39.65,66.96,"Speaking 1.2: answer the follow-up about preference and justify it with an example."],[26,"Tajikistan","Dushanbe",38.56,68.77,"Writing 1.2: turn a casual request into a polite request to an organiser."],[27,"Oman","Muscat",23.59,58.41,"Listening 5: distinguish what a speaker first expected from what actually happened."],[28,"United Arab Emirates","Dubai",25.2,55.27,"Reading 4: distinguish a contradiction from information the writer never gave."],[29,"Qatar","Doha",25.29,51.53,"Writing 1.2: develop one suggestion with a reason and an expected benefit."],[30,"Jordan","Petra",30.33,35.44,"Checkpoint: choose evidence for Listening and Reading decisions and justify an idea in speech and writing."],[31,"Saudi Arabia","Riyadh",24.71,46.68,"Listening 6: predict the category of a missing lecture note and listen for a signpost."],[32,"Bahrain","Manama",26.23,50.59,"Reading 5: fill a short answer from a longer passage within the word or number limit."],[33,"Egypt","Cairo",30.04,31.24,"Speaking 2: use preparation time to make a three-point outline around the questions."],[34,"Ethiopia","Addis Ababa",9.03,38.74,"Writing 2: identify the reader, genre and purpose of an online post."],[35,"Kenya","Nairobi",-1.29,36.82,"Listening 4: follow a change of direction without losing the reference point."],[36,"Tanzania","Zanzibar",-6.17,39.2,"Reading 4: compare two close options against the same passage."],[37,"Rwanda","Kigali",-1.95,30.06,"Speaking 2: link a claim to a reason and one concrete example."],[38,"Uganda","Kampala",0.35,32.58,"Writing 2: develop one paragraph from a position, reason and specific example."],[39,"Zambia","Livingstone",-17.85,25.85,"Listening 6: follow contrast and cause as a talk moves from one idea to the next."],[40,"South Africa","Cape Town",-33.92,18.42,"Checkpoint: use evidence from longer input and sustain one clear spoken and written point."],[41,"Namibia","Windhoek",-22.56,17.08,"Listening 5: infer attitude from the speaker’s words and tone."],[42,"Botswana","Gaborone",-24.65,25.91,"Reading 5: distinguish what the writer implies from an attractive overstatement."],[43,"Ghana","Accra",5.6,-0.19,"Speaking 2: answer all three questions without spending time describing the prompt picture."],[44,"Senegal","Dakar",14.72,-17.47,"Writing 1: turn one source email into plans for two different readers."],[45,"Morocco","Marrakesh",31.63,-7.99,"Listening 2 and 6: practise dates, plurals and spelling in note completion."],[46,"Portugal","Lisbon",38.72,-9.14,"Reading 2 and 3: switch between finding a detail and finding a main idea."],[47,"Spain","Madrid",40.42,-3.7,"Speaking 1.2: compare two unfamiliar photos without inventing facts about the people."],[48,"France","Paris",48.86,2.35,"Writing 2: acknowledge an opposing view and explain your own position."],[49,"Belgium","Brussels",50.85,4.35,"Use although, because and if to express contrast, cause and consequence in a real response."],[50,"Netherlands","Amsterdam",52.37,4.9,"Checkpoint: catch a distractor, explain a choice and revise a paragraph for clarity."],[51,"Denmark","Copenhagen",55.68,12.57,"Listening 1–3: preview three instruction types and switch strategy without coaching."],[52,"Norway","Oslo",59.91,10.75,"Reading 1–3: budget time across gaps, notices and headings."],[53,"Sweden","Stockholm",59.33,18.07,"Speaking 3: identify the two sides of a prompt and select one useful argument for each."],[54,"Finland","Helsinki",60.17,24.94,"Writing 1: produce both emails from an unfamiliar message, then check coverage and register."],[55,"Estonia","Tallinn",59.44,24.75,"Listening 4–6: recover your place after missing one answer."],[56,"Latvia","Riga",56.95,24.11,"Reading 4–5: flag an uncertain item and use the remaining evidence on return."],[57,"Lithuania","Vilnius",54.69,25.28,"Speaking 2: sustain an answer within the official time using only brief preparation notes."],[58,"Poland","Warsaw",52.23,21.01,"Writing 2: produce a complete forum response with a clear point and relevant examples."],[59,"Czechia","Prague",50.08,14.44,"Edit a real response for sentences whose grammar changes the intended meaning."],[60,"Austria","Vienna",48.21,16.37,"Checkpoint: complete a timed mixed set and identify the strategy behind one correct and one uncertain answer."],[61,"Switzerland","Zurich",47.38,8.54,"Listening: maintain accuracy across a longer sequence with changes of speaker and topic."],[62,"Italy","Rome",41.9,12.5,"Reading: preserve accuracy when the text and answers express an idea in different words."],[63,"Slovenia","Ljubljana",46.06,14.51,"Speaking 3: present advantages and drawbacks, using qualifications where appropriate."],[64,"Croatia","Zagreb",45.81,15.98,"Writing 2: adapt the same argument for a blog audience and a discussion forum."],[65,"Hungary","Budapest",47.5,19.04,"Listening: follow attitude and implication in two contrasting extracts."],[66,"Slovakia","Bratislava",48.15,17.11,"Reading: separate evidence, opinion and missing information in a longer article."],[67,"Germany","Berlin",52.52,13.4,"Speaking: switch between a personal answer, photo comparison and abstract discussion."],[68,"United Kingdom","London",51.51,-0.13,"Writing: complete the two emails, then check tone and omitted content independently."],[69,"Ireland","Dublin",53.35,-6.26,"Revise an unclear spoken answer and a vague paragraph after comparing each with a model."],[70,"Iceland","Reykjavík",64.15,-21.94,"Checkpoint: complete a longer four-skill rehearsal and pick one weak point for a fresh retry."],[71,"Canada","Toronto",43.65,-79.38,"Complete a full Listening paper under the published conditions and record part scores."],[72,"United States","New York",40.71,-74.01,"Review the Listening errors, group them by cause and try different items on the same skills."],[73,"Mexico","Mexico City",19.43,-99.13,"Complete a full Reading paper using a personal time budget."],[74,"Guatemala","Antigua",14.56,-90.73,"Prove or correct the hardest Reading decisions using sentences from the text."],[75,"Belize","Belize City",17.5,-88.2,"Complete the full Speaking sequence on unfamiliar topics using the published timings."],[76,"Honduras","Tegucigalpa",14.07,-87.19,"Re-record the weakest type on a different topic and compare the responses against a rubric."],[77,"El Salvador","San Salvador",13.69,-89.22,"Complete both emails and the online writing task within the full Writing time."],[78,"Nicaragua","Managua",12.11,-86.24,"Find the weakest writing criterion and improve it on a different prompt."],[79,"Costa Rica","San José",9.93,-84.09,"Switch between receptive and productive work with realistic rest and resume points."],[80,"Panama","Panama City",8.98,-79.52,"Checkpoint: review four skill results separately and choose one specific repair before the final journey."],[81,"Guyana","Georgetown",6.8,-58.16,"Revisit the least secure Listening format with a different speaker and topic."],[82,"Colombia","Bogotá",4.71,-74.07,"Revisit the least secure Reading format with an unfamiliar passage."],[83,"Ecuador","Quito",-0.18,-78.47,"Develop a new Speaking 2 answer with fewer prompts and check coverage."],[84,"Peru","Cusco",-13.53,-71.97,"Respond to a new Writing 2 prompt and check the weakest criterion from the rehearsal."],[85,"Bolivia","La Paz",-16.49,-68.12,"Retrieve techniques from the first five countries using different examples without hints."],[86,"Brazil","Rio de Janeiro",-22.91,-43.17,"Final assessment, Listening: use a reserved paper and preserve the first independent result."],[87,"Paraguay","Asunción",-25.26,-57.58,"Final assessment, Reading: use a reserved paper and record evidence by part."],[88,"Uruguay","Montevideo",-34.9,-56.16,"Final assessment, Writing: complete a reserved prompt set using the current rubric."],[89,"Chile","Santiago",-33.45,-70.67,"Final assessment, Speaking: complete reserved prompts and preserve the four-skill evidence."],[90,"Argentina","Ushuaia",-54.8,-68.3,"Finish in Ushuaia: review four results, demonstrate one repaired weakness on a new task and stamp the passport."]],"chapters":["First steps","Understanding the task","Finding evidence","Longer answers and ideas","Handling traps","Working independently","Stamina and flexible language","Exam-format rehearsals","Independent performance"],"geo":"nlB_xBFJFJpBCrBAXGACLEuBAqBBQIKI.vjD1xBlBBZGLIBALGMImBDUFOF.nc3wBaJILCHCJfFfFlBDpBDvBAZIEIqBGSGMIKIMGMKKAeE.3rC9tBaDYELFRFbCTGEI.vuC9tBgBHLCZCbEOG.79B9sBWDWCMJPCXBXCbBTEJIMEaD.5qBrsBEHDHFHXBVDZAKIXBVDPGAIWIOCWAGKCIAQKKSCMHEFIJIH.vwD90BCAQMkBHECECICGCCAEACAcHaIEA6BEUDKBeH4BDuBFsCF6BG2CDwBF0BG4BGEItCChCEPI1BEEKIIGGDKfEPIdGwBBuBEeFiBGiBGQIHIZEbGpBCjBClBCNIZGPIFWKBSFiBCgBCQHgBCaEaGWGeCAIHIGGaEMFeEYEcAaCcGWEYEQBOAcCcDaAcEaBeBcAcAeAcAUGYEaDYCWIMFIHMFUGYHcBWFeCYEeBcBcDKINIJGXCLIDGHQQDaAaAYBUFIHcAaCaEaCUDaCSOQHWDaCQHaAYBYFQIIIUHcCUDOHaCUEWGYCcEaCSEMGGKDIFIFGFIFIAICIIGIKEGDKBIIIMGMIOGQGIIMGMGUAMGOEQCOGMGQCMDHHTFHDPEPBNDNFJFBHAHKFNDRBLFLFLJDHIHKFQDQFIHEHGHKFGHCRGHCHGHBJLHLFZDHFNHdFZDXDbDPHfBjBCfBfAGHeDWFMFVFhBCbFBHAHYFEHYHsBBkBFcFkBFyBDwBDiBFmBHUHKHYGgBGkBGqBGiBGyBAyBBoBFMIcG0BCmBEmBEqBCsBEeGNGHIAGlBApBDlBAFICQKEcEiBEYGYGSIcEaCOCgBCcCaEYEWGcGSGSGGIVEIIOIUCWGUGQIKKOEYAKHYAAIKIWBGHYBaEYCWAKHWGUEWCWCWGWCQGMGQDUCQJKFYEIIUEaAIHQIWCYAWAWBWBIFOFWEWAYAWAUEWCQGUCUCQGKMMGUDIFSDUAOFOFWGGISEWGSCYEQEQGQESBSGOGSASECISGQCUESCSBUBQDCJQFMFYBOFQFUAQESISDUBSDUAUAQVADBJTDPHCHYADHJFJJQFYBWEMIGIMGMGEGMKMCWCUCUCKIGIOIUEQEMIMCOEUBSCUCWAOEKOIFIJSBSBUCUBSAOCQBQDSEWASCUBOGKGOGYOOBOFOFaLUBSAWEUCSGMGYAOEQDKFOFWAODYFYBWCQGMGSCSBWBSCSASBSBSEWEUAWAUCSCEKCIMFEHGHIHSDWCaASCaAUAaAWBOFDHMFWDWFaDcBUDWAOGSDOFSFYBYBKHWDQHWBWAWBYAYAWDWDUDOFBHJFJJFFJJZBLHZDJHLFPHHHDFBJAHMHEFIHmBBIJjBBdDlBBRJDJHHJFaHKHSHYFcFeFuBFKJ6BDEBOF4BEuBF.rqBzhBaNcDHJTAJGFHPFVCPGTCZMTKbYSDcNaHKKGOUIOBGJ.xkB9fQHFHbFHIRJJKYKQD.-rBhffBAMEIAEOFSDCD.86CvZUFKCQEMBCXHFBPFGNNDANCLQBOLQAK.ksDxZEHQIEHAJFHNPJHIJPAPFFNLTPJJDRALGVCDGKQaUMEQGQMMKKOIGCKOK.ktDzWOTCOIFEPQFMBMIKBDRFLPCFFCJBDHJJNPHBGHCKQFMVICIOGCQAMHOAEJINSJOIAMJOF.uoD7NHDJGNINMLODGKAKHKFGFQL.wvD5KGFBLNBJCBKIGIB.vwDrK0gHDNDBIKEGAzgHGECBJ.8oDpKFBFIAG.uoDpJEPFCDBBGBQ.qfvICXGHBJDFFMDFEPBHFDBRHVJbLlBHbHVPFRHLGPGDKBSHQAOCQKCAIKOCOFIDOASGKCOKAMEIEIAMMQMGKBIIBKOCMGKGJGH.45CzIGNOGGHKHBHERCJGBGRBJGNWJOJMHBDMNITIEIJEEEVOLKHQPEPCJBNKPBRDJDRAJDNJTNHHPFJFRHJDNDNCFLHVARHJHLHPILECKJDRNRGJCLCTGLMDQDKJITCGKDOJNRDMMCMIKBOPRLFHPPIAMLOJIEEZMNATKjBBZFVHTCTJRFDJFHRALBRENBNBLJFAJDJHNCNATMLEAMKCEEAICOBMJUDMAKHOAGHIDQJQDIKHHSKFGHAKJQBGDGCMEECKBMIOCNIOSGIIQIKCEBQGMCEGGAKAWGKKGKKKCIAKOSIRKEHKGKKDCOKKGIKEAGIBAEKCKEOJMLMAMBDMKQIEBGIMMGKBSEAKPGMEMFMHQDGCMFMEIAECKJFJHHFACHFJHJCFQLQFKFOLGAKFEFSFOGEMEICMGQBIAGBMEQCEBGEKEMAGIGGJCLEBCHGJCL.qlDxGGFNAHMMD.urCrGHBZOSEKFIF.ykDlGHALCFECIODGD.ilD_FDDNSDMGAIP.4tCpGPFBECGIMUICEQGOAICGBFFVHPF.2pChFIFMCEHVDNBLAIKKC.6sChFBLdDbCAIQEMFOA.-jDlFADPIJGHIECIFQH.uiDxEDBHEHIAEMH.8jCnEmBBGIkBHINeDYLVHVKRBVCREXINCHDjBIDKRAOUYBQFIB.m0C7DJNBQEGEIEF.uhDnEFBHIJMDQECCFGFILKF.g_CtDJBDDJFLDJAPGLGCGSDKCEKCACJMAGIKGBMMCEDAL.wvClCFFNEDIUC.yxC9BGPPKPALANAEMaA.2_C5CFFDMDIHGLKNGEEMFGDIDIJIF.6zCXGfWLQWWMSASHOFWDiBNmBLOJKJELgBLGJRBENSLMVMAAHODFDWHBFNBDGRCTEPMJMLQZKPFLFCPPFJCVCRQTEDFZAIQOGFWJQlBSPAdUFJHBDIAIPKWGOABGdAHMREHKcEKGgBH.ouCcPTNDTEfARDDNSRMIkBIAJJEHLRHUZDFSXALLFHGKQTHDGCINMCUNFCXAbLDHGGSDUHAFOIOCOKgBEISOQFYBYAUO.uwCWBPJCBNIJFBHMFaEQGICLMB.kiC1DVAPSZQHMPQJOPcPSFQHQROJQPMTWBKMBgBDSRONMHSVWAQNMPOJHPMHIACNIJOBKNDX.2pCkBWRXBFNARRNBTHdBGVHHMNCJGXHHKNAPCBaJGJQBSCSMOOFQEEQIEYEOQKMIISKOOKQIAKJCHMFSFBHNAEJNHLROR.gvCoFCLALFRHUHJGPFHXMFOGKLIFHJCNLDGIQMGMIGJQGEKOABQQJCJ.4yB8DRDHQDcIgBOJKNKVDT.hmBqGRBDCGGAIMCEA.wtCuGHHFLFFLOEGEGCMMADLQS.iqC6FZRKOOMMOKUEPNL.msCuHMFMAAHJJLFAKAK.uuC0HGXPGAFGLJFAOFCDMMBAILQSB.-rCmIDRJKJQSB.6rCyLMFGGCFBHGNDPLHDPEPMBICaJBLGDBJPKHMDHNMRDJGCIGEFGBHJMDIAUIHCgBGS._oBsLDDPALBAKCCQAKB.hwBmLFDLEJGCGIAEAOBKDEF.rtBuMSDCEQAMFEAEFMABFKAKHHHJEHAHABDHADEFBHNFEAENEHBNCHDLGCIUDOBIGJIAILCEG.-kC2LPJPGBSKIWGMAEHHH.lhD-LDDDEAEDICCCEAEACCBIBEBCBGHHF.xhD8MFADEBCCCGBGB._hDoNABJAAC.xiDqNBAFADEACGCCA.xjD4NDBFECACCEA.5xBoOIHUCGDSLMJGAMDBFQAOHBDNDLANCdBOKHGLAHGDMLAREFEZEHEIETCNJHADFHBJCMGEIIEKEQCECSBQA.twB8OFBDMHGEMGAIR.4rCoOJPJQBQMSQQKFDL.zwB0QVDBIKCOB.jwB0QDNDCCKJIAC.k0CqVEFLLHGJDFLLGAKKMMDIK.0VqWNJCBABTHJCDIIACACGQA.6OqWKFQAQABDMCBFdBAEXE.2J8XFPCFDJPIJCbKEKWBWC.4F4ZMNBZJAHFHGAYDMKB.k4CmXHPEJJNZHjBBbVNGAQjBDVJXAUPNfLJJIESLGHOUGKMUMOMoBGWDUkBOJeUKIOYDYIMWEKbAPRT.gGsaHPHEFOEGOI.-5C0bODOIEVbFRTfOJVVADUKOWCGcGQWV.5nBidQBSAJHHAXIFGIG.zmB2eJAZGRKGCaFWH.ltCqeJBhBIFIPGDGVEFKAGWDMDSBIHKHUH.hjB2fNROGMDFFSFIGUHFNOECJINJPHBNEEQDEXRLAOKTETAnBABGMIHEQMUgBOMQGKADF.9yC4hBUCHVSPHALIHKJGBKAG.45C2fWhBdGLbSVANPMLNDQCUBWEOCcLSCcSKHIKEENITBR.nE2gBjBLbCQWJUcQOISCULJNEN.-H4iBLPVMBIeG.z_C2jBTHJGDKSGMEMBKF.7B0kBVTUCWADPRRUBUZOBMXGHYDBLLFIJRJZAhBFJELJRCNFLEeUSEfEFIWGLKEOeBEMNMXEFGIIFGLJAULKIUQQQA.vnDulBLBLCNGUEQB.xxB8mBHLHCFGCCIGIA.lzBmnBXJNADGQIaA.prD8nBMDMCQFUBBBNDPEHERBDC.n1BipBEJKEMFWFYFAJQCOHRFdGLITJbJHKZBQKEQGS.hJypBDNWNZN5BNRDZC3BIUIrBKkBEAGpBEMOgBCeNeMaFgBK.tvB-pBVADKIKSEQFAHBD.vwDkrByBP0BTBLOFFQ2BDoBRTJfBBRHDRAPGZGDKTCXBJGEIXDKJLHghHAZJZCSJMPKFCHFFjBE3BNRBfPbLHHbOzBPJIRJbEFNXTCHWDBbTBHPIHhBLHVdDFVbRHOHeLsBKcSMAIgBGiBYkBUkBQQeXBLRzBVPazBHxBfQNrBDdBAOdEZJ7BChCF_BlBtCvBgBBKLUDMKWBcVCRPTBXHfdbHNZXbVLLbLLALKbNBHHCHHFFANJDDDHFLDJDAJBBIBMJQXGLAXHJRDPHRBBKEQJUQENQJEBBFBBEDAFEGIEEBCGMBELCHEbFPHTFKKDIQMLKPFXNLLTBJJMLQDAJQDWOSHOACLbDJLRJJNUJITMROPAPLDELMFDPDPLBNTPbRXbRbPVBLJHGLHbJTDHVJAFOGIbGJBZRPRDNOVUZSLMPIlBBhBPNXLPRXRHMGOPMPCHMJURIRAEQRABVJdFPAPOAIRERKJMDKJGBMLILANBJCFCLIFGRAFNBRQXQBKLMBSHKCODKHGDKJMJKDLDKEOGSBQGOHMCWHKFYDaHQNJVNLCLEGaDSPYEGLENQFKBKDKHMRACHFLJEBBFCHCBHNAXDAPJJbNXXNLTNAHJFRFJBFPEZCPHRAhBLBHPGFRFHLHFRSJcHUFKJSFaDMRcHmBFaAYDUbLNCZYIIFGVSPEFQNOlBDfAbBlBGVEVCHaJCPBTJXGTQTGLSPaJBNGFHLCEJBDGNIRKDEHOHAHBHCFGFEFCDBOGKGCGFALDLEHECAFQEQAMBOOOMOOGGCBBHBDCPINMFODMBKLEFIDADHLBFHFHNJCDFBJCLBDJALFBJDDLAHFAHJFLCLFJANFDJAFTHfJRNJBFCJHNDPBFADFFABFJAFBNAFMCMDGDOFIECBICEAIBKHGAIJGLSFQNOHCNUBOCMLWJIJEFMAEFKFEFQNQJOJAEKAIEIBCFHDPDJFDFIJINeBBIVMTQfIJGLSVDBANYREDGTDDCTIXIDKHMXGRKJcRKLMLGFKFEFAHLFIDIDEHIJKAUGUCSGKCIEKAIAIEMCIGIAAFBJALDFDVJVLZRdRVVZTRdRTPVXDJDFNHFHFBDNFHDLHHJXCLMFCFFLCFBJGLKTGDEJBTEPAfEJFNHNLLTHVJVVHBNPHDBNKPEJAFEABTBHEDBHJHPFXLHFCHEBBJDPBPFJNJDBHJFJJNXVNLNHVHJBBDLCJDVELBHAVHPBLHJAHGFCJIABDECMHOGEAOLUJQPaNQHODUFOFeAYBMHIJQLYDOPSBQBMESGSCKGSEIMMGKCOAMFGFMDMAEGIFUDOJMCEBGFQPUTUNSLUAGEGGQEODEGWEQHMJEDKDCAGTHHCHFPCJMHONONARAPDPDfLLFRFRGHANELAXDNFTHDCFATIRQRKLOFCNIJKDIBOJMHIDCFEBKBEFCLKHADGAEFEBEBQCIHQJGIEKOEKBMGKESDUBKCKDKLICIAKIGGKAGGOMOGCGMAKIOMGOUKISCQOKGQQDaIQCMMMUKQIOUGOOAMJUCUDIAUKWEMIUGiBEgBCKDUIUAIDOAWKODAJQICDJJAJGDBRLJCJMAEJIDYFICQDaHKRSDcHWJKEKKFQGIQKMCcDGHIAGDUBGFaAUFSFKBQGIGSCODGJEIQFQAKEGGBCGKEOCGIQKOBQEIFKIILBRENLdBPKVCDHNDTMVALUNKKQLKWSeCIOmBBYMYGiBAiBNcHYESBYKCKDMLILCFGZSXIPKOEQQJIcIAGRDPBLFTBPFALKFUCDHVDZJLEEITGCEUIFEfEAITBFLPNAFJDFCDXLHFNGLCHSFDDXBHFPJHICENCJAXDOLJBLAJKDDGLKJHDKJKFAJREGJLBIRNAPIHQDOHKJKAGDCAELIBICOCGBEDCFGJERGLIRGPOECJIAILCFHFGAIECPCPFCJBFGJSJKPWPQAGFFDSFOFSJCDDHLKPCHLOHBJJBJPHBAGEMEEHKFKHEFILEJINCPIRONKFUJCPIJDLHHBRLlBGdFBLALRNZDBFLLHPILLHDNNDNNZATALHHHJCFIFKTEHFJEJBEQBMJCDGCOIIAIEMAIDGAIAOHIcOYBcAWDQCgBBKMEoBTWPKdIBOaEiBFFYSJuBQGQSEQEKGSecIQAEEQAEDOKDIBMHKAUEGEGSCIEQGBJDFCFKBDHFCPNGJAHUDAHWEKGWHKFOGgBIYIUDCFUAEKcGDQAQKMSIQPQAEQCMFBNGBMaGaCUDWCWKTKjBBjBFfFLMTGEUHSIMSMuBWOEBIbKhBFTNELfPnBRNbONUJRVVFHhBJRXCLPXAFSPWPeLMnBXZDbKHWFuBSM2BSmBUmBcwBmBgBQ4BYsBKgBBeQmBAkBE-BNZFWLUGiBL2BDsCXQHANVJfF5CQNDgBNCdaFQDCILKOGwBLQGLOuBUSBUFKOPMKMNM4BHKJXBALOFgBEEMqBKmCSQBTLYBOGmBCeIWLYMVMMI6BHcFoCVOKTKBGXCIILQAGkBSOSOE2BDELTPOFGNDbWLJNlBbWBIGWGGKSKLKIOVCDKQUZQkBODOKCKLHTWBJOiBIqBAkBLRSBUkBGwBBqBCPMYMWAoBK0BEGE2BCQDsBKmBAEKUIwBIiBFbFuBBEJUE6BAsBJQHDJVFzBJPFYDeDSEKNKGgBEgCDEJ0CBCOqBBgBAgBLKLLHYPgBHUUgBHiBGmBHOGiBBPScI0FLSL0BPwCEoBBQHBPYFcEkBCkBDmBCkBRYGPOKI-BFqBC6BJ.2e6ZKNKBGDPBDPDHFDAJGNSDOJeDeGCEDOEWPGGONAESUFQINMFKPDBPFOBEGIDIXGHSLGAGUBAOSEQBESDOTBPEXHRDJLRDTTSRBNWX.37BmrBNFZGPBbISGOIUDMDGD.vwD2sBghHNVADG.vwD2sBCCSAcFBDTDZB.x4BurBATaQYNFNUNUOOSCWcBeBaJCJPLOJBJlBNbBVGFJRRFHXNbBPHBLVDZPTVHPBXeBITKNcEmBHUHOJYFWHgBBWBBPGTOVeTQGKWJeNMgBIWOMOBONSXOYWJSFeOGiBFUBSESFYLGHkBAARGXSDOLeMUWMIQRaXWXHNaJSLgBFOFIPODIFCXNFNHhBFXRhBBrBEdATBPNZHdbVRQEgBaqBQeCSJRLGVGPaJiBEUWANOHXLtBLRHXPNCBSkBQfAVDCFTJVFTFLNBBALGJIABGGDBFLBJAPDHALBPFeEGDbFNAAEFFGBDNNPBGDAFGEJEDAHFHJPBCGMJIDQBHELNCOFARGBCFETNPTFNLJAJHBFVNLJHLDNENGPKNAJIVANAHFLFBJCBIHGJQJQDIEODKPQHETJDCJKLEVBRCPBHBEFAHEDDBHCHDNANMRBNELBRDRPTHJJFHANCJEFHRDNBbBJEJGJEPONELIJWDIJSGOCQEMEMIGMAQEGOGWEQAMAGDAJLJDNEBDJDNFEDAABEBADDJCBBHCBDJDDBBDFGDCEGDCAEEGACBCAKAKAGCCCGAGBEAECKBCBGDGDIBGFBBBDCHDFBHBJCDAJBBBHAFDDCFCDGJIHKHGHADIACAGDKCIEMEGGMABBMBIDIFGDMBOOICAIEQMKMACEQBQKIGIIIAGFDFBFJBGHALJJIPIAGQHGAQYIBIIIGNOBOJAFSBWCKHQBMGAEYCYAPFGJQAQJCPKAIDOHMNAJIAMJIFYDCEQAUDIDODWPCHIAELMhBKDCNPPGFkBBATQMYFiBNKJDLYGmBJeAePaVOFSAIHGXELHhBJLbbNXNPFBFNClBFdBNFHDZTZBTRJDLVAdHPHVFVPRTBNCLDTDJNJVjBRPNHHTNLHLVLPEJBRKNBLMBJaRDNOHBJRZdJnBDVCELDPEJLFVDRIHFCTOFKIGLRFPLBTFJRAPLFNUNUDHRXLLXRHHHGVMLHCRAHDRHDRHBXIVOXKHOGMJMBiBIUWQdGSQGiBYHKqBNGFZLEGcGmBKMFUBWICMgBOgBKeFeGQBYMaEmBGqBGsBBgBDeTKBIlBUjBWPOHQCGPaTkBRoBHKHONOPIIIJUGOQMKODKHJLKEEBSGEEMIOBIMEMIBGICBKGGKCIMIKHGEMDSEEDSHKFGDMEEDCDGJGJBDFHFDABDKLFBBBJBDMBDFCDIHCFCHAADDCJEDGCCAGFEHEFCBGFECFDDDEHCBEAGCIDCEEHGHIDGJIJICEEDCCDGFCBFLCFCJEJAFEJELAJEJIXWJGPGLBPFJBNENERKPCVKRIDGLCTGHIVMJMDKGCBGEGAGFKBIFKRUTOJORIBECMJGLKDOLALMHKBGJOHQCIPIFBLGBHCJCNIHONEFCAEHCAELGFGFMJGTGHGJAJKAIJIHADJHBAFMNMNKJEAQBKJGNKBDDGNELMCCIBIIAKNOLGHMHMHQHSDKLMJCBGLCFETCDEBMTUPcAEJGNSDQJKEQASFQISEkBDcFQFKCEeHKRGGDQFQDAlBUNIjBILSEMZKDQXOAKLIRGDSZQLSRCfAXGpBUREjBIbBlBKXIVDENLBVDRFVDDKKUWGFGZLNLbNOJRPVHTFFHdJFJXHNARDTHRFhBFBEWISGWMYCKIcMEEQICOMMXFFELHLKFFHKTHLABMEGLIZDRKLEBMNIIMQKGKQCOBQIQAOGDIJEOILAVDFFNGdDbGHIZMcIsBKQABJqBAPMXINKTIbIMKkBAYKGKUIUCmBKSBeMeFQHIEiBBBDgBDUCqBFmBBQBaEeFWDmBDgBJUBSIYGeBeIgBGOHOEGKOBgBRcOCPYEIGYBgBHuBHcDUCaJbJkBD2BCSEULWKTIMIYASCQDULWCiBJgBEeADMSEgBHARMQQAKUVMXICWYOaBUJcVRJ.rnC2tBJHuBGaJYKSHQRKINUSCUBWHMTGNiBJkBJBHfBMHFFjBCjBGVBlBF7BDZBLKZGRBXQMCgBCcAaElBErBBbAJIuBIfAhBGQOOI2BM.phC8tBRLdOGCaA.1vB2tBAFTCVAVDFCVKCIICuBB.j2B4tBQNSQ0BKiBVDLoBGUIsBLcHCJmBGUNwBHSHSRjBJuBLgBFeReAFNhBXXIfUZBBLULcJIDMTFNZExBQcPWLCH1BIpBMXKGGdKbKAF5BDRIOOmBAoBEFGIKYUDIHIdKpBGOEVORAPIJFjBDnCGrBGfCPIUIbAFUQSUI0BG.3-BkuBYDkBEGFTJgBHDRhBHRCNGxBQAGqBBVO.45C4tBdApBCBCSIaCcH.n6BwtBVPVCLQAKKKUEqBAmBDdR.prC0sBzBJJItBMGGQQSOTMkCCcDyBAUFWHZFvBNZN.m-C-uBVHfClBIGGkBD.v6B8uBLHbCXEKKcESF.26CovBPPpCAfDnBOKMaE2BA.x9B-vBQHALJNfBVEAKfABOWAeGcA.zjC0vBIHSEUAEJLJjCBxBJdADGqBK5CDbEcUSG4BHkBLiBAbSSIUB.-jBmsBLB_BEFIjBGBKUEBMoBQREwBQFKuBKiCOiCCiBIoBCOHNFnCJ7BH9BTdTfRER.l7BmwBWFoBASFFHYFMDcAcBgBEoBCiBBUHGHNDbFZE5BDnBAhBCzBGHMBKTIpBCVIII.zoCwwBBNPHRAlBHfDbEiBQqBMeA.z6BuwBJAlBCDEoBAOD.7kCywBlBFbGQIcCcD.uP2wBrBJjBGOELIqBEIH.xkCkxBXDfAAEUGKB.77B6wBdFPGJIAIaBKAYH.x-B-wBIHfCfGtBCUGXEBIoBB2BH.2hC-wBxDHmBaQCOA0BL.uL6xBgCNxBHJPRDJPXApBMSGdGnBSPQ4BGKFcAIGeC.8PoyBoBFdL5BB5BEDEbCVI-BGcDUG.-fqyBZBRBBBXDVEMItBAoBEeAEFMGSCeD.u-BqxBpBB3BEhBIPOZE0BOqBGoBLuBR.r2B6xBYHbFjBNjBBpBCVKCGQGlBAVGLKOIOGUCHEuBCaLiBDgBD.5qB-zB2BBqBBkBFADvBJxBDRDsBAtBLhBFhBPnBDND7BBcBNDQJRFfFJHbFEDiBAAD1BLzBG5BDdClBCBKkBEJOOC0BJZOhBEQIkBEGGbIHM2BBQBgBItBClCBjBIPIXGDGeEYAmBEeIYBWFQMaCkBC8BCMB6BCqBA.9Qm0B-DPlBHrCArDBKDmCC-BFmBGQHVJ0BGgDI8BDMHxCNJF_BBuBBXNPLAXYLdBhBFmBJERVAaRrBBYHHFbDbAaNAHnBIJFcDaLGPhBDPIXKGLXL2BAcB1BP1BP7BHVATHbTrBNLBbDbDRNANJLfPIPJPJTbBdSnBARKNUhBYJODSbSIONIUYeGIIEQVFLDRBXGBOIKUAoBDhBMRGTBPGWSLIPOXUZIAI1BMpBC1BBvBAXGhBM0BGoBCzCEtBICIsCKqCKII1BGSIkCOeCHKuBE-BE-BAWF0BKwBFcBqBFvBKCIkCMmCAaGmCC","media":{"video":["media/video/V0.mp4","media/video/V1.mp4","media/video/V2.mp4","media/video/V3.mp4","media/video/V5.mp4","media/video/V6.mp4","media/video/V7.mp4","media/video/V9.mp4","media/video/C0.mp4","media/video/C5.mp4","media/video/C7c.mp4","media/video/C4.mp4","media/video/C8v2.mp4","media/video/C10.mp4","media/video/C8.mp4","media/video/C11.mp4"],"voices":["media/voices/bf1.mp3","media/voices/bf2.mp3","media/voices/bf3.mp3","media/voices/bf4.mp3","media/voices/bf5.mp3","media/voices/bf6.mp3","media/voices/bf7.mp3","media/voices/bf8.mp3","media/voices/bf9.mp3","media/voices/o1.mp3","media/voices/o2.mp3","media/voices/o3.mp3","media/voices/o4.mp3","media/voices/t1.mp3","media/voices/c1.mp3","media/voices/o5.mp3","media/voices/t2.mp3","media/voices/t3.mp3","media/voices/o6.mp3","media/voices/t4.mp3","media/voices/w1.mp3","media/voices/w2.mp3","media/voices/o7.mp3","media/voices/w3.mp3","media/voices/c2.mp3","media/voices/c3.mp3","media/voices/o8.mp3","media/voices/L1.mp3","media/voices/L2.mp3","media/voices/L3.mp3","media/voices/L4.mp3","media/voices/L5.mp3","media/voices/L6.mp3","media/voices/L7.mp3","media/voices/L8.mp3","media/voices/L9.mp3","media/voices/wx1.mp3","media/voices/L10.mp3","media/voices/cx1.mp3","media/voices/L11.mp3","media/voices/L12.mp3","media/voices/o16.mp3","media/voices/o9.mp3","media/voices/c4.mp3","media/voices/f1.mp3","media/voices/c5.mp3","media/voices/w4.mp3","media/voices/f2.mp3","media/voices/f3.mp3","media/voices/f4.mp3","media/voices/o10.mp3","media/voices/f5.mp3","media/voices/f6.mp3","media/voices/w5.mp3","media/voices/o18.mp3","media/voices/w6.mp3","media/voices/c6.mp3","media/voices/w7.mp3","media/voices/c7.mp3","media/voices/c8.mp3","media/voices/o11.mp3","media/voices/c9.mp3","media/voices/o12.mp3","media/voices/o13.mp3","media/voices/o14.mp3","media/voices/o15.mp3"],"exam":["media/exam/15-1.mp3","media/exam/15-2.mp3","media/exam/15-3.mp3","media/exam/15-4.mp3","media/exam/15-5.mp3","media/exam/15-6.mp3","media/exam/15-7.mp3","media/exam/15-8.mp3","media/exam/17-1.mp3","media/exam/17-2.mp3","media/exam/17-3.mp3","media/exam/17-4.mp3","media/exam/17-5.mp3","media/exam/17-6.mp3","media/exam/17-7.mp3","media/exam/17-8.mp3","media/exam/22-1.mp3","media/exam/22-2.mp3","media/exam/22-3.mp3","media/exam/22-4.mp3","media/exam/22-5.mp3","media/exam/22-6.mp3","media/exam/22-7.mp3","media/exam/22-8.mp3","media/exam/23-1.mp3","media/exam/23-2.mp3","media/exam/23-3.mp3","media/exam/23-4.mp3","media/exam/23-5.mp3","media/exam/23-6.mp3","media/exam/23-7.mp3","media/exam/23-8.mp3","media/exam/13-1.mp3","media/exam/13-2.mp3","media/exam/13-3.mp3","media/exam/13-4.mp3","media/exam/13-5.mp3","media/exam/13-6.mp3","media/exam/13-7.mp3","media/exam/13-8.mp3","media/exam/8-1.mp3","media/exam/8-2.mp3","media/exam/8-3.mp3","media/exam/8-4.mp3","media/exam/8-5.mp3","media/exam/8-6.mp3","media/exam/8-7.mp3","media/exam/8-8.mp3","media/exam/11-1.mp3","media/exam/11-2.mp3","media/exam/11-3.mp3","media/exam/11-4.mp3","media/exam/11-5.mp3","media/exam/11-6.mp3","media/exam/11-7.mp3","media/exam/11-8.mp3"],"img":["media/img/V0_a.jpg","media/img/V0_z.jpg","media/img/V1_a.jpg","media/img/V1_z.jpg","media/img/V2_a.jpg","media/img/V2_z.jpg","media/img/V3_a.jpg","media/img/V3_z.jpg","media/img/V5_a.jpg","media/img/V5_z.jpg","media/img/V6_a.jpg","media/img/V6_z.jpg","media/img/V7_a.jpg","media/img/V7_z.jpg","media/img/V9_a.jpg","media/img/V9_z.jpg","media/img/C0_a.jpg","media/img/C0_z.jpg","media/img/C5_a.jpg","media/img/C5_z.jpg","media/img/C7c_a.jpg","media/img/C7c_z.jpg","media/img/C4_a.jpg","media/img/C4_z.jpg","media/img/C8v2_a.jpg","media/img/C8v2_z.jpg","media/img/C10_a.jpg","media/img/C10_z.jpg","media/img/C8_a.jpg","media/img/C8_z.jpg","media/img/C11_a.jpg","media/img/C11_z.jpg","media/img/K2_z.jpg","media/img/K3_z.jpg","media/img/T2_z.jpg","media/img/av_owl.jpg","media/img/av_crane.jpg","media/img/av_fox.jpg","media/img/av_wolf.jpg","media/img/av_otter.jpg"]},"ml":{"bin":"exam.bin","st":"edunest_mlb:","login":"../#/login","home":"../"}};
 // ---- core.js
 // core.js - helpers, the saved game, the event log, run control (abort / pause), sounds made in the browser.
 const $ = (s, r = document) => r.querySelector(s);
@@ -1195,6 +1262,7 @@ const G = {
   lastLine: null,     // last spoken line (for "replay")
   wordAt: null,       // {id, t}: the line being said and how far the voice is (seconds), for typing the briefing in step
   voLine: null,       // id of the line the voice player has now (its own clock is the exact time: see voiceAt)
+  met: {},            // who -> the line they were first seen on in this run (their role shows there: nameHtml)
   ready: false,
 };
 const LOG = [];
@@ -1264,13 +1332,14 @@ function freshState() {
     tries: {},           // wx1, cx1: {first, picks}
     exams: {},           // t15...: {score, ans, mode, at}
     border: { i: 0, sets: [] },
-    look: null,
+    look: null,          // who the student watched at breakfast
+    lookSaw: null,       // what they said they saw then: {i: fact index or null ("Show me"), ok}
     notebook: { sorted: [], theory: '' },
     stamps: {},          // "1": {score, test, date}
     settings: { cc: true, sound: true, slow: false, uz: false },
     practice: { i: 0, last: null },
     started: null,
-    fixes: ['cc-on-0312'],   // one-time repairs already made to this save (see loadSaved)
+    fixes: ['cc-on-0312', 'beats-0412'],   // one-time repairs already made to this save (see loadSaved)
   };
 }
 let state = freshState();
@@ -1293,6 +1362,8 @@ function loadSaved(hot) {
   // on again once; after that the switch is the student's
   const fixes = Array.isArray(s.fixes) ? s.fixes.slice() : [];
   if (!fixes.includes('cc-on-0312')) { f.settings.cc = true; fixes.push('cc-on-0312'); }
+  // 04.12: some beats left the flow or moved (beats.js movedBeat): a save from before goes on from the nearest one
+  if (!fixes.includes('beats-0412')) { if (f.beat) f.beat = movedBeat(f.beat, f); fixes.push('beats-0412'); }
   f.fixes = fixes;
   return f;
 }
@@ -1418,7 +1489,7 @@ function renderSub(id, masked) {
   clearTimeout(fadeSubLater.t);
   const sub = $('#sub');
   $('#subAv').src = 'media/img/av_' + who + '.jpg';
-  $('#subWho').textContent = WHO[who];
+  $('#subWho').innerHTML = nameHtml(who, id);   // with the role on the character's first line (beats.js)
   sub.dataset.who = who;
   sub.classList.toggle('masked', !!masked);
   const p = $('#subText');
@@ -1598,7 +1669,9 @@ function stopVoice() {
 // "hear it again": plays a line once more without moving the story on (a quiet line: the page shows its words, so
 // again no caption is drawn for it)
 function replayLine(id, masked, quiet) {
-  if (!id || G.fast) return;
+  if (!id) return;
+  log({ e: 'replay', id });
+  if (G.fast) return;
   if (G.voActive) { try { VO.currentTime = 0; VO.play().catch(() => {}); } catch (e) { /* ignore */ } return; }
   if (!quiet) renderSub(id, masked);
   if (!state.settings.sound) return;
@@ -1653,9 +1726,11 @@ function stillEl(k) {
   }
   return s;
 }
-// at 'end': the shot opens on the clip's last frame, held
+// at 'end': the shot opens on the clip's last frame, held. A still shot (SHOTS[k].still: a painting, no clip) is
+// always shown that way, from media/img/<k>_z.jpg
+const isStill = (k) => !!(SHOTS[k] && SHOTS[k].still);
 function cutTo(k, force, at) {
-  at = at || null;
+  at = isStill(k) ? 'end' : (at || null);
   if (!k || (G.shot === k && G.shotAt === at && !force)) return;
   const prev = G.shot ? (G.shotAt === 'end' ? STILLS[G.shot] : CLIPV[G.shot]) : null;
   let v;
@@ -1717,6 +1792,7 @@ function warm(url) {
 }
 function beatLines(b) {
   if (b.type === 'brief') return briefLines();
+  if (b.type === 'title') return b.say ? [b.say] : [];
   if (b.type === 'line') return [b.id];
   if (b.type === 'choice') return [CHOICES[b.id].line].concat(CHOICES[b.id].right);
   if (b.type === 'lesson') return LESSON.map((c) => c.id);
@@ -1729,9 +1805,12 @@ function warmAhead() {
   for (let j = i; j < SCRIPT.length && (n < 6 || shots < 2); j++) {
     const b = SCRIPT[j];
     for (const id of beatLines(b)) if (n++ < 6) warm(voiceUrl(id));
-    if (b.shot && b.shot !== G.shot && shots < 2) { shots++; clipEl(b.shot); }
+    if (b.shot && b.shot !== G.shot && shots < 2) { shots++; warmShot(b.shot); }
+    if (j - i < 3 && b.type === 'choice' && CHOICES[b.id].after) warmShot(CHOICES[b.id].after);
+    if (j - i < 3 && b.type === 'look') Object.values(LOOK).forEach((L) => { if (L.shot !== G.shot) warmShot(L.shot); });
   }
 }
+function warmShot(k) { if (isStill(k)) stillEl(k); else clipEl(k); }
 
 // ---- pause (tap on the picture, or the menu): voice and picture stop, the script waits
 function setPaused(on) {
@@ -1848,17 +1927,29 @@ const SHOTS = {
   C4: { amb: 0.025, origin: '40% 28%' },           // the crane
   C8v2: { amb: 0.025, origin: '40% 28%' },         // the crane, filmed on the wolf's phone
   C10: { amb: 0.04, origin: '55% 38%' },           // the fox hangs up her soaked jacket by the rainy window
+  // 04.12 (ChatGPT's review, his forward: "find and use all usable ElevenLabs assets"; 0 new credits): media made on
+  // 03.12 and never shown until now. Every frame checked 04.12: real animal heads only.
+  C8: { amb: 0.025, origin: '40% 28%' },           // the crane waves "Goodnight!" (the same set as C8v2)
+  C11: { amb: 0.025, origin: '45% 45%' },          // the fox slides the sugar bowl to a waiting spoon, eyes down
+  // still shots (a painting, not a clip): shown like a held clip, with the slow camera drift (media/img/<KEY>_z.jpg)
+  K2: { still: true, amb: 0.025, origin: '40% 55%' },   // the otter pours green tea into your cup
+  K3: { still: true, amb: 0.025, origin: '55% 35%' },   // the wolf holds out his hand: "This is my husband."
+  T2: { still: true, amb: 0.025, origin: '50% 45%' },   // the whole table: the crane hands the otter a napkin
 };
 
 // the Owl's briefing before the story: what the game is and how it is played. Since 03.12 evening he says it in his
 // own voice: the last item of each entry is its voice line (content/japan_voice.json), and the line's text is exactly
 // the English shown here (a rule's line = its bold word + its sentence)
+// 04.12 (ChatGPT's review, his forward: "Shorten the five-rule briefing … Introduce notebook and passport rules when
+// the player first needs them"): he reads rules 1-2 (the ones the first reply needs); rules 3-5 come as cards with
+// his own line at that moment (RULE_AT). bf3 ("Our work has five rules…") is no longer said.
 const BRIEF = {
   lines: [
     ['Good morning. I am the Owl, a detective.', 'Xayrli tong. Men Boyqushman, detektivman.', 'bf1'],
     ['And you are my new assistant.', 'Siz esa mening yangi yordamchimsiz.', 'bf2'],
-    ['Our work has five rules. Follow them, and learn them well.', 'Ishimizning beshta qoidasi bor. Ularga amal qiling va ularni yaxshi o‘rganing.', 'bf3'],
   ],
+  now: 2,   // the rules he reads in the briefing
+  more: ['Three more rules come when you need them.', 'Qolgan uchta qoida kerak bo‘lganda beriladi.'],
   rules: [
     ['Listen.', 'People will talk to you. Listen carefully.', 'Tinglang. Odamlar siz bilan gaplashadi. Diqqat bilan tinglang.', 'bf4'],
     ['Reply.', 'Choose the right reply: A, B or C.', 'Javob bering. To‘g‘ri javobni tanlang: A, B yoki C.', 'bf5'],
@@ -1869,8 +1960,14 @@ const BRIEF = {
   ready: ['Ready, assistant?', 'Tayyormisiz, yordamchi?', 'bf9'],
 };
 function briefLines() {
-  return BRIEF.lines.map((l) => l[2]).concat(BRIEF.rules.map((r) => r[3]), [BRIEF.ready[2]]);
+  return BRIEF.lines.map((l) => l[2]).concat(BRIEF.rules.slice(0, BRIEF.now).map((r) => r[3]), [BRIEF.ready[2]]);
 }
+// rule n (1-5) shows as a card while the Owl says this line (his line already says the same thing; no new voice)
+const RULE_AT = { o8: 3, o12: 4, o13: 5 };
+
+// who a character is, beside their name on their first line (his 03.12 point 10, now that the who-is-who card is in
+// the menu); the fox has none: she is a stranger
+const ROLE = { owl: 'the detective', crane: 'our client', wolf: 'the crane’s husband', otter: 'a waiter' };
 
 const TRAP_NAMES = Object.fromEntries(Object.entries(DATA.exam.trap).map(([k, v]) => [k, v[0]]));
 const TRAP_UZ = {
@@ -1882,18 +1979,18 @@ const TRAP_UZ = {
 
 // the script of Stop 1, in order. type: brief | title | line | who | choice | lesson | exam | look | shot | notebook | stamp | end
 // (shot: a clip with no words, played to its end)
+// 04.12 (ChatGPT's review, his forward: "Get to the first choice faster", 81.5 s before): the Owl's first line plays
+// under the title; the letter, then straight to the otter's tea (o4 and the who-is-who stop are gone: the card is in the
+// menu); the spilled tea and "That's our client" come after the tea, on the painting of the whole table (T2)
 const SCRIPT = [
   { id: 'brief', type: 'brief', shot: 'V9' },
-  { id: 'title1', type: 'title', shot: 'V0', kick: 'Japan · Tokyo', text: 'Rain in Tokyo' },
-  { id: 'o1', type: 'line' },
+  { id: 'title1', type: 'title', shot: 'V0', kick: 'Japan · Tokyo', text: 'Rain in Tokyo', say: 'o1' },
   { id: 'o2', type: 'line', shot: 'C0' },
   { id: 'o3', type: 'line', note: 'on' },
-  { id: 'o4', type: 'line', note: 'off' },
-  { id: 'who', type: 'who' },
+  { id: 'q1', type: 'choice', shot: 'V2', note: 'off' },
   { id: 't1', type: 'line', shot: 'V1' },
   { id: 'c1', type: 'line' },
-  { id: 'o5', type: 'line' },
-  { id: 'q1', type: 'choice', shot: 'V2' },
+  { id: 'o5', type: 'line', shot: 'T2' },
   { id: 'q2', type: 'choice', shot: 'V3' },
   { id: 'c2', type: 'line', shot: 'C4' },
   { id: 'c3', type: 'line' },
@@ -1907,7 +2004,7 @@ const SCRIPT = [
   { id: 'o9', type: 'line' },
   { id: 'c4', type: 'line', shot: 'C5' },
   { id: 'f1', type: 'line' },
-  { id: 'c5', type: 'line' },
+  { id: 'c5', type: 'line', shot: 'K3' },   // 04.12: "This is my husband." The wolf holds out his hand (K3)
   { id: 'w4', type: 'line', shot: 'C7c' },
   { id: 'f2', type: 'line', shot: 'C5', at: 'end' },
   { id: 'q3', type: 'choice' },
@@ -1919,7 +2016,7 @@ const SCRIPT = [
   // the sugar (V6), where she still has the jacket on; no shot of her after this one shows the jacket
   { id: 'coat', type: 'shot', shot: 'C10' },
   { id: 'w6', type: 'line', shot: 'C8v2', rec: 'on' },
-  { id: 'c6', type: 'line' },
+  { id: 'c6', type: 'line', shot: 'C8' },   // 04.12: she waves "Goodnight!" into the phone (C8, the same set)
   { id: 'w7', type: 'line', rec: 'off' },
   { id: 'q4', type: 'choice', shot: 'C4' },
   { id: 'o12', type: 'line', shot: 'V9' },
@@ -1936,15 +2033,33 @@ const STORY_QS = ['q1', 'q2', 'wx1', 'cx1', 'q3', 'q4'];
 
 // someone speaks to you: you choose your reply, exam style (you only hear the line; it is shown after)
 // opts: [letter, reply, trap kind of a wrong reply]; wrong: their reaction + the Owl's whisper; right: their answer
+// why (04.12, ChatGPT's review: "a wrong pick … must show why it is a same-word trap"): for each wrong reply, why it is
+// wrong, in English, and in Uzbek behind the UZ button. after: a still shown when the right reply is chosen
 const CHOICES = {
-  q1: { line: 't2', key: 'B', wrong: ['t3', 'o6'], right: ['t4'],
-    opts: [['A', 'Green is my favourite colour.', 'soz'], ['B', 'Yes, please. That would be lovely.'], ['C', 'At about eight o’clock.', 'savol']] },
+  q1: { line: 't2', key: 'B', wrong: ['t3', 'o6'], right: ['t4'], after: 'K2',
+    opts: [['A', 'Green is my favourite colour.', 'soz'], ['B', 'Yes, please. That would be lovely.'], ['C', 'At about eight o’clock.', 'savol']],
+    why: {
+      A: ['It repeats “green”, but it does not answer the offer.', '«green» so‘zini takrorlaydi, lekin taklifga javob bermaydi.'],
+      C: ['It answers “When?”. But nobody asked when.', 'Bu «Qachon?» degan savolga javob. Lekin hech kim «qachon» deb so‘ramadi.'],
+    } },
   q2: { line: 'w1', key: 'A', wrong: ['w2', 'o7'], right: ['w3'],
-    opts: [['A', 'Thank you. That’s very kind of you.'], ['B', 'I took the train this morning.', 'soz'], ['C', 'Because it’s raining.', 'savol']] },
+    opts: [['A', 'Thank you. That’s very kind of you.'], ['B', 'I took the train this morning.', 'soz'], ['C', 'Because it’s raining.', 'savol']],
+    why: {
+      B: ['“Took” sounds like “take”, but he is offering to take your coat, not asking how you came.', '«took» so‘zi «take»ga o‘xshaydi, lekin u qanday kelganingizni so‘ramayapti: paltongizni olishni taklif qilyapti.'],
+      C: ['It answers “Why?”. But nobody asked why.', 'Bu «Nega?» degan savolga javob. Lekin hech kim «nega» deb so‘ramadi.'],
+    } },
   q3: { line: 'f3', key: 'B', wrong: ['f4', 'o10'], right: ['f5'],
-    opts: [['A', 'Yes, I took a taxi.', 'soz'], ['B', 'No, it’s free. Please sit down.'], ['C', 'Next to the window.', 'savol']] },
+    opts: [['A', 'Yes, I took a taxi.', 'soz'], ['B', 'No, it’s free. Please sit down.'], ['C', 'Next to the window.', 'savol']],
+    why: {
+      A: ['“Took” sounds like “taken”, but she is asking about the seat, not how you came.', '«took» so‘zi «taken»ga o‘xshaydi, lekin u qanday kelganingizni emas, o‘rindiq haqida so‘rayapti.'],
+      C: ['It answers “Where?”. But she asked if the seat is free.', 'Bu «Qayerda?» degan savolga javob. Lekin u o‘rindiq bo‘shmi, deb so‘radi.'],
+    } },
   q4: { line: 'c7', key: 'C', wrong: ['c8', 'o11'], right: ['c9'],
-    opts: [['A', 'Yes, I came here by plane.', 'zamon'], ['B', 'Seoul is in South Korea.', 'soz'], ['C', 'I’d love to. Thank you!']] },
+    opts: [['A', 'Yes, I came here by plane.', 'zamon'], ['B', 'Seoul is in South Korea.', 'soz'], ['C', 'I’d love to. Thank you!']],
+    why: {
+      A: ['It is about the past. She is inviting you for tomorrow.', 'Bu o‘tgan zamon haqida. U sizni ertangi kunga taklif qilyapti.'],
+      B: ['It repeats “Seoul”, but it does not answer the invitation.', '«Seoul» so‘zini takrorlaydi, lekin taklifga javob bermaydi.'],
+    } },
 };
 
 // the two supported tries in the Owl's lesson (feedback in English; Uzbek behind the UZ button)
@@ -1965,18 +2080,13 @@ const TRIES = {
     } },
 };
 
-// the Owl's lesson: one card per spoken part (L1-L8), then the two tries, then L11-L12
+// the Owl's lesson (04.12, ChatGPT's review, his forward: he "pressed 'I understand' ten times"): the job, the method
+// and the tea example (L2-L4, his voice, no stops), ONE "Did you understand?" (his 03.12 point 3: "Again" hears the
+// three again), the four traps as a closed reference card (his lines L5-L8 play only on "Hear it"), the two tries,
+// then L11-L12 and a button: the case work starts when the student is ready. L1 is no longer said (L11/L12 say it).
 const X = '<svg class="ix" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const V = '<svg class="iv" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const trapCard = (id, n, kind, said, reply, note) => ({
-  id, k: 'Trap ' + n, t: TRAP_NAMES[kind],
-  html: (said ? '<p class="lc-say">' + said + '</p>' : '') + '<p class="lc-x">' + X + '<span>' + reply + '</span></p><p class="lc-p">' + note + '</p>',
-  uz: TRAP_UZ[kind],
-});
 const LESSON = [
-  { id: 'L1', k: 'Lesson 1', t: 'Choose the right reply',
-    html: '<div class="lc-stats"><div><b>8</b><span>short sentences</span></div><div><b>2×</b><span>you hear each one twice</span></div><div><b>A·B·C</b><span>choose the best reply</span></div></div>',
-    uz: 'Listening 1-qism: 8 ta qisqa gap eshitasiz. Har birini ikki marta eshitasiz. Keyin eng mos javobni tanlaysiz: A, B yoki C.' },
   { id: 'L2', k: 'The secret', t: 'Every sentence has a job',
     html: '<div class="lc-jobs"><span>ask</span><span>offer</span><span>invite</span><span>thank</span><span>say sorry</span><span>give news</span></div><p class="lc-p">The right reply does the <b>matching</b> job.</p>',
     uz: 'Har bir gapning vazifasi bor: so‘rash, biror narsa taklif qilish, mehmonga chaqirish, rahmat aytish, uzr so‘rash yoki yangilik aytish. To‘g‘ri javob shu vazifaga mos keladi.' },
@@ -1986,10 +2096,19 @@ const LESSON = [
   { id: 'L4', k: 'Worked example', t: 'The otter’s tea',
     html: '<p class="lc-say">“Would you like some green tea?”</p><dl class="lc-dl"><dt>Who?</dt><dd>A waiter</dd><dt>The job?</dt><dd>An offer</dd><dt>The reply</dt><dd class="ok">' + V + '“Yes, please. That would be lovely.”</dd></dl>',
     uz: 'Misol: ofitsiant choy taklif qilyapti. Vazifa — taklif. Demak, javob taklifni qabul qiladi yoki muloyimlik bilan rad etadi.' },
-  trapCard('L5', 1, 'soz', '“Would you like some green tea?”', '“<u>Green</u> is my favourite colour.”', 'It repeats “green”, but it does not answer the offer.'),
-  trapCard('L6', 2, 'savol', '“Would you like some green tea?”', '“At about eight o’clock.”', 'It answers “When?”. But nobody asked when.'),
-  trapCard('L7', 3, 'zamon', '“How was your flight?” <span class="lc-tag">past</span>', '“I’m flying tomorrow.” <span class="lc-tag">future</span>', 'The question is about the past. The reply is about the future.'),
-  trapCard('L8', 4, 'mantiq', '“I’ve lost my umbrella!”', '“Congratulations!”', 'The English is fine, but the moment is wrong.'),
+];
+// the one check, after the three steps
+const CHECK = { id: 'job', k: 'The secret', t: 'Every sentence has a job' };
+// the four traps: a reference card, closed until the student opens it; each row plays the Owl's own line on "Hear it"
+const trapRow = (id, n, kind, said, reply, note) => ({
+  id, n, name: TRAP_NAMES[kind], uz: TRAP_UZ[kind],
+  html: '<p class="lc-say">' + said + '</p><p class="lc-x">' + X + '<span>' + reply + '</span></p><p class="lc-p">' + note + '</p>',
+});
+const TRAPS = [
+  trapRow('L5', 1, 'soz', '“Would you like some green tea?”', '“<u>Green</u> is my favourite colour.”', 'It repeats “green”, but it does not answer the offer.'),
+  trapRow('L6', 2, 'savol', '“Would you like some green tea?”', '“At about eight o’clock.”', 'It answers “When?”. But nobody asked when.'),
+  trapRow('L7', 3, 'zamon', '“How was your flight?” <span class="lc-tag">past</span>', '“I’m flying tomorrow.” <span class="lc-tag">future</span>', 'The question is about the past. The reply is about the future.'),
+  trapRow('L8', 4, 'mantiq', '“I’ve lost my umbrella!”', '“Congratulations!”', 'The English is fine, but the moment is wrong.'),
 ];
 const LESSON_END = [
   { id: 'L11', k: 'In the exam', t: 'Two listenings, two jobs',
@@ -2000,11 +2119,35 @@ const LESSON_END = [
     uz: 'Endi haqiqiy imtihondan 8 ta gap: har biri ikki marta, har biridan keyin tanlash uchun 6 soniya.' },
 ];
 
-// where you look while the wolf answers "...Thanks." (what you see goes into the notebook)
+// where you look while the wolf answers "...Thanks." (what you see goes into the notebook).
+// 04.12 (ChatGPT's review, his forward: "Let the player discover the clue"): the shot plays first; then "What did you
+// notice?" with three short facts, ONE that is in the shot and two that are not (facts: [text, in the shot]); "Watch
+// again", a hint, "Show me". One pick or "Show me" gives the answer: never a gate. Only what the clips show (checked
+// frame by frame 04.12): the fox's sugar clip C11 (made 03.12, unused until 04.12) shows her sliding the sugar bowl to
+// a waiting spoon, eyes down; the wolf's V7 shows him smile and look away (no sugar, no spoons in it); the crane's C4
+// shows her alone with her tea. line: his own words, heard again with his shot
 const LOOK = {
-  fox: { shot: 'V6', text: 'The fox looks out at the rain. When she passes the sugar, she does not look at the wolf.' },
-  wolf: { shot: 'V7', text: 'The wolf puts two spoons of sugar in his tea. Then he looks at the window, not at the fox.' },
-  crane: { shot: 'C4', text: 'The crane is telling the otter about Seoul. She does not see the sugar at all.' },
+  fox: { shot: 'C11',
+    facts: [['She looks the wolf in the eye.', false], ['She slides the sugar bowl over. Her eyes stay down.', true], ['She puts sugar in her own tea.', false]],
+    text: 'The fox slides the sugar bowl over to the wolf’s waiting spoon. Her eyes stay down on the bowl.',
+    uz: 'Tulki shakar idishini bo‘rining kutib turgan qoshig‘i tomon surib qo‘yadi. Ko‘zlari idishdan uzilmaydi.',
+    hint: ['Watch her paw and her eyes.', 'Uning panjasi va ko‘zlariga qarang.'] },
+  wolf: { shot: 'V7', line: 'w5',
+    facts: [['He puts sugar in his tea.', false], ['He looks straight at the fox.', false], ['He smiles, looks away and only says “…Thanks.”', true]],
+    text: 'The wolf smiles and looks away. He only says, “…Thanks.” The sugar and his tea are not in this shot.',
+    uz: 'Bo‘ri jilmayib, boshqa tomonga qaraydi va faqat «…Thanks.» deydi. Bu kadrda shakar ham, choyi ham ko‘rinmaydi.',
+    hint: ['Watch his face, and listen to what he says.', 'Uning yuziga qarang va nima deyishini tinglang.'] },
+  crane: { shot: 'C4',
+    facts: [['She sits with her tea and blinks.', true], ['She passes the sugar to the wolf.', false], ['She tells the otter about Seoul.', false]],
+    text: 'The crane sits with her cup of tea and blinks. The sugar is not in her shot.',
+    uz: 'Turna choyi oldida o‘tirib, ko‘zini pirpiratadi. Uning kadrida shakar yo‘q.',
+    hint: ['Look at her table. What is on it?', 'Uning stoliga qarang. Unda nima bor?'] },
+};
+const LOOK_SAY = {
+  q: ['What did you notice?', 'Nimani payqadingiz?'],
+  right: ['Yes — you saw that yourself. It’s a fact.', 'Ha — buni o‘zingiz ko‘rdingiz. Bu fakt.'],
+  wrong: ['That was not in the shot. Write only what you saw.', 'Bu kadrda yo‘q edi. Faqat ko‘rganingizni yozing.'],
+  shown: ['Here is what the shot shows.', 'Kadrda ko‘rinadigan narsa shu.'],
 };
 
 // the notebook: sort what you saw or heard (a fact) from what you think (a guess)
@@ -2022,7 +2165,7 @@ const NB = [
 // ---- beats.js
 // beats.js - runs the Stop 1 script beat by beat; each beat saves where the student is, so a reload resumes there.
 const BEAT_INDEX = Object.fromEntries(SCRIPT.map((b, i) => [b.id, i]));
-const PLAY_BEATS = new Set(['brief', 'title', 'line', 'who', 'choice', 'lesson', 'look', 'shot']);
+const PLAY_BEATS = new Set(['brief', 'title', 'line', 'choice', 'lesson', 'look', 'shot']);
 
 // what must be on the stage when a run starts at beat i (the shot, the REC mark, the letter)
 function contextAt(i) {
@@ -2040,6 +2183,16 @@ function contextAt(i) {
   return { shot, at, rec, note };
 }
 
+// a save from before 04.12 can stand on a beat that left the flow or moved (ChatGPT's review, his forward: "Get to
+// the first choice faster"): the nearest beat in the new order, so "Continue" does not start the stop again
+function movedBeat(id, st) {
+  if (id === 'o1') return 'title1';                 // his first line is said under the title now
+  if (id === 'o4' || id === 'who') return 'q1';     // left the flow (who is who: in the menu)
+  const q1 = st.story && st.story.q1;
+  if (['t1', 'c1', 'o5'].includes(id) && !(q1 && q1.picks && q1.picks.length)) return 'q1';   // the spill: after the tea now
+  return id;
+}
+
 async function runFrom(id) {
   const sig = newRun();
   let i = BEAT_INDEX[id];
@@ -2048,6 +2201,7 @@ async function runFrom(id) {
   if (!state.started) state.started = Date.now();
   setPaused(false);
   closeOverlays();
+  G.met = {};   // who has been seen in this run: a character's role shows beside the name on their first line
   const ctx = contextAt(i);
   if (PLAY_BEATS.has(SCRIPT[i].type)) {
     showPlay();
@@ -2063,6 +2217,7 @@ async function runFrom(id) {
       save();
       log({ e: 'beat', id: b.id });
       if (G.pauseAt && G.pauseAt === b.id) await forever(sig);
+      hideRule();   // a rule card goes with the line it came with
       await BEATS[b.type](b, sig);
     }
   } catch (e) {
@@ -2078,7 +2233,7 @@ function stopAll() {
   closeOverlays();
 }
 function closeOverlays() {
-  for (const s of ['#choice', '#lesson', '#look', '#title', '#brief', '#who', '#check', '#menu', '#pauseMark']) $(s).hidden = true;
+  for (const s of ['#choice', '#lesson', '#look', '#title', '#brief', '#who', '#check', '#menu', '#pauseMark', '#ruleCard']) $(s).hidden = true;
   document.body.classList.remove('choosing');
   $('#stage').classList.remove('briefing');
   undockSub();
@@ -2141,6 +2296,18 @@ function setNote(on, logIt = true) {
   $('#note').hidden = !on;
   if (on && logIt) { log({ e: 'note' }); sfx('page'); }
 }
+// rules 3-5 (04.12, ChatGPT's review, his forward: "Introduce notebook and passport rules when the player first needs
+// them"): a small card while the Owl's own line says the same thing (no new voice); it goes with the next beat
+function showRule(n, at) {
+  const r = BRIEF.rules[n - 1], box = $('#ruleCard');
+  box.querySelector('.rc-k').textContent = 'Rule ' + n + ' of 5';
+  box.querySelector('.rc-t').innerHTML = '<b>' + esc(r[0]) + '</b> ' + esc(r[1]);
+  box.querySelector('.uz').textContent = r[2];
+  box.hidden = false;
+  log({ e: 'rule', n, at });
+}
+function hideRule() { $('#ruleCard').hidden = true; }
+
 function setRec(on, logIt = true) {
   const r = $('#rec');
   r.hidden = !on;
@@ -2160,11 +2327,6 @@ const BEATS = {
     hideSub();
     await owlBrief(sig);
   },
-  async who(b, sig) {
-    showPlay();
-    hideSub();
-    await whoCard(sig);
-  },
   async title(b, sig) {
     showPlay();
     if (b.shot) cutTo(b.shot, false, b.at);
@@ -2175,10 +2337,14 @@ const BEATS = {
     t.classList.remove('out');
     t.hidden = false;
     sfx('page');
+    // 04.12 (his forward: "Get to the first choice faster"): the Owl's first line is said under the title
+    const said = b.say ? say(b.say, sig, { gap: 0 }) : null;
+    if (said) said.catch(() => {});
     await sleep(3300, sig, 40);
     t.classList.add('out');
     await sleep(650, sig, 5);
     t.hidden = true;
+    if (said) { await said; await sleep(420, sig); }
   },
   async line(b, sig) {
     showPlay();
@@ -2186,12 +2352,14 @@ const BEATS = {
     if (b.note === 'on') setNote(true);
     if (b.note === 'off') setNote(false);
     if (b.rec === 'on') setRec(true);
+    if (RULE_AT[b.id]) showRule(RULE_AT[b.id], b.id);
     await say(b.id, sig);
     if (b.rec === 'off') setRec(false);
   },
   async choice(b, sig) {
     showPlay();
     if (b.shot) cutTo(b.shot, false, b.at);
+    if (b.note === 'off') setNote(false);
     await storyChoice(b.id, CHOICES[b.id], sig);
   },
   async lesson(b, sig) {
@@ -2277,11 +2445,14 @@ async function owlBrief(sig) {
   const panel = box.querySelector('.bf-panel');
   const lines = box.querySelector('.bf-lines');
   const rules = box.querySelector('.bf-rules');
+  const more = box.querySelector('.bf-more');
   const go = box.querySelector('.bf-go');
   lines.innerHTML = '';
   lines.classList.remove('gone');
   rules.hidden = true;
-  rules.innerHTML = BRIEF.rules.map(([b, en, uz], i) => '<li class="wait"><span class="bf-n">' + (i + 1) + '</span><div><b>' + esc(b) + '</b> ' + esc(en) + '<span class="uz">' + esc(uz) + '</span></div></li>').join('');
+  more.hidden = true;
+  more.innerHTML = esc(BRIEF.more[0]) + '<span class="uz">' + esc(BRIEF.more[1]) + '</span>';
+  rules.innerHTML = BRIEF.rules.slice(0, BRIEF.now).map(([b, en, uz], i) => '<li class="wait"><span class="bf-n">' + (i + 1) + '</span><div><b>' + esc(b) + '</b> ' + esc(en) + '<span class="uz">' + esc(uz) + '</span></div></li>').join('');
   go.hidden = true;
   box.querySelector('.bf-ready').innerHTML = esc(BRIEF.ready[0]) + '<span class="uz">' + esc(BRIEF.ready[1]) + '</span>';
   box.classList.remove('open', 'close');
@@ -2317,6 +2488,7 @@ async function owlBrief(sig) {
     }
     let k = 0;   // after a tap: the rules he has not read yet come in all together
     lis.forEach((li) => { if (li.classList.contains('wait')) { li.style.animationDelay = (G.fast ? 0 : k++ * 0.1) + 's'; li.classList.remove('wait'); } });
+    more.hidden = false;
     go.hidden = false;
     const ready = say(BRIEF.ready[2], sig, { quiet: true, gap: 0 });
     ready.catch(() => {});
@@ -2335,24 +2507,23 @@ async function owlBrief(sig) {
   $('#stage').classList.remove('briefing');
 }
 
-// ---- who is who (before breakfast; the menu opens it too). The fox is not on it: she is a stranger for now.
-function openWho(fromMenu) {
+// ---- who is who (04.12, ChatGPT's review, his forward: "optional, in the pause menu": no longer a stop before
+// breakfast; a character's role shows beside the name on their first line instead). The fox is not on it: she is a
+// stranger for now. Its picture: the whole breakfast table (T2), with no fox at it
+function openWho() {
   const box = $('#who'), go = $('#btnWhoGo');
-  go.textContent = fromMenu ? 'Close' : 'Got it';
-  go.onclick = fromMenu ? () => { box.hidden = true; go.onclick = null; $('#menu').hidden = false; } : null;
+  go.textContent = 'Close';
+  go.onclick = () => { box.hidden = true; go.onclick = null; $('#menu').hidden = false; };
   box.hidden = false;
   box.querySelector('.ov-card').scrollTop = 0;
-  log({ e: 'who', menu: !!fromMenu });
+  log({ e: 'who', menu: true });
 }
-async function whoCard(sig) {
-  openWho(false);
-  sfx('page');
-  try {
-    await waitClick('#btnWhoGo', sig);
-  } finally {
-    if (!sig.aborted) $('#who').hidden = true;
-  }
-  sfx('tap');
+// the name with the role on the character's first line in this run (his 03.12 point 10); line: the line being said
+function nameHtml(who, line) {
+  const met = G.met || (G.met = {});
+  if (!met[who]) met[who] = line;
+  const role = met[who] === line && ROLE[who];
+  return esc(WHO[who]) + (role ? '<span class="role"> · ' + esc(role) + '</span>' : '');
 }
 
 // ---- the reply sheet (story replies and the lesson's tries share it)
@@ -2373,9 +2544,10 @@ function openChoice(o) {
   const tok = ++choiceTok;
   box.dataset.mode = o.mode;
   box.querySelector('.av').src = 'media/img/av_' + o.who + '.jpg';
-  box.querySelector('.ch-name').textContent = WHO[o.who];
+  box.querySelector('.ch-name').innerHTML = nameHtml(o.who, o.line);
   box.querySelector('.ch-task').textContent = o.task;
-  box.querySelector('.uzbtn').hidden = o.mode !== 'try';
+  const uzb = box.querySelector('.uzbtn');
+  uzb.hidden = o.mode !== 'try';   // a story reply: shown with the first feedback
   const kl = $('#keyLine');
   kl.className = 'masked';
   kl.querySelector('.kl-text').innerHTML = '<span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="kl-note">You hear this line. You don’t read it.</span>';
@@ -2440,6 +2612,11 @@ function openChoice(o) {
       f.querySelector('.fb-en').textContent = en;
       f.querySelector('.fb-uz').textContent = uz;
       f.hidden = false;
+      uzb.hidden = false;
+    },
+    quiet() {   // the right reply in the story: the explanations go, the scene shows again
+      box.querySelector('.fb').hidden = true;
+      box.querySelector('.whisper').hidden = true;
     },
     lock(on) { locked = on; if (on) btns.forEach((x) => { x.disabled = true; }); },
     close() {
@@ -2469,13 +2646,25 @@ async function storyChoice(qid, C, sig) {
       if (ok) {
         ui.mark(k, true);
         ui.reveal();
+        ui.quiet();
         sfx('ok');
+        if (C.after) {
+          // a scene shows what the reply did (q1: the otter pours your tea, K2). The sheet goes first: on a phone it
+          // covered the lower half of the painting, where the pour is (04.12 review). The green mark stays a moment
+          await sleep(700, sig, 150);
+          ui.close();
+          cutTo(C.after);
+        }
         for (const id of C.right) await say(id, sig);
         await sleep(1200, sig, 700);
         break;
       }
       const opt = C.opts.find((x) => x[0] === k);
-      ui.mark(k, false, opt && opt[2] ? TRAP_NAMES[opt[2]] : 'Not this one');
+      const name = opt && opt[2] ? TRAP_NAMES[opt[2]] : 'Not this one';
+      ui.mark(k, false, name);
+      // 04.12 (ChatGPT's review: "must show why it is a same-word trap, allow a retry, and return to the scene")
+      const why = (C.why && C.why[k]) || ['', ''];
+      ui.fb(name, why[0], why[1], false);
       sfx('bad');
       ui.lock(true);
       for (const id of C.wrong) {
@@ -2521,30 +2710,62 @@ function askCheck(c, sig) {
     off = onAbort(sig, () => { end(); rej(ABORT); });
   });
 }
+// the four traps as a reference card: closed until the student opens it; "Hear it" plays the Owl's own line for that
+// trap and does not move the lesson on (04.12: they were four stops with a check each)
+function trapsCard() {
+  const el = h('details', { class: 'lcard traps', data: { id: 'traps' } });
+  el.innerHTML = '<summary><span class="lc-k">Look it up any time</span><h3>The four traps</h3><span class="tr-open" aria-hidden="true"></span></summary>' +
+    TRAPS.map((t) => '<div class="trap" data-id="' + t.id + '"><div class="tr-head"><b>' + t.n + ' · ' + esc(t.name) + '</b>' +
+      '<button class="tr-hear btn ghost sm" type="button"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg>Hear it</button></div>' +
+      t.html + '<p class="uz">' + esc(t.uz) + '</p></div>').join('');
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('.tr-hear');
+    if (!b) return;
+    e.preventDefault();
+    sfx('tap');
+    replayLine(b.closest('.trap').dataset.id, false);
+  });
+  el.addEventListener('toggle', () => log({ e: 'traps', open: el.open }));
+  return el;
+}
 async function owlLesson(sig) {
   const box = $('#lesson');
   const cam = box.querySelector('.ls-owl');
   if (!cam.getAttribute('src')) cam.src = 'media/video/V9.mp4';
   $('#lsCards').innerHTML = '';
+  const go = $('#btnLsGo');
+  go.hidden = true;
   box.hidden = false;
   let current = null;
   $('#btnLsReplay').onclick = () => { if (current) replayLine(current, false); };
-  // one step: its card, the Owl's words, then "Did you understand this step?" until the student says yes
+  const restartCam = () => { try { cam.currentTime = 0; const p = cam.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } };
+  // a step: its card and the Owl's words, no stop
   const step = async (c, gap) => {
     const card = lessonCard(c);
     addCard(card);
     log({ e: 'card', id: c.id });
     current = c.id;
     await say(c.id, sig, { gap });
-    while (!(await askCheck(c, sig))) {
-      card.classList.remove('again'); void card.offsetWidth; card.classList.add('again');
-      if (!G.fast) card.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest' });
-      try { cam.currentTime = 0; const p = cam.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ }
-      await say(c.id, sig, { gap });
-    }
+    return card;
   };
   try {
-    for (const c of LESSON) await step(c, 650);
+    const cards = [];
+    for (const c of LESSON) cards.push(await step(c, 650));
+    // one "Did you understand?" for the three (his 03.12 point 3: "Again" hears them again, the cards light up again)
+    while (!(await askCheck(CHECK, sig))) {
+      restartCam();
+      for (let j = 0; j < LESSON.length; j++) {
+        const card = cards[j];
+        cards.forEach((x) => x.classList.toggle('past', x !== card));
+        card.classList.remove('again'); void card.offsetWidth; card.classList.add('again');
+        if (!G.fast) card.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest' });
+        current = LESSON[j].id;
+        await say(LESSON[j].id, sig, { gap: 650 });
+      }
+    }
+    const traps = trapsCard();
+    addCard(traps);
+    log({ e: 'card', id: 'traps' });
     for (const tid of ['wx1', 'cx1']) {
       const T = TRIES[tid];
       const card = h('article', { class: 'lcard try', data: { id: T.intro } });
@@ -2556,7 +2777,13 @@ async function owlLesson(sig) {
       await tryItem(tid, T, sig);
     }
     for (const c of LESSON_END) await step(c, 700);
+    // the case work starts when the student is ready (the traps card is still there to look at first)
+    go.hidden = false;
+    if (!G.fast) go.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest' });
+    await waitClick(go, sig);
+    sfx('tap');
   } finally {
+    go.hidden = true;
     if (!sig.aborted) box.hidden = true;
   }
 }
@@ -2593,13 +2820,23 @@ async function tryItem(tid, T, sig) {
   }
 }
 
-// ---- "Where are you looking?"
+// ---- "Where are you looking?" (04.12, ChatGPT's review: "Let the player discover the clue"): the student picks
+// who to watch, the shot plays, then "What did you notice?": three short facts, one that is in the shot. "Watch again"
+// plays the shot (and his words) again, "Hint" says where to look, "Show me" gives the answer. One pick or "Show me"
+// gives the answer: never a gate. st: pick -> watch (the sheet is small while the shot plays) -> say -> done
 async function lookAround(sig) {
   const box = $('#look');
   const res = box.querySelector('.lookres');
+  const facts = box.querySelector('.lk-facts');
+  const hint = box.querySelector('.lk-hint');
+  const next = $('#btnLookNext'), again = $('#btnLookAgain'), hintB = $('#btnLookHint'), showB = $('#btnLookShow');
   res.hidden = true;
-  $('#btnLookNext').hidden = true;
+  hint.hidden = true;
+  next.hidden = true;
+  facts.innerHTML = '';
+  [again, hintB, showB].forEach((b) => { b.hidden = false; b.onclick = null; });
   $$('.lookopt', box).forEach((b) => { b.disabled = false; b.classList.remove('sel'); });
+  box.dataset.st = 'pick';
   box.hidden = false;
   dockSub(box);
   try {
@@ -2614,16 +2851,58 @@ async function lookAround(sig) {
       onAbort(sig, () => { opts.onclick = null; reject(ABORT); });
     });
     sfx('tap');
+    const L = LOOK[who];
     state.look = who;
+    state.lookSaw = null;
     save();
     log({ e: 'look', who });
     $$('.lookopt', box).forEach((b) => { b.disabled = true; b.classList.toggle('sel', b.dataset.who === who); });
-    cutTo(LOOK[who].shot);
-    res.innerHTML = '<span class="lk-lab">You watch ' + esc(WHO[who].toLowerCase()) + '</span><p>' + esc(LOOK[who].text) + '</p>';
+    box.querySelector('.lk-who').textContent = 'You watch ' + WHO[who].toLowerCase();
+    box.querySelector('.lk-say').innerHTML = esc(LOOK_SAY.q[0]) + '<span class="uz">' + esc(LOOK_SAY.q[1]) + '</span>';
+    hint.innerHTML = esc(L.hint[0]) + '<span class="uz">' + esc(L.hint[1]) + '</span>';
+    const btns = L.facts.map(([t], i) => h('button', { class: 'lkfact', type: 'button', data: { i: String(i) } }, t));
+    btns.forEach((b) => facts.append(b));
+    // the shot plays from its start; his words with it (the wolf's "…Thanks."); the sheet waits small meanwhile
+    let watching = 0;
+    const watch = async () => {
+      const my = ++watching;
+      if (box.dataset.st !== 'done') box.dataset.st = 'watch';
+      cutTo(L.shot, true);
+      if (L.line) replayLine(L.line, false);
+      await clipEnd(L.shot, sig);
+      if (my === watching && box.dataset.st === 'watch') box.dataset.st = 'say';
+    };
+    await watch();
+    const pick = await new Promise((resolve, reject) => {
+      facts.onclick = (e) => {
+        const b = e.target.closest('.lkfact');
+        if (!b || b.disabled) return;
+        resolve(+b.dataset.i);
+      };
+      showB.onclick = () => resolve(null);
+      hintB.onclick = () => { sfx('tap'); hint.hidden = false; hintB.hidden = true; log({ e: 'lookHint', who }); };
+      again.onclick = () => { sfx('tap'); log({ e: 'lookAgain', who }); watch().catch(() => {}); };
+      onAbort(sig, () => { facts.onclick = showB.onclick = hintB.onclick = again.onclick = null; reject(ABORT); });
+    });
+    facts.onclick = showB.onclick = hintB.onclick = null;
+    const right = L.facts.findIndex((f) => f[1]);
+    const ok = pick === null ? null : pick === right;
+    btns.forEach((b, i) => { b.disabled = true; if (i === right) b.classList.add('right'); if (i === pick && !ok) b.classList.add('wrong'); });
+    sfx(ok === false ? 'bad' : 'ok');
+    state.lookSaw = { i: pick, ok };
+    save();
+    log({ e: 'lookSaw', who, i: pick, ok });
+    const m = ok === null ? LOOK_SAY.shown : ok ? LOOK_SAY.right : LOOK_SAY.wrong;
+    res.innerHTML = '<span class="lk-lab">' + esc(m[0]) + '<span class="uz">' + esc(m[1]) + '</span></span><p>' + esc(L.text) + '</p><p class="uz">' + esc(L.uz) + '</p>';
     res.hidden = false;
-    $('#btnLookNext').hidden = false;
-    await waitClick('#btnLookNext', sig);
+    hintB.hidden = true;
+    showB.hidden = true;
+    box.dataset.st = 'done';
+    again.onclick = () => { sfx('tap'); log({ e: 'lookAgain', who }); cutTo(L.shot, true); if (L.line) replayLine(L.line, false); };
+    next.hidden = false;
+    await waitClick(next, sig);
   } finally {
+    again.onclick = null;
     if (!sig.aborted) { box.hidden = true; undockSub(); }
   }
 }
@@ -3009,8 +3288,18 @@ function highlightGap(s, gap) {
   }
   return out;
 }
+// the job label of three items whose set file says "asking for information (What…?)" but whose sentence asks Who…/How…
+// (04.12, ChatGPT's review, his forward: m13 item 7 asks Who…, not What…). Never quote an exam sentence in this file:
+// comments ship in the page, and the Multi-Level page must not hold exam text (t_ml_page_has_no_answers). Page-side, by
+// set:item, so the set files (and the Multi-Level exam.bin, encrypted with his key) stay as they are; answers, keys and
+// scoring are not touched. The real What… questions (m13:6, m8:4, t15:1, t17:3) keep the label
+const JOB_FIX = {
+  'm13:7': ['asking who should do the task', 'Vazifani kim bajarishi kerakligini so‘rayapti (kim?)'],
+  'm8:3': ['asking who did it (Who…?)', 'Buni kim qilganini so‘rayapti (kim?)'],
+  'm11:8': ['asking how you did it (How…?)', 'Buni qanday qilganingizni so‘rayapti (qanday?)'],
+};
 function reviewItem(tid, it, a, order) {
-  const J = DATA.exam.jobs[it.job] || [it.job, ''];
+  const J = JOB_FIX[tid + ':' + it.n] || DATA.exam.jobs[it.job] || [it.job, ''];
   const text = (k) => (it.o.find((o) => o[0] === k) || [k, ''])[1];
   const L = (k) => shownAs(order, k), W = (s) => esc(withLetters(s, order));
   const tr = a ? it.traps[a] : null;
@@ -3693,6 +3982,7 @@ function beginStop() {
   state.tries = {};
   dealStory();
   state.look = null;
+  state.lookSaw = null;
   state.inStop = true;
   state.beat = SCRIPT[0].id;
   save();
@@ -3898,7 +4188,7 @@ function wire() {
   $('#btnMenu').onclick = openMenu;
   $('#btnMenuClose').onclick = closeMenu;
   $('#btnMenuResume').onclick = closeMenu;
-  $('#btnMenuWho').onclick = () => { $('#menu').hidden = true; openWho(true); };
+  $('#btnMenuWho').onclick = () => { $('#menu').hidden = true; openWho(); };
   $('#btnMenuMap').onclick = () => { $('#menu').hidden = true; stopAll(); openMap(); };
   $('#btnMenuNotebook').onclick = () => { $('#menu').hidden = true; openNotebookView('story'); };
   $('#btnMenuPassport').onclick = () => { $('#menu').hidden = true; openPassport('story'); };

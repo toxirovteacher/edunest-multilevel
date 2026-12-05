@@ -2348,6 +2348,19 @@ body.bxfsf .bx-fsx{display:flex}
 .thar{color:var(--mute);font-weight:800}
 .thcov{font-size:12.5px;margin:10px 2px 0}
 @media (max-width:560px){.thd{padding:10px 12px 5px}.thri{padding:10px 12px}}
+
+/* Topshiriqlar in 3 parts (04.12.2026, Ustoz paneli step 3) */
+.asv{grid-template-columns:repeat(3,1fr)}
+.asv button{white-space:normal;line-height:1.2;min-height:46px}
+.asv button b{display:inline-block;margin-left:2px;font-size:12px;padding:1px 7px;border-radius:999px;background:var(--paper);color:var(--head)}
+.asv button.on b{background:rgba(255,255,255,.2);color:#fff}
+.audbox{margin-top:14px;padding:14px;border-radius:14px;background:var(--paper);border:1px solid var(--line)}
+.modal .audbox{padding:12px}
+.audbox .field{margin:0}
+.audl{margin:10px 0 12px;font-size:14px;line-height:1.45;color:var(--head)}
+.audw{color:var(--red);font-weight:800}.audok{color:var(--mute)}
+.audbox #aAdd{width:100%}
+@media(max-width:640px){.asv button{font-size:13px;padding:9px 3px}}
 /* ===== FEEL (26.11.2026): touch feedback styles; only while the engine runs on the page (html.fx) ===== */
 /* no grey tap flash (the press animation is the feedback), no double-tap zoom delay */
 html.fx{-webkit-tap-highlight-color:transparent}

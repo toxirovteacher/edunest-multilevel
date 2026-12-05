@@ -2916,6 +2916,20 @@ function tLeague(){
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go('#/teacher/s/'+encodeURIComponent(b.dataset.s)));
 }
 function stepRow(i,s){return `<div class="steprow" data-k="${i}"><span class="stn">${i+1}</span><input class="stT" placeholder="Bosqich nomi, masalan: Test ${i+1}" value="${esc(s.t||'')}" aria-label="Bosqich ${i+1} nomi"><input class="stL" placeholder="Havola (ixtiyoriy)" value="${esc(s.l||'')}" inputmode="url" aria-label="Bosqich ${i+1} havolasi"><button class="btn ghost stX" aria-label="Bosqichni o‘chirish">✕</button></div>`}
+/* ---------- Topshiriqlar in 3 parts (04.12.2026, Ustoz paneli step 3, Multi-Level only): 📚 Materiallar / 🗺️ E’lon qilingan / ＋ Yangi xarita.
+   The group is chosen right next to "E’lon qilish" (in its own window for a ready material, beside the button for a new map); the button
+   says for whom ("E’lon qilish → FARMERS") and a line says how many will see it and whether guests are included. Default: every group,
+   no guests (as the ready materials had). Nothing chosen = no publishing. The server calls are the same (addAssign groups). ---------- */
+const AUD=()=>[...GROUPS.filter(g=>g!=='GUEST'),'GUEST','ALL'];
+const audChips=()=>`<div class="gchips audch">${AUD().map(g=>`<button class="gchip ${g!=='GUEST'&&g!=='ALL'?'on':''}" data-au="${g}" aria-pressed="${g!=='GUEST'&&g!=='ALL'}">${g==='ALL'?'Hammaga (mehmonlar ham)':g==='GUEST'?'Mehmonlar':g}</button>`).join('')}</div>`;
+const audOf=box=>{const on=[...box.querySelectorAll('[data-au].on')].map(x=>x.dataset.au);return on.includes('ALL')?'ALL':on.join(',')};
+function audBind(box,upd){const bs=[...box.querySelectorAll('[data-au]')],all=bs.find(x=>x.dataset.au==='ALL');
+  bs.forEach(b=>b.onclick=()=>{if(b===all){const was=b.classList.contains('on');bs.forEach(x=>x.classList.toggle('on',x===b&&!was))}else{all.classList.remove('on');b.classList.toggle('on')}
+    bs.forEach(x=>x.setAttribute('aria-pressed',x.classList.contains('on')));upd()});upd()}
+function audTx(g){if(!g)return{b:'',l:'Kimlar ko‘rishini tanlang.'};
+  const L=g==='ALL'?null:g.split(','),gu=!L||L.includes('GUEST'),n=TD.roster.filter(s=>!L||L.includes(String(s.group).toUpperCase())).length,nm=L?L.filter(x=>x!=='GUEST'):null;
+  const b=!L?'hammaga':L.length>2?L.length+' ta guruh':L.map(x=>x==='GUEST'?'Mehmonlar':x).join(', ');
+  return{b,l:`👁 Ko‘radi: <b>${!L?'barcha guruhlar':nm.length?esc(nm.join(', ')):'faqat mehmonlar'}</b> · ${n} kishi · ${gu?'<span class="audw">⚠ mehmonlar ham ko‘radi</span>':'<span class="audok">mehmonlar ko‘rmaydi</span>'}`}}
 function tAssign(){
   const rows=tRows();
   const cnt=a=>{const who=rows.filter(x=>forGroup(a,x.s.group));const pr=id=>TD.progress[id]||{};
@@ -2928,15 +2942,14 @@ function tAssign(){
   const pub=c=>TD.assignments.find(a=>a.steps[0]&&sameL(a.steps[0].l,c.steps[0].l));
   const libHTML=G3?'':`<div class="card sec lib">
     <h3>Tayyor materiallar</h3>
-    <p class="muted" style="font-size:14px;margin:4px 0 10px">Saytga yuklangan materiallar. “E’lon qilish”ni bossangiz, o‘quvchilar sahifasida xarita bo‘lib chiqadi. Keyin pastdagi ro‘yxatdan yashirish yoki o‘chirish mumkin.</p>
-    <div class="field"><label>Kimlarga e’lon qilinsin</label><div class="gchips">${[...GROUPS.filter(g=>g!=='GUEST'),'ALL'].map(g=>`<button class="lgchip gchip ${g==='ALL'?'':'on'}" data-lg="${g}">${g==='ALL'?'Hammaga (mehmonlar ham)':g}</button>`).join('')}</div></div>
+    <p class="muted" style="font-size:14px;margin:4px 0 10px">Saytga yuklangan materiallar. “E’lon qilish”ni bossangiz, kimlarga chiqishini tanlaysiz va o‘quvchilar sahifasida xarita bo‘lib chiqadi. Yashirish yoki o‘chirish — “E’lon qilingan” bo‘limida.</p>
     <div class="liblist">${LIB.map((c,i)=>{const a=pub(c),cv=COVERS[c.cover]||{c1:'#141B2D',c2:'#E3101F'};return `<div class="libitem ${a?'on':''}">
       <span class="libsw" style="--c1:${cv.c1};--c2:${cv.c2}">${c.steps.length}</span>
       <div class="libtx"><b>${esc(c.title)}</b><small>${c.steps.length} bosqich · ${mapKmTx(c)} · ${esc(c.note)}</small><a class="liblink" href="${esc(c.steps.length>1?docHome(c.steps[0].l):c.steps[0].l)}" target="_blank" rel="noopener">Ko‘rib chiqish →</a></div>
-      ${a?`<span class="tag ok">${a.hidden?'E’lon qilingan (yashirilgan)':'✓ E’lon qilingan'}</span>`:`<button class="btn red libpub" data-lib="${i}">E’lon qilish</button>`}</div>`}).join('')}</div>
+      ${a?`<span class="tag ok">${a.hidden?'E’lon qilingan (yashirilgan)':'✓ E’lon qilingan · '+esc(a.groups==='ALL'?'hammaga':a.groups.split(',').map(x=>x==='GUEST'?'Mehmonlar':x).join(', '))}</span>`:`<button class="btn red libpub" data-lib="${i}">E’lon qilish</button>`}</div>`}).join('')}</div>
     ${LIB.some(c=>!pub(c))?`<button class="btn ghost" id="libAll" style="margin-top:12px">Hammasini e’lon qilish</button>`:''}
   </div>`;
-  $('#tBody').innerHTML=libHTML+`<div class="card sec">
+  const formHTML=`<div class="card sec">
     <h3>Yangi topshiriq (xarita)</h3>
     <p class="muted" style="font-size:14px;margin:4px 0 6px">Har bir bosqich o‘quvchi xaritasida bitta nuqta bo‘ladi. Bosqichlar ketma-ket ochiladi.</p>
     <div class="agrid">
@@ -2947,12 +2960,13 @@ function tAssign(){
       <button class="btn ghost" id="stAdd" style="margin-top:8px">+ Bosqich qo‘shish</button></div>
     <div class="agrid">
       <div class="field"><label for="aX">Har bir bosqich uchun ${XU}</label><input id="aX" type="number" min="1" max="100" value="10" inputmode="numeric">${KM_SH[0]!==KM_SH[1]?`<small class="muted">O‘quvchi bu sonning ${KM_SH[0]*2===KM_SH[1]?'yarmini':KM_SH[0]+'/'+KM_SH[1]+' qismini'} oladi: 10 → ${Math.round(10*KM_SH[0]/KM_SH[1])} ${XU} gacha</small>`:''}</div>
-      <div class="field"><label>Kimlarga</label><div class="gchips">${['ALL',...GROUPS].map(g=>`<button class="gchip ${g==='ALL'?'on':''}" data-g="${g}">${g==='ALL'?'Hammaga':g==='GUEST'?'Mehmonlar':g}</button>`).join('')}</div></div>
+      ${G3?`<div class="field"><label>Kimlarga</label><div class="gchips">${['ALL',...GROUPS].map(g=>`<button class="gchip ${g==='ALL'?'on':''}" data-g="${g}">${g==='ALL'?'Hammaga':g==='GUEST'?'Mehmonlar':g}</button>`).join('')}</div></div>`:''}
     </div>
     <div class="field"><label>Banner</label><div class="cvchips">${Object.entries(COVERS).filter(([k])=>k!=='booster'&&!/^(l[pb]|rb)\d$/.test(k)&&(G3?!/^(rp|wr|ai)/.test(k):!/^(u\d|rc)/.test(k))).map(([k,c],j)=>`<button class="cvchip ${j?'':'on'}" data-cv="${k}" style="--c1:${c.c1};--c2:${c.c2}">${c.l}</button>`).join('')}</div></div>
-    <button class="btn red big" id="aAdd" style="margin-top:14px">E’lon qilish</button>
+    ${G3?`<button class="btn red big" id="aAdd" style="margin-top:14px">E’lon qilish</button>`:`<div class="audbox" id="aAud"><div class="field"><label>Kimlarga</label>${audChips()}</div><p class="audl" id="aAudL"></p>
+      <button class="btn red big" id="aAdd">E’lon qilish</button></div>`}
   </div>
-  <h2 class="sech">Barcha topshiriqlar</h2>
+  `,listHTML=`<h2 class="sech">Barcha topshiriqlar</h2>
   <div class="alist">
     <div class="card asg main ${G3?'hide':''}"><div class="aic">📖</div><div class="atx"><div class="at">Reading Part 1 Booster</div><div class="as">30 bosqich, har doim hammaga ko‘rinadi. ${G3?'XP':'Kilometrlar'} avtomatik.</div>
       <div><span class="tag ok">${bRows.filter(x=>x.done>=BOOSTER_TESTS).length}/${bRows.length} tugatdi</span> <span class="tag">${bRows.filter(x=>x.done).length} boshladi</span></div></div></div>
@@ -2962,6 +2976,14 @@ function tAssign(){
       <div><span class="tag ok">${c.fin}/${c.tot} tugatdi</span> <span class="tag">${c.st} boshladi</span></div></div>
     <div class="abtns"><button class="btn ghost" data-hide="${a.aid}" data-h="${a.hidden?0:1}">${a.hidden?'Ko‘rsatish':'Yashirish'}</button><button class="btn ghost" data-del="${a.aid}" aria-label="O‘chirish">🗑</button></div>
   </div>`}).join('')}</div>`;
+  if(G3)$('#tBody').innerHTML=libHTML+formHTML+listHTML;
+  else{const sec=ui.asec=ui.asec||'lib',nLib=LIB.filter(c=>!pub(c)).length,nPub=TD.assignments.filter(a=>!a.hidden).length+1;
+    $('#tBody').innerHTML=`<div class="gav asv" role="tablist">${[['lib','📚 Materiallar',nLib],['pub','🗺️ E’lon qilingan',nPub],['new','＋ Yangi xarita','']].map(([k,l,n])=>`<button class="${sec===k?'on':''}" data-as="${k}" role="tab" aria-selected="${sec===k}">${l}${n!==''?` <b>${n}</b>`:''}</button>`).join('')}</div>
+    <div class="asp ${sec==='lib'?'':'hide'}" data-asp="lib">${libHTML}</div><div class="asp ${sec==='pub'?'':'hide'}" data-asp="pub">${listHTML}</div><div class="asp ${sec==='new'?'':'hide'}" data-asp="new">${formHTML}</div>`;
+    document.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{ui.asec=b.dataset.as;
+      document.querySelectorAll('[data-as]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});
+      document.querySelectorAll('[data-asp]').forEach(p=>p.classList.toggle('hide',p.dataset.asp!==ui.asec))});
+    const ab=$('#aAud');audBind(ab,()=>{const g=audOf(ab),t=audTx(g);$('#aAudL').innerHTML=t.l;$('#aAdd').textContent=g?'E’lon qilish → '+t.b:'E’lon qilish';$('#aAdd').disabled=!g})}
   const sync=()=>{ui.steps=[...document.querySelectorAll('.steprow')].map(r=>({t:r.querySelector('.stT').value,l:r.querySelector('.stL').value}))};
   const redraw=()=>{$('#stList').innerHTML=ui.steps.map((s,i)=>stepRow(i,s)).join('')};
   $('#stList').oninput=sync;
@@ -2971,23 +2993,28 @@ function tAssign(){
   const chips=(sel,attr)=>document.querySelectorAll(sel).forEach(b=>b.onclick=()=>{const all=b.dataset[attr]==='ALL';
     document.querySelectorAll(sel).forEach(x=>{if(all)x.classList.toggle('on',x===b);else if(x.dataset[attr]==='ALL')x.classList.remove('on')});
     if(!all)b.classList.toggle('on');if(!document.querySelector(sel+'.on'))document.querySelector(sel+'[data-'+attr+'="ALL"]').classList.add('on')});
-  chips('.gchip[data-g]','g');chips('.lgchip','lg');
-  const libPub=async list=>{const g=[...document.querySelectorAll('.lgchip.on')].map(x=>x.dataset.lg).join(',')||'ALL';
+  chips('.gchip[data-g]','g');
+  const libPub=async(list,g)=>{
     document.querySelectorAll('.libpub,#libAll').forEach(b=>b.disabled=true);let n=0;
     try{for(const c of list){const j=await cpost({action:'addAssign',key:U.pass,title:c.title,note:c.note,steps:c.steps,xp:c.xp,groups:g,cover:c.cover});if(!j.ok)throw 0;n++;
         if(c.steps.some(x=>isExam(x.l))){const d=examDoc(c.steps[0].l);const old=TD.assignments.filter(a=>!a.hidden&&a.steps.length>1&&a.steps.every(x=>examDoc(x.l)===d&&!isExam(x.l)));
           for(const o of old)await cpost({action:'editAssign',key:U.pass,aid:o.aid,hidden:true})}}
-      toast(n>1?n+' ta material e’lon qilindi':'E’lon qilindi')}catch(e){toast(n?n+' tasi e’lon qilindi, qolgani chiqmadi. Qayta urining.':'E’lon qilinmadi. Qayta urining.')}
+      toast((n>1?n+' ta material e’lon qilindi':'E’lon qilindi')+' — “E’lon qilingan” bo‘limida')}catch(e){toast(n?n+' tasi e’lon qilindi, qolgani chiqmadi. Qayta urining.':'E’lon qilinmadi. Qayta urining.')}
     TD=null;try{await loadT()}catch(e){}teacherHome('assign')};
-  document.querySelectorAll('.libpub').forEach(b=>b.onclick=()=>libPub([LIB[+b.dataset.lib]]));
-  const la=$('#libAll');if(la)la.onclick=()=>{const todo=LIB.filter(c=>!pub(c));modal(`<h3>${todo.length} ta materialni e’lon qilasizmi?</h3><p class="muted" style="margin-top:6px">${todo.map(c=>esc(c.title)).join(', ')}.</p>`,[{t:'Bekor qilish'},{t:'E’lon qilish',cls:'red',f:()=>libPub(todo)}])};
+  const pubAsk=list=>{modal(`<h3>${list.length>1?list.length+' ta materialni e’lon qilasizmi?':'“'+esc(list[0].title)+'”ni e’lon qilish'}</h3>${list.length>1?`<p class="muted" style="margin-top:6px">${list.map(c=>esc(c.title)).join(', ')}.</p>`:''}
+      <div class="field audbox" style="margin-top:12px"><label>Kimlarga</label>${audChips()}<p class="audl" id="mAudL"></p></div>`,
+      [{t:'Bekor qilish'},{t:'E’lon qilish',cls:'red',keep:true,f:async()=>{const g=audOf($('.modal-bg'));if(!g)return false;await libPub(list,g)}}]);
+    const mb=$('.modal-bg'),go=mb.querySelector('[data-i="1"]');
+    audBind(mb,()=>{const g=audOf(mb),t=audTx(g);$('#mAudL').innerHTML=t.l;go.textContent=g?'E’lon qilish → '+t.b:'E’lon qilish';go.disabled=!g})};
+  document.querySelectorAll('.libpub').forEach(b=>b.onclick=()=>pubAsk([LIB[+b.dataset.lib]]));
+  const la=$('#libAll');if(la)la.onclick=()=>pubAsk(LIB.filter(c=>!pub(c)));
   $('#aAdd').onclick=async()=>{sync();const t=$('#aT').value.trim();if(!t){toast('Nomini yozing');$('#aT').focus();return}
     const steps=ui.steps.map((s,i)=>{let l=s.l.trim();if(l&&!/^https?:\/\//.test(l)&&!/^(mashq|viewer|grammar)\.html#/.test(l))l='https://'+l;return{t:s.t.trim()||('Bosqich '+(i+1)),l}}).filter((s,i)=>s.t||s.l);
-    const g=[...document.querySelectorAll('.gchip[data-g].on')].map(x=>x.dataset.g).join(',')||'ALL';
-    $('#aAdd').disabled=true;$('#aAdd').textContent='E’lon qilinmoqda…';
+    const g=G3?[...document.querySelectorAll('.gchip[data-g].on')].map(x=>x.dataset.g).join(',')||'ALL':audOf($('#aAud'));if(!g){toast('Kimlarga ekanini tanlang');return}
+    const aTx=$('#aAdd').textContent;$('#aAdd').disabled=true;$('#aAdd').textContent='E’lon qilinmoqda…';
     const cover=(document.querySelector('.cvchip.on')||{}).dataset?.cv||'';
     try{const j=await cpost({action:'addAssign',key:U.pass,title:t,note:$('#aN').value.trim(),steps,xp:+$('#aX').value||10,groups:g,cover});if(!j.ok)throw 0;
-      ui.steps=null;toast('E’lon qilindi');TD=null;await loadT();teacherHome('assign')}catch(e){toast('E’lon qilinmadi. Qayta urining.');$('#aAdd').disabled=false;$('#aAdd').textContent='E’lon qilish'}};
+      ui.steps=null;ui.asec='pub';toast('E’lon qilindi');TD=null;await loadT();teacherHome('assign')}catch(e){toast('E’lon qilinmadi. Qayta urining.');$('#aAdd').disabled=false;$('#aAdd').textContent=aTx}};
   document.querySelectorAll('[data-hide]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await cpost({action:'editAssign',key:U.pass,aid:b.dataset.hide,hidden:b.dataset.h==='1'});TD=null;await loadT();teacherHome('assign')}catch(e){toast('Xatolik')}});
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>modal('<h3>Topshiriqni o‘chirasizmi?</h3><p class="muted" style="margin-top:6px">O‘quvchilar uni boshqa ko‘rmaydi va bu topshiriq uchun olingan '+(G3?'XP':'kilometrlar')+' hisobdan chiqadi.</p>',
     [{t:'Bekor qilish'},{t:'O‘chirish',cls:'red',f:async()=>{try{await cpost({action:'editAssign',key:U.pass,aid:b.dataset.del,remove:true});TD=null;await loadT();teacherHome('assign')}catch(e){toast('Xatolik')}}}]));

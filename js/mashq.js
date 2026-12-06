@@ -623,10 +623,10 @@ function renderWrite(){
   document.querySelectorAll('[data-ai]').forEach(b=>{const i=b.dataset.ai,host=document.querySelector(`[data-ar="${i}"]`);
     const prev=(WR.ai||{})[i];if(prev&&prev.r){aiResult(host,prev.r,prev.x,aOpts(i));again(b)}
     b.onclick=async()=>{const text=((WR.t||{})[i]||'').trim();
-      if(wcount(text)<10){host.innerHTML=`<div class="aierr">${AI_ERR.short}</div>`;return}
+      if(wcount(text)<10){host.innerHTML=`<div class="aierr" role="alert">${AI_ERR.short}</div>`;return}
       const q=aiTask(i);b.disabled=true;const stop=aiLoading(host);
       const j=await aiCheck(q.type,q.task,text,H.d+':'+SEC.id+':'+i);stop();b.disabled=false;
-      if(!j||!j.ok){host.innerHTML=`<div class="aierr">${esc(AI_ERR[j&&j.error]||AI_ERR.fail)}</div>`;return}
+      if(!j||!j.ok){host.innerHTML=`<div class="aierr" role="alert">${esc(AI_ERR[j&&j.error]||AI_ERR.fail)}</div>`;return}
       WR.ai=WR.ai||{};WR.ai[i]={r:j.r,x:text,at:Date.now()};save();aiResult(host,j.r,text,aOpts(i));again(b);
       host.firstElementChild.scrollIntoView({behavior:'smooth',block:'start'})}});
   foot();
@@ -710,7 +710,7 @@ async function aiShare(r,o){   // o (optional): {kind, title, big, unit, crit}
   x.fillStyle=lvColor(r.level);x.beginPath();x.roundRect?x.roundRect(80,560,330,70,35):x.rect(80,560,330,70);x.fill();x.fillStyle='#141B2D';x.font=F(800,36);x.fillText('Daraja: '+lvShort(r.level),110,607);
   C.forEach(([k,n],i)=>{const y=700+i*62,v=(r.scores||{})[k]||0;x.fillStyle='rgba(255,255,255,.85)';x.font=F(600,30);x.fillText(n,80,y);
     x.fillStyle='rgba(255,255,255,.18)';x.fillRect(560,y-22,360,16);x.fillStyle=critColor(v);x.fillRect(560,y-22,36*v,16);x.fillStyle='#fff';x.font=F(700,30);x.fillText(v+'/10',940,y)});
-  x.fillStyle='rgba(255,255,255,.55)';x.font=F(500,26);x.fillText('Taxminiy AI bahosi · toxirovteacher.github.io/edunest-multilevel',80,1030);
+  x.fillStyle='rgba(255,255,255,.8)';x.font=F(700,28);x.fillText('Taxminiy AI bahosi · rasmiy imtihon natijasi emas',80,1010);x.fillStyle='rgba(255,255,255,.55)';x.font=F(500,26);x.fillText('toxirovteacher.github.io/edunest-multilevel',80,1050);
   const blob=await new Promise(res=>cv.toBlob(res,'image/png'));const file=new File([blob],o.kind?'EDUNEST-speaking-natija.png':'EDUNEST-writing-natija.png',{type:'image/png'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'EDUNEST '+(o.kind||'AI Writing')+' natijam'});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
@@ -900,7 +900,7 @@ function spResult(host,r,opts){
     ${(r.better||[]).length?`<div class="sec"><h4>Darajani oshiruvchi namunalar</h4><button class="tgl" type="button">Namuna javoblarni ko‘rish</button><div class="spb" hidden>${r.better.map(b=>`<div class="msent"><p class="mo">Q${b.q}: ${esc((qs[b.q-1]||'').slice(0,160))}</p><p class="mn">${esc(b.answer)}</p></div>`).join('')}</div></div>`:''}
     ${r.plan_uz?`<div class="sec"><h4>Mashq rejasi</h4><p class="sum">${esc(r.plan_uz)}</p></div>`:''}
     <div class="sec acts"><button type="button" class="ashare">Natijani ulashish</button>${opts.onAgain?'<button type="button" class="aredo">Qayta urinish</button>':''}${opts.onOther?'<button type="button" class="anext">Boshqa qism</button>':''}</div>
-    <p class="note">Bu AI bahosi — taxminiy. Ovozingiz saqlanmaydi; matn (transkript) ustozingizga ko‘rinadi.</p></div>`;
+    <p class="note">Bu AI bahosi — taxminiy, rasmiy imtihon natijasi emas. Ovozingiz EDUNEST’da saqlanmaydi; matn (transkript) va natija saqlanadi va ustozingizga ko‘rinadi.</p></div>`;
   host.querySelectorAll('mark[data-mi]').forEach(mk=>mk.onclick=()=>{});
   const tg=host.querySelector('.tgl');if(tg)tg.onclick=()=>{tg.nextElementSibling.hidden=false;tg.remove()};
   const sb=host.querySelector('.ashare');sb.onclick=async()=>{sb.disabled=true;try{await aiShare(r,{kind:'AI Speaking',title:P.n,big:r.pct,unit:'%',crit:SP_C})}finally{sb.disabled=false}};
@@ -915,20 +915,26 @@ function speakPage(){
   const pick=()=>{stopRun();run=null;
     M.innerHTML=`<div class="aip"><div class="aihero sp"><h1>AI Speaking yordamchi</h1><p>Imtihondagidek gapiring — AI ovozingizni tinglaydi, transkript qiladi, 4 mezon bo‘yicha baholaydi va har bir xatoni o‘zbekcha tushuntiradi.</p>
       <div class="feat"><span>Savollar ovozli o‘qiladi</span><span>Tayyorgarlik va javob taymeri</span><span>Transkript + xatolar</span><span>Namuna javoblar</span></div></div>
+      <details class="namuna" id="snam"><summary>🎙️ Namuna: javobni rivojlantirish</summary><div class="nmb">
+        <p class="nmk">Misol uchun yozilgan transkript (haqiqiy o‘quvchi javobi emas). Bu yerda hech narsa yozib olinmaydi va AI chaqirilmaydi.</p>
+        <div class="nmr bad"><span class="nml">Qisqa</span><p lang="en">I prefer the bus. It is cheap.</p></div>
+        <div class="nmr good"><span class="nml">Rivoj­langan</span><p lang="en">I prefer the bus <mark>because it is cheap and I can use the travel time well</mark>. <mark>For example, every morning I read my English notes on the bus, so the trip to school is never wasted.</mark></p></div>
+        <p class="nmw">Birinchi belgilangan qism — <b>sabab</b> (<span lang="en">because…</span>), ikkinchisi — <b>shaxsiy misol</b> (<span lang="en">For example…</span>). Shunday qilib 2 ta qisqa gap to‘liq javobga aylanadi.</p>
+        <p class="nmt"><b>Endi siz:</b> o‘zingizdan bitta misol qo‘shing — avtobusda nima qilasiz yoki boshqa transportni nega tanlaysiz?</p></div></details>
       <button type="button" class="spmock" id="smock"><span class="tyh"><i class="tyl">A2 → C1</i><em>≈ 12 daqiqa · 8 ta javob</em></span><b>🎓 To‘liq mock imtihon</b><small>4 qism ketma-ket, xuddi imtihondagidek: savollar ovozli o‘qiladi, tayyorgarlik va javob vaqti avtomatik. Oxirida umumiy ball va har bir qism tahlili.</small></button>
       <div class="spparts">${['1.1','1.2','2','3'].map(k=>`<button type="button" class="sppart" data-p="${k}"><span class="tyh"><i class="tyl">${SP_P[k].lv}</i><em>${SP_P[k].t}</em></span><b>${SP_P[k].n}</b><small>${SP_P[k].d}</small></button>`).join('')}</div>
-      <div class="aistep" id="shs" hidden><h2>Mening natijalarim</h2><div id="sres"></div><div class="aihist" id="shl"></div></div>
-      <p class="whint">Mikrofon kerak. Ovozingiz faqat baholash uchun AI'ga yuboriladi va hech qayerda saqlanmaydi. Matn (transkript) va natija ustozingizga ko‘rinadi.</p></div>`;
+      <div class="aistep" id="shs" hidden><h2>Mening natijalarim <small class="muted2">· taxminiy AI baholari</small></h2><div id="sres"></div><div class="aihist" id="shl"></div></div>
+      <p class="whint">Mikrofon kerak. Ovoz faqat javob paytida yozib olinadi. Ovozingiz EDUNEST’da saqlanmaydi — u faqat baholash uchun Google Gemini AI’ga yuboriladi. Matn (transkript) va natija saqlanadi va ustozingizga ko‘rinadi. Natija — taxminiy AI bahosi, rasmiy imtihon natijasi emas.</p></div>`;
     document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>intro(b.dataset.p));$('#smock').onclick=mockIntro;hist()};
-  const bankErr=()=>{M.innerHTML=`<div class="aip"><div class="aistep"><div class="aierr">Savollar yuklanmadi. Internetni tekshirib, sahifani yangilang.</div><button class="spback" type="button" id="sbk">← Orqaga</button></div></div>`;$('#sbk').onclick=pick};
+  const bankErr=()=>{M.innerHTML=`<div class="aip"><div class="aistep"><div class="aierr" role="alert">Savollar yuklanmadi. Internetni tekshirib, sahifani yangilang.</div><button class="spback" type="button" id="sbk">← Orqaga</button></div></div>`;$('#sbk').onclick=pick};
   const intro=async part=>{stopRun();try{await spLoad()}catch(e){bankErr();return}const set=spPick(part);spPreload(set);
     run={part,set,steps:spSteps(part,set),i:0,ans:[]};const P=SP_P[part];
     M.innerHTML=`<div class="aip"><div class="aistep"><h2>${esc(P.n)} <i class="tyl">${P.lv}</i></h2><div class="sptips">${P.tip.map(t=>`<p>› ${esc(t)}</p>`).join('')}</div>
       <p class="sub2">${esc(P.t)}. Savollar ovoz bilan o‘qiladi, so‘ng signal chalinadi va yozib olish boshlanadi. Tinch joyda bo‘ling. Javob paytida telefonni qulflamang va boshqa ilovaga o‘tmang — aks holda ovoz yozilmaydi.</p>
-      <button class="aib" type="button" id="sgo">🎙️ Boshlash</button><button class="spback" type="button" id="sbk">← Boshqa qismni tanlash</button><div id="smsg"></div></div></div>`;
+      <p class="aidisc">Ovoz faqat javob paytida yozib olinadi. Ovozingiz EDUNEST’da saqlanmaydi — u faqat baholash uchun Google Gemini AI’ga yuboriladi. Matn (transkript) va natija saqlanadi va ustozingizga ko‘rinadi. Natija — taxminiy AI bahosi, rasmiy imtihon natijasi emas.</p><button class="aib" type="button" id="sgo">🎙️ Boshlash</button><button class="spback" type="button" id="sbk">← Boshqa qismni tanlash</button><div id="smsg"></div></div></div>`;
     $('#sbk').onclick=pick;$('#sgo').onclick=async()=>{const b=$('#sgo');b.disabled=true;
       try{if(!navigator.mediaDevices||!window.MediaRecorder)throw new Error('nosupport');await spMic();step()}
-      catch(e){b.disabled=false;$('#smsg').innerHTML=`<div class="aierr">${e&&e.message==='nosupport'?'Bu brauzer ovoz yozishni qo‘llab-quvvatlamaydi. Chrome yoki Safari’ning yangi versiyasini oching.':spMicErr(e)}</div>`}}};
+      catch(e){b.disabled=false;$('#smsg').innerHTML=`<div class="aierr" role="alert">${e&&e.message==='nosupport'?'Bu brauzer ovoz yozishni qo‘llab-quvvatlamaydi. Chrome yoki Safari’ning yangi versiyasini oching.':spMicErr(e)}</div>`}}};
   const frame=(phase,big,sub,btn)=>{const s=run.steps[run.i];
     M.innerHTML=`<div class="aip"><div class="spbar">${run.steps.map((_,j)=>`<i class="${j<run.i?'ok':j===run.i?'on':''}"></i>`).join('')}</div>
       <div class="aistep"><small class="spk">${run.mock?'To‘liq mock · ':''}${esc(SP_P[run.part].n)} · ${run.steps.length>1?`savol ${run.i+1} / ${run.steps.length}`:'monolog'}</small>
@@ -954,21 +960,21 @@ function speakPage(){
   const review=()=>{spMicOff();spWake(false);const quiet=run.ans.map((a,j)=>(!a.b64||a.rms<.004||a.sec<2)?j+1:0).filter(Boolean),hid=run.ans.map((a,j)=>a.hid&&quiet.indexOf(j+1)<0?j+1:0).filter(Boolean);
     M.innerHTML=`<div class="aip"><div class="spbar">${run.steps.map(()=>'<i class="ok"></i>').join('')}</div><div class="aistep"><h2>✅ Hammasi yozib olindi</h2>
       ${run.ans.map((a,j)=>`<div class="sprow"><em>Q${j+1}</em>${a.url?`<audio controls preload="none" src="${a.url}"></audio>`:''}<span>${Math.round(a.sec)} s</span></div>`).join('')}
-      ${quiet.length?`<div class="aierr">${quiet.map(n=>'Q'+n).join(', ')} — ovozingiz deyarli eshitilmadi. Qayta yozib olishni tavsiya qilamiz.</div>`:''}
-      ${hid.length?`<div class="aierr">${hid.map(n=>'Q'+n).join(', ')} — yozib olish paytida ekran o‘chdi yoki boshqa ilovaga o‘tildi, javob to‘liq yozilmagan bo‘lishi mumkin. Yozuvni tinglab ko‘ring; kerak bo‘lsa, qayta yozib oling.</div>`:''}
+      ${quiet.length?`<div class="aierr" role="alert">${quiet.map(n=>'Q'+n).join(', ')} — ovozingiz deyarli eshitilmadi. Qayta yozib olishni tavsiya qilamiz.</div>`:''}
+      ${hid.length?`<div class="aierr" role="alert">${hid.map(n=>'Q'+n).join(', ')} — yozib olish paytida ekran o‘chdi yoki boshqa ilovaga o‘tildi, javob to‘liq yozilmagan bo‘lishi mumkin. Yozuvni tinglab ko‘ring; kerak bo‘lsa, qayta yozib oling.</div>`:''}
       <button class="aib" type="button" id="sgr">${AI_ICON} AI bilan baholash</button><button class="spback" type="button" id="sre">↻ Qayta yozib olish</button><div id="sout"></div></div></div>`;
     $('#sre').onclick=()=>{const p=run.part,st=run.set;run={part:p,set:st,steps:spSteps(p,st),i:0,ans:[]};spMic().then(step).catch(()=>intro(p))};
     $('#sgr').onclick=async()=>{const b=$('#sgr'),host=$('#sout');b.disabled=true;$('#sre').hidden=true;
       const stop=aiLoading(host);host.querySelector('b').textContent='Ovozingiz tinglanmoqda…';
       const j=await aiSpeak(run.part,run.steps.map((s,k)=>({q:s.q,a:run.ans[k].b64,sec:Math.round(run.ans[k].sec)})));stop();
-      if(!j||!j.ok){b.disabled=false;$('#sre').hidden=false;host.innerHTML=`<div class="aierr">${esc(AI_ERR[j&&j.error]||AI_ERR.fail)}</div>`;return}
+      if(!j||!j.ok){b.disabled=false;$('#sre').hidden=false;host.innerHTML=`<div class="aierr" role="alert">${esc(AI_ERR[j&&j.error]||AI_ERR.fail)}</div>`;return}
       const p=run.part,urls=run.ans.map(a=>a.url);M.innerHTML='<div class="aip"><div id="sfin"></div></div>';
       spResult($('#sfin'),j.r,{urls,onAgain:()=>intro(p),onOther:pick});scrollTo({top:0})}};
   async function hist(){
     try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),20000);
       const j=await (await fetch(CLOUD_URL+'?action=aihist&id='+encodeURIComponent(SESSION.id)+'&t='+encodeURIComponent(SESSION.t),{signal:ctl.signal})).json();
       if(!j||!j.ok||!$('#shl'))return;
-      if(!j.on)$('#sres').innerHTML=`<div class="aierr">${AI_ERR.off}</div>`;
+      if(!j.on)$('#sres').innerHTML=`<div class="aierr" role="alert">${AI_ERR.off}</div>`;
       const C=j.checks.filter(c=>/^S/.test(c.type)&&c.r);if(!C.length){if(!j.on)$('#shs').hidden=false;return}$('#shs').hidden=false;
       $('#shl').innerHTML=C.map((c,i)=>`<button type="button" data-h="${i}"><span class="hl" style="background:${lvColor(c.level)}">${esc(lvShort(c.level))}</span><span class="hx"><b>${esc((SP_P[c.type.slice(1)]||{n:c.type}).n)} · ${c.r.pct}%</b><small>${esc(new Date(c.at).toLocaleString())} · ${c.words} so‘z</small></span></button>`).join('');
       document.querySelectorAll('#shl [data-h]').forEach(b=>b.onclick=()=>{const c=C[+b.dataset.h];M.innerHTML='<div class="aip"><div id="sfin"></div></div>';spResult($('#sfin'),c.r,{onAgain:()=>intro(c.type.slice(1)),onOther:pick});scrollTo({top:0})});
@@ -982,10 +988,10 @@ function speakPage(){
       <p>› 4 qism ketma-ket: Part 1.1 → 1.2 → 2 → 3, xuddi haqiqiy imtihondagidek.</p><p>› Savollar ovoz bilan o‘qiladi, signaldan keyin javob yozib olinadi. Vaqt tugasa, keyingi savol avtomatik boshlanadi.</p>
       <p>› Imtihon orasida to‘xtab qolmang — tinch joyda, mikrofonni tekshirib boshlang. Telefonni qulflamang va boshqa ilovaga o‘tmang — aks holda ovoz yozilmaydi.</p><p>› Oxirida AI 4 qismni ham tekshiradi: umumiy ball (75 dan), daraja va har bir qism tahlili.</p></div>
       <p class="sub2">Taxminan 12 daqiqa · 8 ta javob · har safar yangi savollar</p>
-      <button class="aib" type="button" id="mgo">🎙️ Imtihonni boshlash</button><button class="spback" type="button" id="sbk">← Orqaga</button><div id="smsg"></div></div></div>`;
+      <p class="aidisc">Ovoz faqat javob paytida yozib olinadi. Ovozingiz EDUNEST’da saqlanmaydi — u faqat baholash uchun Google Gemini AI’ga yuboriladi. Matn (transkript) va natija saqlanadi va ustozingizga ko‘rinadi. Natija — taxminiy AI bahosi, rasmiy imtihon natijasi emas.</p><button class="aib" type="button" id="mgo">🎙️ Imtihonni boshlash</button><button class="spback" type="button" id="sbk">← Orqaga</button><div id="smsg"></div></div></div>`;
     $('#sbk').onclick=pick;$('#mgo').onclick=async()=>{const b=$('#mgo');b.disabled=true;
       try{if(!navigator.mediaDevices||!window.MediaRecorder)throw new Error('nosupport');await spMic();mock={parts,k:0,done:[],res:{}};mockPart()}
-      catch(e){b.disabled=false;$('#smsg').innerHTML=`<div class="aierr">${e&&e.message==='nosupport'?'Bu brauzer ovoz yozishni qo‘llab-quvvatlamaydi. Chrome yoki Safari’ning yangi versiyasini oching.':spMicErr(e)}</div>`}}};
+      catch(e){b.disabled=false;$('#smsg').innerHTML=`<div class="aierr" role="alert">${e&&e.message==='nosupport'?'Bu brauzer ovoz yozishni qo‘llab-quvvatlamaydi. Chrome yoki Safari’ning yangi versiyasini oching.':spMicErr(e)}</div>`}}};
   const mockBar=()=>`<div class="spbar">${mock.parts.map((_,j)=>`<i class="${j<mock.k?'ok':j===mock.k?'on':''}"></i>`).join('')}</div>`;
   const mockPart=async()=>{const p=mock.parts[mock.k],me={part:p.part,set:p.set,steps:spSteps(p.part,p.set),i:0,ans:[],mock:true};run=me;
     M.innerHTML=`<div class="aip">${mockBar()}<div class="aistep spnext"><small class="spk">To‘liq mock · ${mock.k+1} / 4</small><h2>${esc(SP_P[p.part].n)}</h2><p class="sub2">${esc(SP_P[p.part].t)}</p></div>
@@ -998,15 +1004,15 @@ function speakPage(){
     const quiet=[],hid=[];mock.done.forEach(d=>d.ans.forEach((a,j)=>{if(!a.b64||a.rms<.004||a.sec<2)quiet.push(d.part+' Q'+(j+1));else if(a.hid)hid.push(d.part+' Q'+(j+1))}));
     M.innerHTML=`<div class="aip"><div class="spbar">${mock.parts.map(()=>'<i class="ok"></i>').join('')}</div><div class="aistep"><h2>✅ Imtihon tugadi — hammasi yozib olindi</h2>
       ${mock.done.map(d=>`<small class="spk" style="margin-top:12px">${esc(SP_P[d.part].n)}</small>${d.ans.map((a,j)=>`<div class="sprow"><em>Q${j+1}</em>${a.url?`<audio controls preload="none" src="${a.url}"></audio>`:''}<span>${Math.round(a.sec)} s</span></div>`).join('')}`).join('')}
-      ${quiet.length?`<div class="aierr">${quiet.join(', ')} — ovozingiz deyarli eshitilmadi. Shu qismlar past baholanishi mumkin.</div>`:''}
-      ${hid.length?`<div class="aierr">${hid.join(', ')} — yozib olish paytida ekran o‘chdi yoki boshqa ilovaga o‘tildi, javob to‘liq yozilmagan bo‘lishi mumkin.</div>`:''}
+      ${quiet.length?`<div class="aierr" role="alert">${quiet.join(', ')} — ovozingiz deyarli eshitilmadi. Shu qismlar past baholanishi mumkin.</div>`:''}
+      ${hid.length?`<div class="aierr" role="alert">${hid.join(', ')} — yozib olish paytida ekran o‘chdi yoki boshqa ilovaga o‘tildi, javob to‘liq yozilmagan bo‘lishi mumkin.</div>`:''}
       <button class="aib" type="button" id="mgr">${AI_ICON} AI bilan baholash (4 qism)</button><button class="spback" type="button" id="mre">↻ Yangi savollar bilan qaytadan</button><div id="sout"></div></div></div>`;
     $('#mre').onclick=()=>{if(confirm('Yozilganlar o‘chadi. Yangi mock boshlansinmi?'))mockIntro()};$('#mgr').onclick=mockGrade};
   const mockGrade=async()=>{const b=$('#mgr'),host=$('#sout');b.disabled=true;$('#mre').hidden=true;
     for(let i=0;i<mock.done.length;i++){const d=mock.done[i];if(mock.res[d.part])continue;
       const stop=aiLoading(host);host.querySelector('b').textContent=`${SP_P[d.part].n} tekshirilmoqda (${i+1}/4)…`;
       const j=await aiSpeak(d.part,d.steps.map((s,k)=>({q:s.q,a:d.ans[k].b64,sec:Math.round(d.ans[k].sec)})));stop();
-      if(!j||!j.ok){b.disabled=false;b.innerHTML=AI_ICON+' Qolgan qismlarni tekshirish';host.innerHTML=`<div class="aierr">${esc(SP_P[d.part].n)}: ${esc(AI_ERR[j&&j.error]||AI_ERR.fail)} Tekshirilgan qismlar saqlanib qoldi.</div>`;return}
+      if(!j||!j.ok){b.disabled=false;b.innerHTML=AI_ICON+' Qolgan qismlarni tekshirish';host.innerHTML=`<div class="aierr" role="alert">${esc(SP_P[d.part].n)}: ${esc(AI_ERR[j&&j.error]||AI_ERR.fail)} Tekshirilgan qismlar saqlanib qoldi.</div>`;return}
       mock.res[d.part]=j.r}
     mockResult()};
   const mockResult=()=>{const R=mock.done.map(d=>mock.res[d.part]),n=R.length,sum=f=>R.reduce((s,r)=>s+(+f(r)||0),0);
@@ -1016,7 +1022,7 @@ function speakPage(){
         <p>4 qism o‘rtachasi · ${sum(r=>r.words)} so‘z aytildi</p></div>${aiRadar({scores:sc},SP_C)}</div>
       <div class="sec"><h4>Qismlar bo‘yicha</h4><div class="mkparts">${mock.done.map((d,i)=>`<button type="button" class="mkp" data-i="${i}"><span class="hl" style="background:${lvColor(R[i].level)}">${esc(lvShort(R[i].level))}</span><span><b>${esc(SP_P[d.part].n)}</b><small>${R[i].score75}/75 · ${R[i].pct}%</small></span><em>Batafsil →</em></button>`).join('')}</div></div>
       <div class="sec acts"><button type="button" class="aredo" id="mnew">Yangi mock</button><button type="button" class="anext" id="mback">Bosh menyu</button></div>
-      <p class="note">Bu AI bahosi — taxminiy (4 qism ballarining o‘rtachasi). Ovozingiz saqlanmaydi; transkript ustozingizga ko‘rinadi.</p></div></div>`;
+      <p class="note">Bu AI bahosi — taxminiy (4 qism ballarining o‘rtachasi), rasmiy imtihon natijasi emas. Ovozingiz EDUNEST’da saqlanmaydi; har bir qismning transkripti va natijasi saqlanadi va ustozingizga ko‘rinadi.</p></div></div>`;
     $('#mnew').onclick=mockIntro;$('#mback').onclick=pick;
     document.querySelectorAll('.mkp').forEach(b=>b.onclick=()=>{const d=mock.done[+b.dataset.i];
       M.innerHTML='<div class="aip"><button class="spback" type="button" id="mres" style="margin:0 0 10px">← Umumiy natija</button><div id="sfin"></div></div>';$('#mres').onclick=mockResult;
@@ -1052,28 +1058,34 @@ function aiPage(){
   $('#main').innerHTML=`<div class="aip">
     <div class="aihero"><h1>AI Writing yordamchi</h1><p>Xat yoki esseingizni yozing — AI uni Multi-Level mezonlari bo‘yicha tekshiradi, har bir xatoni o‘zbekcha tushuntiradi va yaxshilangan variantini ko‘rsatadi.</p>
       <div class="feat"><span>Imtihon ballari: 15 · 20 · 40</span><span>5 mezon</span><span>Taxminiy daraja: B1 · B2 · C1</span><span>Xatolar + tushuntirish</span><span>Yaxshilangan variant</span></div></div>
+    <details class="namuna" id="anam"><summary>📝 Namuna: so‘rovni xushmuomala yozish</summary><div class="nmb">
+      <p class="nmk">Tayyor misol — bu yerda hech narsa yuborilmaydi va AI chaqirilmaydi.</p>
+      <div class="nmr bad"><span class="nml">Oldin</span><p lang="en"><del>I want that you send me the timetable.</del></p></div>
+      <div class="nmr good"><span class="nml">Keyin</span><p lang="en"><ins>Could you send me the timetable?</ins></p></div>
+      <p class="nmw">Nega yaxshiroq: <span lang="en">«I want that you…»</span> ingliz tilida noto‘g‘ri tuzilma va buyruqdek eshitiladi. <span lang="en">«Could you…?»</span> — xushmuomala so‘rov, rasmiy xatda ham, norasmiy xatda ham mos.</p>
+      <p class="nmt"><b>Endi siz:</b> <span lang="en">«Send me the price list.»</span> so‘rovini xushmuomala qilib qayta yozing.</p></div></details>
     <div class="aistep"><h2><i>1</i>Topshiriq turi</h2><div class="aitypes">${['1.1','1.2','2'].map(k=>`<button type="button" data-ty="${k}" aria-pressed="${D.type===k}"><span class="tyh"><i class="tyl">${AI_T[k].lv}</i><em>${AI_T[k].max} ball</em></span><b>${k==='2'?'Part 2':'Task '+k}</b><small>${desc[k]}</small></button>`).join('')}</div></div>
     <div class="aistep"><h2><i>2</i>Topshiriq matni</h2><textarea class="tsk" id="atk" placeholder="Savolni yoki vaziyatni shu yerga yozing (masalan, kelgan xat va savol). AI javobingiz topshiriqqa mosligini shunga qarab tekshiradi."></textarea></div>
     <div class="aistep"><h2><i>3</i>Sizning javobingiz</h2><textarea class="ans" id="atx" placeholder="Javobingizni ingliz tilida yozing…" autocapitalize="sentences" spellcheck="false"></textarea>
       <div class="wbar"><span class="wc" id="awc">0 so‘z</span><span id="atg"></span><button type="button" class="aiclr" id="aclr">Tozalash</button></div>
       <button class="aib" type="button" id="ago">${AI_ICON} AI bilan tekshirish</button><div id="ares"></div></div>
-    <div class="aistep" id="ahs" hidden><h2>Mening natijalarim</h2><div id="ain"></div><div class="aihist" id="ahl"></div></div>
-    <p class="whint">Tekshirish uchun faqat topshiriq va javobingiz AI'ga yuboriladi (ismingiz emas). Natijalarni ustozingiz ham ko‘radi.</p></div>`;
+    <div class="aistep" id="ahs" hidden><h2>Mening natijalarim <small class="muted2">· taxminiy AI baholari</small></h2><div id="ain"></div><div class="aihist" id="ahl"></div></div>
+    <p class="whint">Tekshirish uchun faqat topshiriq va javobingiz Google Gemini AI’ga yuboriladi (ismingiz emas). Javobingiz va natija saqlanadi va ustozingizga ko‘rinadi. Natija — taxminiy AI bahosi, rasmiy imtihon natijasi emas.</p></div>`;
   const tk=$('#atk'),tx=$('#atx'),host=$('#ares'),go=$('#ago');tk.value=D.task||'';tx.value=D.text||'';
   const upd=()=>{const t=AI_T[D.type],n=wcount(tx.value);$('#awc').textContent=n+' so‘z';$('#awc').classList.toggle('in',n>=t.lo&&n<=t.hi);$('#atg').textContent='Maqsad: '+t.lo+'–'+t.hi+' so‘z'};
   document.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{D.type=b.dataset.ty;document.querySelectorAll('[data-ty]').forEach(x=>x.setAttribute('aria-pressed',x===b));sv();upd()});
   tk.oninput=()=>{D.task=tk.value;sv()};tx.oninput=()=>{D.text=tx.value;sv();upd()};upd();
   $('#aclr').onclick=()=>{if((tk.value.trim()||tx.value.trim())&&wcount(tx.value)>15&&D.lc!==tx.value.trim()&&!confirm('Yozganlaringiz o‘chiriladi. Tozalaysizmi?'))return;clearAll()};
   go.onclick=async()=>{const text=tx.value.trim();
-    if(wcount(text)<10){host.innerHTML=`<div class="aierr">${AI_ERR.short}</div>`;return}
+    if(wcount(text)<10){host.innerHTML=`<div class="aierr" role="alert">${AI_ERR.short}</div>`;return}
     go.disabled=true;const stop=aiLoading(host);const j=await aiCheck(D.type,tk.value.trim(),text,'ai-page');stop();go.disabled=false;
-    if(!j||!j.ok){host.innerHTML=`<div class="aierr">${esc(AI_ERR[j&&j.error]||AI_ERR.fail)}</div>`;return}
+    if(!j||!j.ok){host.innerHTML=`<div class="aierr" role="alert">${esc(AI_ERR[j&&j.error]||AI_ERR.fail)}</div>`;return}
     D.lc=text;sv();aiResult(host,j.r,text,opts);go.classList.add('again');go.innerHTML=AI_ICON+' Tuzatib, qayta tekshirish';host.firstElementChild.scrollIntoView({behavior:'smooth',block:'start'});hist()};
   async function hist(){
     try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),20000);
       const j=await (await fetch(CLOUD_URL+'?action=aihist&id='+encodeURIComponent(SESSION.id)+'&t='+encodeURIComponent(SESSION.t),{signal:ctl.signal})).json();
       if(!j||!j.ok)return;
-      if(!j.on){go.disabled=true;if(!host.firstElementChild)host.innerHTML=`<div class="aierr">${AI_ERR.off}</div>`}
+      if(!j.on){go.disabled=true;if(!host.firstElementChild)host.innerHTML=`<div class="aierr" role="alert">${AI_ERR.off}</div>`}
       j.checks=j.checks.filter(c=>!/^S/.test(c.type));   // speaking checks live on the speaking page
       if(!j.checks.length)return;$('#ahs').hidden=false;$('#ain').innerHTML=aiInsights(j.checks);
       $('#ahl').innerHTML=j.checks.map((c,i)=>`<button type="button" data-h="${i}"><span class="hl" style="background:${lvColor(c.level)}">${esc(lvShort(c.level))}</span><span class="hx"><b>${esc(AI_T[c.type]?AI_T[c.type].n:c.type)} · ${aiPts(c.r||{score75:c.score})}</b><small>${esc(new Date(c.at).toLocaleString())} · ${c.words} so‘z${c.task?' · '+esc(c.task.slice(0,60)):''}</small></span></button>`).join('');

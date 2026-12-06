@@ -2285,6 +2285,14 @@ body.bxfsf .bx-fsx{display:flex}
 .bx:has(.bx-clk){padding-bottom:150px}
 .bx-tmc .tq{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}.bx-tmc td.c{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:560px){.bx-fsb span{display:none}.bx-fsb{padding:0 10px}.bx-clk{gap:2px 10px;font-size:12.5px}.bx-clk .fr{display:none}}
+
+/* 04.12.2026: the Reyting rules bar + the brief rules pop-up (blurred background) */
+.lgrb{width:100%;text-align:left;font:inherit;cursor:pointer;margin:0 0 14px}.lgrb .dx-ic{background:#2F6BFF;font-size:24px}.lgrb:hover{border-color:#2F6BFF}
+.modal-bg.mblur{background:rgba(20,27,45,.38);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+.mrules .modal{max-width:460px}.rp-h{margin:0 0 14px;font:800 20px/1.25 Onest,sans-serif;color:var(--head)}
+.rp-l{list-style:none;margin:0;padding:0;display:grid;gap:11px}.rp-l li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start}
+.rp-l li span{font-size:19px;line-height:1.35}.rp-l li p{margin:0;font-size:15px;line-height:1.45}.rp-n{margin:14px 0 0;font-size:13.5px}
+
 /* 04.12.2026: the bottom bar for ticked students (Ustoz paneli): its ghost buttons had the white card background under white text */
 .rs-bulk .btn.ghost{background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.4);color:#fff}.rs-bulk .btn.ghost:hover{background:rgba(255,255,255,.18);border-color:#fff}
 
@@ -2373,6 +2381,14 @@ body.dark .aitop{background:#3a1a1d;color:#ffb3b8}body.dark .aitop.on{background
 .aicnt{font-size:13.5px;margin:0 0 10px}
 .aikpi{margin-top:16px}
 @media(max-width:640px){.aiflt .tfil input{min-width:0;flex:1 1 100%}.aiflt .tfil select{flex:1 1 40%;min-width:0}}
+/* 06.12.2026 (his "look how much space is taken until the sayyora"): Multi-Level home = the hero (no extra line), "Keyingi qadam",
+   the two AI tools as one short row, then the planet; Xatolarim, "Bu hafta" and "Ko‘nikmalarim" are in the Tahlil tab */
+.aipair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.aipair .aicard.ai2{margin:0;padding:12px;gap:10px;border-radius:18px;min-width:0}
+.aicard.ai2 .aicon{width:38px;height:38px;border-radius:12px;font-size:20px}.aicard.ai2 .aicon svg{width:22px;height:22px}
+.aicard.ai2 b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aicard.ai2 small{font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .sth .sth-lv:last-child{margin-bottom:0}
 /* ===== FEEL (26.11.2026): touch feedback styles; only while the engine runs on the page (html.fx) ===== */
 /* no grey tap flash (the press animation is the feedback), no double-tap zoom delay */
 html.fx{-webkit-tap-highlight-color:transparent}

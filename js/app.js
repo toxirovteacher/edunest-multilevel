@@ -1353,7 +1353,9 @@ function drawMe(){
   if(tab==='liga'&&!G3)bindLg();
   if(tab==='profil')bindProf();
   if(tab==='tahlil')bindTahlil();
-  if(tab==='home'&&!G3&&P.ai)aiSumLoad(6*36e5).then(s=>{const g=$('#dskG');if(s&&g&&ui.stab==='home')g.innerHTML=skTiles(P)});   /* Writing / Speaking tiles: AI checks at most every 6 hours */
+  if(tab==='tahlil'&&!G3&&P.ai)aiSumLoad(6*36e5).then(s=>{const g=$('#dskG');if(s&&g&&ui.stab==='tahlil')g.innerHTML=skTiles(P)});   /* Writing / Speaking tiles: AI checks at most every 6 hours */
+  const lrb=$('#lgRules');if(lrb)lrb.onclick=()=>{sfx('open');rulesPop(P)};   /* Reyting: the rules bar (04.12.2026) */
+  if(tab==='liga'&&ui.toRules&&lrb){ui.toRules=0;setTimeout(()=>rulesPop(P),300)}   /* "Qoidalarni ko‘rish" / "Qoidalar": the rules pop-up */
   if(tab==='liga'&&ui.toRules){ui.toRules=0;const x=$('#xpRules');if(x)setTimeout(()=>x.scrollIntoView({block:'start',behavior:'smooth'}),350)}   /* "Qoidalarni ko‘rish" (the km2 card) */
   const xo=$('#xpnOk');if(xo){const seen=()=>{store(ST+'km1:'+U.id,'1');store(ST+'xpv7:'+U.id,'1');if(xo.dataset.k)store(ST+xo.dataset.k+':'+U.id,'1')};xo.onclick=()=>{sfx('tap');seen();const c=xo.closest('.xpnew');if(c)c.remove()};
     const xm=$('#xpnMore');if(xm)xm.addEventListener('click',()=>{seen();if(xm.dataset.rules)ui.toRules=1})}
@@ -1412,6 +1414,8 @@ function wsmPop(n){if(ui.wsmPop||!P||!wsmFor(P)||wsmSt(P)==='done'||!location.ha
   ui.wsmPop=1;const h=wsmSt(P)==='half';
   modal(`<h3>📝 29/11/2026 Mock test</h3><p><b>Writing &amp; Speaking</b> · faqat bir marta topshiriladi.</p><p class="muted">${h?'Writing qismi qabul qilindi. Endi Speaking qismini topshiring: ≈12 daqiqa, mikrofon kerak.':'Ustoz siz uchun Writing va Speaking mock testini ochdi: avval Writing (60 daqiqa), keyin Speaking (≈12 daqiqa). Tinch joyda, mikrofon bilan boshlang.'}</p>`,
     [{t:'Keyinroq'},{t:h?'Davom ettirish':'Boshlash',cls:'red',f:()=>{location.href='wsm.html'}}])}
+/* 06.12.2026 (his "look how much space is taken until the sayyora"): on Multi-Level the hero has no extra line under its bar
+   and the two AI cards are one short row (Xatolarim, "Bu hafta", "Ko‘nikmalarim" are in the Tahlil tab since Task B) */
 function homeHTML(p){
   const s=p.student,rk=myRank(p),T=tracks(p),lv=stLevel(p.xp.T);
   const all=T.reduce((a,t)=>a+t.total,0),dn=T.reduce((a,t)=>a+t.done,0),pc=all?Math.round(dn/all*100):0;
@@ -1429,13 +1433,13 @@ function homeHTML(p){
       <div><b>${dn}<i>/${all}</i></b><span>bosqich</span></div></div>
     <div class="sth-lv"><div><span class="sth-lvb">${lv.ic} ${lv.n}</span><small>${lv.next?`Keyingi daraja “${lv.next}” — yana ${lv.need} ${XU}`:'Eng yuqori daraja!'}</small></div>
       <div class="lvbar"><b style="width:${lv.pct}%"></b></div></div>
-    <div class="sth-cta"><em>${!rk?'':rk.me.r===1?(p.xp.T?'🏆 Siz guruhda birinchisiz!':G3?'⚡ Birinchi XP’ni hozir oling':'⚡ Birinchi kilometrni hozir bosib o‘ting'):`🎯 Keyingi o‘ringa ${rk.gap} ${XU} qoldi`}</em>
-      ${G3&&nx?`<a class="btn big sth-go" href="${nxHref}">${nx.done?'Davom etish':'Boshlash'} <span>→</span><small>${esc(nx.title)}</small></a>`:''}</div>
+    ${G3?`<div class="sth-cta"><em>${!rk?'':rk.me.r===1?(p.xp.T?'🏆 Siz guruhda birinchisiz!':G3?'⚡ Birinchi XP’ni hozir oling':'⚡ Birinchi kilometrni hozir bosib o‘ting'):`🎯 Keyingi o‘ringa ${rk.gap} ${XU} qoldi`}</em>
+      ${G3&&nx?`<a class="btn big sth-go" href="${nxHref}">${nx.done?'Davom etish':'Boshlash'} <span>→</span><small>${esc(nx.title)}</small></a>`:''}</div>`:''}
   </section>
   ${wsmCard(p)}${pf2Card(p)}${xpNewCard(p)}${G3?'':todoHTML(p,T)+dashHTML(p,T)}
   ${s.type!=='guest'&&p.tgBot&&!s.tg?`<button class="tglink" id="tgLink">${TGI}<span><b>Telegram’ni ulang</b><small>Keyingi safar parolsiz, bir bosishda kirasiz</small></span><em>Ulash</em></button>`:''}
-  ${!G3&&p.ai?`<a class="aicard" href="mashq.html#ai"><span class="aicon">${AI_SVG}</span><span class="aitx"><b>AI Writing yordamchi</b><small>Xat va esselaringizni AI tekshiradi: ball, daraja, har bir xato o‘zbekcha tushuntirish bilan</small></span><em>Ochish</em></a>
-  <a class="aicard sp" href="mashq.html#speak"><span class="aicon">🎙️</span><span class="aitx"><b>AI Speaking yordamchi</b><small>Imtihondagidek gapiring: AI tinglaydi, transkript qiladi va 4 mezon bo‘yicha baholaydi</small></span><em>Ochish</em></a>`:''}
+  ${!G3&&p.ai?`<div class="aipair"><a class="aicard ai2" href="mashq.html#ai"><span class="aicon">${AI_SVG}</span><span class="aitx"><b>AI Writing</b><small>Xat va esse tekshiruvi</small></span></a>
+  <a class="aicard sp ai2" href="mashq.html#speak"><span class="aicon">🎙️</span><span class="aitx"><b>AI Speaking</b><small>Gapiring, AI baholaydi</small></span></a></div>`:''}
   ${homeView()==='list'?`<div class="vtogrow"><h2 class="sech">Barcha topshiriqlar</h2>${viewTog('list')}</div>`+listHTML(p,T):globeHTML(p,T)}`;
 }
 /* one assignment card (the same in the list and in the globe's panel) */
@@ -1603,7 +1607,10 @@ function todoHTML(p,T){if(!hwOn(p))return '';const L=p.todo||[],q=qarzOf(p);if(!
     ${L.length?`<div class="dt-l">${L.map(x=>tkRow(p,x,T)).join('')}</div>`:''}
     ${q?`<p class="dt-q"><b>Qarz: ${q} ${XU}</b> — yangi kilometrlar avval qarzni to‘laydi. Vazifalarni vaqtida bajaring!</p>`:''}
     <p class="dt-r">Muddatida bajarsangiz — ${hwPrize(p)?'vazifadagi '+XU+' sizniki':'odatdagi '+XU}. Bajarilmasa — ${hwPen(p)} baravar jarima, ${hwBack(p)} kun ichida bajarsangiz yarmi qaytadi. <a href="#/me/liga" data-hwr>Qoidalar</a></p></section>`}
-function dashHTML(p,T){return nextHTML(p,T)+xatoCard()+weekHTML(p)+`<section class="dsk" aria-label="Ko‘nikmalarim"><div class="dsk-h"><h2>Ko‘nikmalarim</h2><a href="#/me/tahlil">Batafsil tahlil <span aria-hidden="true">→</span></a></div><div class="dsk-g" id="dskG">${skTiles(p)}</div></section>`}
+/* 04.12.2026 (his "WE DON'T NEED THOSE IN THE FIRST TAB ... move those to tahlil tab"): the home keeps only "Keyingi qadam";
+   Xatolarim, "Bu hafta" and "Ko‘nikmalarim" are at the top of the Tahlil tab (its tiles also lead to each skill below them) */
+function dashHTML(p,T){return nextHTML(p,T)}
+function sklHTML(p){return `<section class="dsk" aria-label="Ko‘nikmalarim"><div class="dsk-h"><h2>Ko‘nikmalarim</h2></div><div class="dsk-g" id="dskG">${skTiles(p)}</div></section>`}
 
 /* ---------- the "Tahlil" tab ---------- */
 const PARTN={L:{1:'Qisqa javoblar',2:'Bo‘sh joylar (eslatma)',3:'Gapiruvchilar',4:'Xarita',5:'Uch parcha (test)',6:'Ma’ruza: bo‘sh joylar'},
@@ -1653,8 +1660,7 @@ function tlAiHTML(k,p){const s=aiSum(),x=aiSkSum(s,k),wrap=h=>`<section class="c
 function tahlilHTML(p){const d=skData(p),T=tracks(p);
   const extra=['G','V'].map(k=>{const e=d[k].ex;if(!e.length)return '';const pc=avgOf(e.slice(-10).map(pctOf));
     return `<div class="tlx"><span><b>${SKN[k]}</b><small>${e.length} ta tekshirilgan mashq · oxirgi ${Math.min(10,e.length)} tasining o‘rtachasi</small></span>${barHTML(pc)}<em>${pc}%</em></div>`}).join('');
-  return `<h1 class="pgh">Tahlil</h1><p class="muted lgsub">Barcha raqamlar faqat sizning natijalaringizdan hisoblanadi.</p>${xatoCard()}
-    <nav class="tl-nav" aria-label="Ko‘nikmalar">${SK.map(([k,n])=>`<a href="#/me/tahlil/${k}" style="--sc:${SKC[k]}"><span class="dsi" aria-hidden="true">${SKI[k]}</span>${n}</a>`).join('')}</nav>
+  return `<h1 class="pgh">Tahlil</h1><p class="muted lgsub">Barcha raqamlar faqat sizning natijalaringizdan hisoblanadi.</p>${xatoCard()}${weekHTML(p)}${sklHTML(p)}
     ${tlSkillHTML('L',d.L,T)}${tlSkillHTML('R',d.R,T)}<div id="tlAi">${tlAiHTML('W',p)}${tlAiHTML('S',p)}</div>
     ${extra?`<section class="card tls tlq"><div class="tls-h"><div><h2>Qo‘shimcha</h2><small>grammatika va lug‘at mashqlari</small></div></div>${extra}</section>`:''}`}
 function bindTahlil(){const k=ui.tlSkill;if(k){const el=$('#tl-'+k);if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}),60)}
@@ -2076,8 +2082,8 @@ function liga2HTML(p){const w=lgWeek(p),k=w&&store(ST+'lgv:'+(U&&U.id))!=='t'?'w
   const tabs=w?`<div class="seg lgseg" role="tablist" aria-label="Reyting davri">${[['w','Bu hafta'],['t','Umumiy']].map(([v,l])=>`<button type="button" role="tab" data-lgv="${v}" class="${k===v?'on':''}" aria-selected="${k===v}">${l}</button>`).join('')}</div>`:'';
   return `<h1 class="pgh">Reyting</h1>
   <p class="muted lgsub">${esc(p.student.type==='guest'?'Mehmonlar':p.student.group)} guruhi. ${fairOn(p)?'Kilometrlar faqat to‘g‘ri javoblar uchun beriladi.':'Kilometrlar Booster testlari va topshiriqlar uchun beriladi.'}${w?' Har dushanba yangi haftalik poyga boshlanadi.':''}</p>
-  ${lgTrack(R,k,w,tabs)}${lgMe(R,k,p,w)}${k==='w'?lgLast(R,w):''}${lgList(R,k)}
-  ${fairOn(p)?xpRulesHTML(p):xpOldHTML(p)}`}
+  ${fairOn(p)?rulesBar():''}${lgTrack(R,k,w,tabs)}${lgMe(R,k,p,w)}${k==='w'?lgLast(R,w):''}${lgList(R,k)}
+  ${fairOn(p)?'':xpOldHTML(p)}`}
 /* the fair XP rules (Multi-Level, api v7, 30.11.2026): the same numbers as fair.ts on the server */
 function xpRulesHTML(p){const r=p.rules||{};
   return `<div class="card xprule" id="xpRules"><b>Kilometrlar qanday yig‘iladi</b>
@@ -2093,6 +2099,24 @@ function xpRulesHTML(p){const r=p.rules||{};
     <p><b>Qarz:</b> km 0 dan pastga tushmaydi: qolgani “qarz” bo‘ladi va yangi km avval qarzni to‘laydi. Hafta poygasi har dushanba yangidan boshlanadi.</p>`:''}
     <p><b>Ketma-ket kirgan kunlar uchun sovg‘a:</b> ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} km — har biri faqat bir marta.</p>
     <p class="muted">Oldingi natijalar ham shu qoidalar bilan qayta hisoblangan.</p></div>`}
+
+/* 04.12.2026 (his "the rules in the Reyting are so much ... need to be brief ... a small bar ... a pop up and the background is blurred"):
+   the Reyting (Multi-Level) shows a bar; it opens the rules in a few short lines (the same numbers as fair.ts). The details of each kind of
+   test stay in the pop-up of its map step ("Ochish" / "Boshlash"), which every student sees before a test */
+const rulesBar=()=>`<button type="button" class="card dxato lgrb" id="lgRules"><span class="dx-ic" aria-hidden="true">📋</span><span class="dx-t"><b>Reyting qoidalari</b><small>Kilometrlar qanday yig‘iladi — qisqa qilib</small></span><span class="dx-go"><span>Ochish</span><i aria-hidden="true">→</i></span></button>`;
+function rulesPop(p){const r=p.rules||{},L=[
+    ['✅','Km faqat <b>to‘g‘ri javoblar</b> uchun beriladi va faqat <b>birinchi urinish</b> hisoblanadi.'],
+    ['🔁','Qayta ishlash — mashq uchun: km o‘zgarmaydi.'],
+    ['📝',`Mashq, grammatika, Listening booster: kamida <b>${passPc(p,0)}</b> to‘g‘ri bo‘lsa km olasiz.`],
+    ['🎯',r.mock>0?`Mock test: har bir to‘g‘ri javob — <b>${r.mock} km</b> (kamida ${passPc(p,1)} to‘g‘ri bo‘lsa).`:`Mock test: to‘g‘ri javoblarga qarab 75 km gacha (kamida ${passPc(p,1)} to‘g‘ri bo‘lsa).`],
+    ...(v9(p)?[['📖','Dars, so‘z ro‘yxati va izohlar: km berilmaydi.'],['✍️',`Yozish: km AI bahosiga qarab (kamida ${aiPass(p)}/${aiOf(p)}).`]]:[]),
+    ...(r.real?[['⏳','Savollarning yarmidan kamiga javob berilgan urinish hisoblanmaydi.']]:[]),
+    ...(hwOn(p)?[['📌',`Vazifa muddatida bajarilmasa — vazifa km’ining ${hwPen(p)} baravari ayriladi.`]]:[]),
+    ['🔥',`Ketma-ket kirgan kunlar uchun sovg‘a (bir marta): ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} km.`],
+    ['🏁','Hafta poygasi har dushanba yangidan boshlanadi.']];
+  modal(`<h3 class="rp-h">📋 Reyting qoidalari</h3><ul class="rp-l">${L.map(([i,t])=>`<li><span aria-hidden="true">${i}</span><p>${t}</p></li>`).join('')}</ul>
+    <p class="muted rp-n">Har bir testning qisqa qoidasi uni ochishdan oldin ham ko‘rsatiladi.</p>`,[{t:'Tushunarli',cls:'red'}]);
+  const bg=[...document.querySelectorAll('.modal-bg')].pop();if(bg)bg.classList.add('mblur','mtall','mrules')}
 
 /* ================= PROFILE (Multi-Level, 25.11.2026): avatar + frame, days in a row, gifts, graphs ================= */
 const AVS={fox:['🦊','#FFE3D1','Tulki'],lion:['🦁','#FFF0C2','Sher'],tiger:['🐯','#FFE6CC','Yo‘lbars'],panda:['🐼','#E6E9EF','Panda'],koala:['🐨','#E3E8F0','Koala'],owl:['🦉','#EFE2D3','Boyqush'],

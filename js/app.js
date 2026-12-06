@@ -2827,9 +2827,9 @@ function tList(rows,guests){
       <input type="checkbox" class="rs-ck" data-ck="${esc(x.s.id)}" ${sel.has(x.s.id)?'checked':''} aria-label="${esc(x.s.name)} ni tanlash">
       <div class="sav avw">${avHTML((TD.av||{})[x.s.id],x.s.name,frOf((TD.fr||{})[x.s.id],x.xp),'sm',(TD.ph||{})[x.s.id])}</div>
       <div class="sn"><b>${esc(x.s.name)}${isNewS(x.s)?'<span class="rs-new">YANGI</span>':''}</b><small>${guests?(x.s.joined?'kelgan: '+new Date(x.s.joined).toLocaleDateString('en-GB'):'mehmon'):`ID ${esc(x.s.id)}, ${esc(x.s.group)}, ${x.s.hasPin?'parol bor':x.s.tg?'Telegram':'<span class="nopin">hali kirmagan</span>'}${x.s.tgu?', '+esc(x.s.tgu):x.s.tg?', Telegram ✓':''}`}</small></div>
-      <div class="sp2"><b>${x.xp} ${XU}</b><small>${x.rank?x.rank+'-o‘rin':''}</small></div>
-      <div class="sp2 ${G3?'hide':''}"><b>${x.done}/${BOOSTER_TESTS}</b><div class="minibar"><b style="width:${x.done/BOOSTER_TESTS*100}%"></b></div><small>Booster</small></div>
-      <div class="sp2"><b>${x.sdone}/${x.stot}</b><small>bosqichlar</small></div>
+      <div class="sp2${G3?'':' s-km'}"><b>${x.xp} ${XU}</b><small>${x.rank?x.rank+'-o‘rin':''}</small></div>
+      <div class="sp2 ${G3?'hide':'s-bo'}"><b>${x.done}/${BOOSTER_TESTS}</b><div class="minibar"><b style="width:${x.done/BOOSTER_TESTS*100}%"></b></div><small>Booster</small></div>
+      <div class="sp2${G3?'':' s-st'}"><b>${x.sdone}/${x.stot}</b><small>bosqichlar</small></div>
       ${guests?'':`<div class="sp2 sact"><b><span class="${x.ac.today?'tdy':''}" title="ketma-ket kunlar">🔥 ${x.ac.cur}</span> · ${x.ac.d7}/7 kun</b><small>${x.ac.last?esc(agoUz(x.ac.last)):'hali kirmagan'}${x.rs.n?` · <span class="pc ${pcCls(x.rs.acc)}">${x.rs.acc}%</span> (${x.rs.n})`:''}</small></div>`}
       <div class="sbtns">${x.s.phone&&x.s.phone.length===9?`<a class="btn ghost call" href="${tel(x.s.phone)}" aria-label="Qo‘ng‘iroq ${phoneNice(x.s.phone)}">📞<span>${phoneNice(x.s.phone)}</span></a>`:''}<button class="btn ghost" data-ed="${esc(x.s.id)}" aria-label="${esc(x.s.name)}: tahrirlash">✎</button><button class="btn navy" data-s="${esc(x.s.id)}">Profil</button></div>
     </div>`).join(''):'<p class="muted empty">Bu yerda hali hech kim yo‘q.</p>';
@@ -2840,11 +2840,11 @@ function tList(rows,guests){
     document.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>{f.g=b.dataset.fg;draw()});
     bulk();if(LC&&!guests)LC.sync(r.map(x=>x.s));
   };
-  $('#tBody').innerHTML=`${guests||G3||!TD.phw?'':`<a class="phline" href="#/teacher/photos">📷 ${TD.phw} ta yangi rasm <span>Ko‘rish →</span></a>`}${guests?'':'<div class="rs-chips" id="rsChips"></div>'}<div class="tfil">
+  $('#tBody').innerHTML=`${guests||G3||!TD.phw?'':`<a class="phline" href="#/teacher/photos">📷 ${TD.phw} ta yangi rasm <span>Ko‘rish →</span></a>`}${G3?'':'<div class="tlw">'}${guests?'':'<div class="rs-chips" id="rsChips"></div>'}<div class="tfil">${G3?'':'<div class="tfq">'}
     <input id="tQ" placeholder="Ism, ID yoki telefon" value="${esc(f.q)}" aria-label="Qidirish">
     <select id="tS" aria-label="Tartib"><option value="xp">${XU} bo‘yicha</option><option value="name" ${f.sort==='name'?'selected':''}>Ism bo‘yicha</option><option value="new" ${f.sort==='new'?'selected':''}>Yangi qo‘shilganlar</option><option value="done" ${f.sort==='done'?'selected':''}>Booster bo‘yicha</option><option value="last" ${f.sort==='last'?'selected':''}>Oxirgi faollik</option><option value="act" ${f.sort==='act'?'selected':''}>Eng faollar (7 kun)</option><option value="acc" ${f.sort==='acc'?'selected':''}>O‘rtacha natija</option><option value="lazy" ${f.sort==='lazy'?'selected':''}>Uzoq kirmaganlar</option></select>
-    ${guests?'':'<button class="btn red" id="tImp">+ O‘quvchi qo‘shish</button>'}${guests||!LC?'':LC.btn('list')}
-  </div><div id="tTbl" class="slist"></div><div class="rs-bulk" id="rsBulk" hidden></div>`;
+    ${G3?'':'</div><div class="tfb">'}${guests?'':'<button class="btn red" id="tImp">+ O‘quvchi qo‘shish</button>'}${guests||!LC?'':LC.btn('list')}${G3?'':'</div>'}
+  </div><div id="tTbl" class="slist"></div><div class="rs-bulk" id="rsBulk" hidden></div>${G3?'':'</div>'}`;   /* .tlw/.tfq/.tfb: on a phone the list comes right after search (step 5, 06.12.2026) */
   $('#tQ').oninput=e=>{f.q=e.target.value;draw()};$('#tS').onchange=e=>{f.sort=e.target.value;draw()};
   if($('#tImp'))$('#tImp').onclick=()=>addStudentBox();
   draw();

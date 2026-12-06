@@ -2389,6 +2389,20 @@ body.dark .aitop{background:#3a1a1d;color:#ffb3b8}body.dark .aitop.on{background
 .aicard.ai2 b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .aicard.ai2 small{font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st .sth .sth-lv:last-child{margin-bottom:0}
+/* Ustoz "O‘quvchilar" on a phone (step 5, 06.12.2026): group chips in one sliding row, search + sort on one row, the list right after,
+   the add / cards buttons under the list; each row: name, buttons, 3 equal numbers, activity; nothing wider than the screen */
+.tfq{display:flex;gap:10px;flex:1 1 420px;min-width:0}.tfq input{flex:1;min-width:0}.tfb{display:flex;gap:10px;flex-wrap:wrap}
+@media (max-width:760px){
+ .tlw{display:flex;flex-direction:column}.tlw>.tfil{display:contents}.tlw .tfb{order:1;margin-top:12px}.tlw .tfb .btn{min-height:42px;font-size:14px;padding:8px 14px}
+ .tlw .tfq{flex:none;margin-bottom:12px}.tfq input{padding:11px 12px}.tfq select{flex:0 0 auto;max-width:42%;padding:11px 8px;font-size:15px}
+ .rs-chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -2px 12px;padding:0 2px 4px;scrollbar-width:none}.rs-chips::-webkit-scrollbar{display:none}.rs-chip{flex:none;min-height:38px}
+ .srow.rsrow,.srow.rsrow.wact{grid-template-columns:24px repeat(6,minmax(0,1fr));grid-template-areas:"c a n n n n n" "c b b b b b b" "c p1 p1 p2 p2 p3 p3";gap:10px 8px;padding:12px}
+ .srow.rsrow.wact{grid-template-areas:"c a n n n n n" "c b b b b b b" "c p1 p1 p2 p2 p3 p3" "c x x x x x x"}
+ .srow.rsrow>*{min-width:0}.srow.rsrow .rs-ck{grid-area:c;align-self:start;margin-top:12px}.srow.rsrow .sav{grid-area:a}.srow.rsrow .sn{grid-area:n}
+ .srow.rsrow .s-km{grid-area:p1}.srow.rsrow .s-bo{grid-area:p2}.srow.rsrow .s-st{grid-area:p3}.srow.rsrow .sact{grid-area:x}
+ .srow.rsrow .sbtns{grid-area:b}.srow.rsrow .sbtns .btn{min-height:42px}.srow.rsrow .sbtns .btn.navy{flex:1}
+ .srow.rsrow .sn b{overflow-wrap:anywhere}.srow.rsrow .sn small{overflow-wrap:anywhere}
+}
 /* ===== FEEL (26.11.2026): touch feedback styles; only while the engine runs on the page (html.fx) ===== */
 /* no grey tap flash (the press animation is the feedback), no double-tap zoom delay */
 html.fx{-webkit-tap-highlight-color:transparent}

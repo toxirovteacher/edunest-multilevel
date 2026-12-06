@@ -817,6 +817,16 @@ async function spMic(){if(SPS&&SPS.active&&!(spIOS()&&SPS.getAudioTracks().some(
   SPS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return SPS}
 function spMicOff(){try{if(SPS)SPS.getTracks().forEach(t=>t.stop())}catch(e){}SPS=null}
 addEventListener('pagehide',spMicOff);
+/* 06.12.2026 (his "students are complaining that the speaking AI is not working properly"): a phone locks its screen after 30-60 s
+   without a touch, and a locked or hidden page loses its microphone, so long answers (Part 2, Part 3, the full mock) came out silent.
+   While a part runs the screen is kept on (Screen Wake Lock: Chrome 84+, Safari 16.4+; taken again when the page comes back), and an
+   answer recorded while the page was hidden is named before it is sent. */
+let SPW=null,SPWon=false,SPhid=false;
+function spWake(on){SPWon=on;if(!on){const l=SPW;SPW=null;try{if(l)l.release().catch(()=>{})}catch(e){}return}
+  if(SPW||!navigator.wakeLock||document.hidden)return;
+  try{navigator.wakeLock.request('screen').then(l=>{if(!SPWon||SPW){l.release().catch(()=>{});return}SPW=l;l.addEventListener('release',()=>{if(SPW===l)SPW=null})}).catch(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)SPhid=true;else if(SPWon)spWake(true)});
+addEventListener('pagehide',()=>spWake(false));
 /* 02.12.2026 (his iPhone report: "one of the common problems among my students who are using their iphone, ios 26"): an iPhone or
    iPad has no 🔒 button for a site's microphone, and iOS 26 can keep the microphone blocked after an audio-system reset until the
    browser is closed (WebKit bug 319706). There the red box gives the steps that work + the error code; elsewhere the old text. */
@@ -859,7 +869,16 @@ async function aiSpeak(part,items){
   if(!SESSION||!SESSION.t)return {ok:false,error:'auth'};
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),240000);
   try{const r=await fetch(CLOUD_URL,{method:'POST',body:JSON.stringify({action:'aispeak',id:SESSION.id,t:SESSION.t,part,items}),signal:ctl.signal});return await r.json()}
-  catch(e){return {ok:false,error:'net'}}finally{clearTimeout(tm)}
+  catch(e){clearTimeout(tm);const f=await spSaved(part,items);return f?{ok:true,r:f}:{ok:false,error:'net'}}finally{clearTimeout(tm)}
+}
+/* 06.12.2026: a 2-5 MB upload on a phone network can lose the answer although the server marked and saved the part. Then the
+   history is asked once for this very attempt (the same part, the same questions and the same seconds) and its result is shown. */
+async function spSaved(part,items){
+  try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000),n=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,600);
+    const j=await (await fetch(CLOUD_URL+'?action=aihist&id='+encodeURIComponent(SESSION.id)+'&t='+encodeURIComponent(SESSION.t),{signal:ctl.signal})).json();clearTimeout(t);
+    const want=items.map(it=>n(it.q)).join('\n'),secs=items.map(it=>Math.max(0,Math.min(300,Math.round(+it.sec||0)))).join(',');
+    const c=j&&j.ok&&(j.checks||[]).find(c=>c.type==='S'+part&&c.r&&Array.isArray(c.r.qs)&&c.r.qs.map(n).join('\n')===want&&(c.r.secs||[]).join(',')===secs&&Math.abs(Date.now()-c.at)<6*3600000);
+    return c?c.r:null}catch(e){return null}
 }
 function spResult(host,r,opts){
   opts=opts||{};const P=SP_P[String(r.type||'').slice(1)]||{n:'Speaking'},li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');
@@ -892,7 +911,7 @@ function speakPage(){
   $('#ttl').textContent='AI Speaking yordamchi';$('#sub').textContent='Multi-Level · Speaking tekshiruvi';document.title='EDUNEST · AI Speaking yordamchi';
   $('#back').textContent='← Bosh sahifa';$('#back').href='./#/me';$('#jump').hidden=true;$('#foot').hidden=true;
   const M=$('#main');let run=null;   // run = {part, set, steps, i, ans[], rec, timer, stopped}
-  const stopRun=()=>{if(!run)return;run.stopped=true;clearInterval(run.timer);try{speechSynthesis.cancel()}catch(e){}if(run.rec)run.rec.stop().catch(()=>{});spMicOff()};
+  const stopRun=()=>{spWake(false);if(!run)return;run.stopped=true;clearInterval(run.timer);try{speechSynthesis.cancel()}catch(e){}if(run.rec)run.rec.stop().catch(()=>{});spMicOff()};
   const pick=()=>{stopRun();run=null;
     M.innerHTML=`<div class="aip"><div class="aihero sp"><h1>AI Speaking yordamchi</h1><p>Imtihondagidek gapiring — AI ovozingizni tinglaydi, transkript qiladi, 4 mezon bo‘yicha baholaydi va har bir xatoni o‘zbekcha tushuntiradi.</p>
       <div class="feat"><span>Savollar ovozli o‘qiladi</span><span>Tayyorgarlik va javob taymeri</span><span>Transkript + xatolar</span><span>Namuna javoblar</span></div></div>
@@ -905,7 +924,7 @@ function speakPage(){
   const intro=async part=>{stopRun();try{await spLoad()}catch(e){bankErr();return}const set=spPick(part);spPreload(set);
     run={part,set,steps:spSteps(part,set),i:0,ans:[]};const P=SP_P[part];
     M.innerHTML=`<div class="aip"><div class="aistep"><h2>${esc(P.n)} <i class="tyl">${P.lv}</i></h2><div class="sptips">${P.tip.map(t=>`<p>› ${esc(t)}</p>`).join('')}</div>
-      <p class="sub2">${esc(P.t)}. Savollar ovoz bilan o‘qiladi, so‘ng signal chalinadi va yozib olish boshlanadi. Tinch joyda bo‘ling.</p>
+      <p class="sub2">${esc(P.t)}. Savollar ovoz bilan o‘qiladi, so‘ng signal chalinadi va yozib olish boshlanadi. Tinch joyda bo‘ling. Javob paytida telefonni qulflamang va boshqa ilovaga o‘tmang — aks holda ovoz yozilmaydi.</p>
       <button class="aib" type="button" id="sgo">🎙️ Boshlash</button><button class="spback" type="button" id="sbk">← Boshqa qismni tanlash</button><div id="smsg"></div></div></div>`;
     $('#sbk').onclick=pick;$('#sgo').onclick=async()=>{const b=$('#sgo');b.disabled=true;
       try{if(!navigator.mediaDevices||!window.MediaRecorder)throw new Error('nosupport');await spMic();step()}
@@ -919,23 +938,24 @@ function speakPage(){
       <button class="spback" type="button" id="scx">Bekor qilish</button></div>`;
     $('#scx').onclick=()=>{if(confirm('Bu qism bekor qilinsinmi? Yozilganlar o‘chadi.'))pick()}};
   const count=(sec,onTick,onEnd)=>new Promise(res=>{let t=sec;onTick(t);run.timer=setInterval(()=>{if(run.stopped){clearInterval(run.timer);return}t--;onTick(t);if(t<=0){clearInterval(run.timer);res()}},1000);run.skip=()=>{clearInterval(run.timer);res()}});
-  const step=async()=>{if(!run||run.stopped)return;const s=run.steps[run.i],me=run;
+  const step=async()=>{if(!run||run.stopped)return;const s=run.steps[run.i],me=run;spWake(true);
     frame('say','🔊','Savol o‘qilmoqda…');await spSay(s.say);if(me.stopped)return;
   if(spIOS()){await spMic().catch(()=>{});if(me.stopped){if(!run||run.stopped)spMicOff();return}}   // iOS 27: the microphone again, see spMic
     const tick=u=>t=>{const b=document.querySelector('.spclock .ring b');if(b&&!me.stopped)b.textContent=t+u};
     frame('prep',s.prep,s.prep>=30?'Tayyorlaning — kalit so‘zlarni o‘ylang':'Tayyorlaning…',s.prep>=30?'<button type="button" class="spgo" id="sskip">Tayyorman — boshlash</button>':'');
     const pc=count(s.prep,tick(''));const k1=$('#sskip');if(k1)k1.onclick=()=>run.skip();await pc;if(me.stopped)return;
-    spBeep();try{run.rec=spRec(await spMic())}catch(e){frame('err','!','Mikrofon ishlamayapti. Ruxsatni tekshiring.');return}
+    spBeep();try{run.rec=spRec(await spMic());SPhid=document.hidden}catch(e){frame('err','!','Mikrofon ishlamayapti. Ruxsatni tekshiring.');return}
     frame('rec',s.rec+'s','<span class="dot"></span> Yozib olinmoqda…','<button type="button" class="spstop" id="sstop">Javobni tugatish</button>');
     const rc=count(s.rec,tick('s'));const k2=$('#sstop');if(k2)k2.onclick=()=>run.skip();await rc;if(me.stopped)return;
-    const out=await run.rec.stop();run.rec=null;frame('save','…','Saqlanmoqda…');
+    const out=await run.rec.stop(),hid=SPhid;run.rec=null;frame('save','…','Saqlanmoqda…');
     let w=null;try{w=await spWav(out.blob)}catch(e){w=null}if(me.stopped)return;
-    run.ans.push(w?{b64:w.b64,sec:w.sec,rms:w.rms,url:w.url}:{b64:'',sec:0,rms:0,url:''});run.i++;
+    run.ans.push(w?{b64:w.b64,sec:w.sec,rms:w.rms,url:w.url,hid}:{b64:'',sec:0,rms:0,url:'',hid});run.i++;
     if(run.i<run.steps.length)step();else if(run.mock)mockNext();else review()};
-  const review=()=>{spMicOff();const quiet=run.ans.map((a,j)=>(!a.b64||a.rms<.004||a.sec<2)?j+1:0).filter(Boolean);
+  const review=()=>{spMicOff();spWake(false);const quiet=run.ans.map((a,j)=>(!a.b64||a.rms<.004||a.sec<2)?j+1:0).filter(Boolean),hid=run.ans.map((a,j)=>a.hid&&quiet.indexOf(j+1)<0?j+1:0).filter(Boolean);
     M.innerHTML=`<div class="aip"><div class="spbar">${run.steps.map(()=>'<i class="ok"></i>').join('')}</div><div class="aistep"><h2>✅ Hammasi yozib olindi</h2>
       ${run.ans.map((a,j)=>`<div class="sprow"><em>Q${j+1}</em>${a.url?`<audio controls preload="none" src="${a.url}"></audio>`:''}<span>${Math.round(a.sec)} s</span></div>`).join('')}
       ${quiet.length?`<div class="aierr">${quiet.map(n=>'Q'+n).join(', ')} — ovozingiz deyarli eshitilmadi. Qayta yozib olishni tavsiya qilamiz.</div>`:''}
+      ${hid.length?`<div class="aierr">${hid.map(n=>'Q'+n).join(', ')} — yozib olish paytida ekran o‘chdi yoki boshqa ilovaga o‘tildi, javob to‘liq yozilmagan bo‘lishi mumkin. Yozuvni tinglab ko‘ring; kerak bo‘lsa, qayta yozib oling.</div>`:''}
       <button class="aib" type="button" id="sgr">${AI_ICON} AI bilan baholash</button><button class="spback" type="button" id="sre">↻ Qayta yozib olish</button><div id="sout"></div></div></div>`;
     $('#sre').onclick=()=>{const p=run.part,st=run.set;run={part:p,set:st,steps:spSteps(p,st),i:0,ans:[]};spMic().then(step).catch(()=>intro(p))};
     $('#sgr').onclick=async()=>{const b=$('#sgr'),host=$('#sout');b.disabled=true;$('#sre').hidden=true;
@@ -960,7 +980,7 @@ function speakPage(){
     const parts=['1.1','1.2','2','3'].map(p=>({part:p,set:spPick(p)}));spPreload(parts[1].set);
     M.innerHTML=`<div class="aip"><div class="aistep"><h2>🎓 To‘liq mock imtihon</h2><div class="sptips">
       <p>› 4 qism ketma-ket: Part 1.1 → 1.2 → 2 → 3, xuddi haqiqiy imtihondagidek.</p><p>› Savollar ovoz bilan o‘qiladi, signaldan keyin javob yozib olinadi. Vaqt tugasa, keyingi savol avtomatik boshlanadi.</p>
-      <p>› Imtihon orasida to‘xtab qolmang — tinch joyda, mikrofonni tekshirib boshlang.</p><p>› Oxirida AI 4 qismni ham tekshiradi: umumiy ball (75 dan), daraja va har bir qism tahlili.</p></div>
+      <p>› Imtihon orasida to‘xtab qolmang — tinch joyda, mikrofonni tekshirib boshlang. Telefonni qulflamang va boshqa ilovaga o‘tmang — aks holda ovoz yozilmaydi.</p><p>› Oxirida AI 4 qismni ham tekshiradi: umumiy ball (75 dan), daraja va har bir qism tahlili.</p></div>
       <p class="sub2">Taxminan 12 daqiqa · 8 ta javob · har safar yangi savollar</p>
       <button class="aib" type="button" id="mgo">🎙️ Imtihonni boshlash</button><button class="spback" type="button" id="sbk">← Orqaga</button><div id="smsg"></div></div></div>`;
     $('#sbk').onclick=pick;$('#mgo').onclick=async()=>{const b=$('#mgo');b.disabled=true;
@@ -974,11 +994,12 @@ function speakPage(){
     await spSay(['Part one point one.','Part one point two.','Part two.','Part three.'][mock.k]);await new Promise(r=>setTimeout(r,1200));
     if(me.stopped||run!==me)return;step()};
   const mockNext=()=>{mock.done.push({part:run.part,set:run.set,steps:run.steps,ans:run.ans});mock.k++;if(mock.k<mock.parts.length)mockPart();else mockReview()};
-  const mockReview=()=>{spMicOff();
-    const quiet=[];mock.done.forEach(d=>d.ans.forEach((a,j)=>{if(!a.b64||a.rms<.004||a.sec<2)quiet.push(d.part+' Q'+(j+1))}));
+  const mockReview=()=>{spMicOff();spWake(false);
+    const quiet=[],hid=[];mock.done.forEach(d=>d.ans.forEach((a,j)=>{if(!a.b64||a.rms<.004||a.sec<2)quiet.push(d.part+' Q'+(j+1));else if(a.hid)hid.push(d.part+' Q'+(j+1))}));
     M.innerHTML=`<div class="aip"><div class="spbar">${mock.parts.map(()=>'<i class="ok"></i>').join('')}</div><div class="aistep"><h2>✅ Imtihon tugadi — hammasi yozib olindi</h2>
       ${mock.done.map(d=>`<small class="spk" style="margin-top:12px">${esc(SP_P[d.part].n)}</small>${d.ans.map((a,j)=>`<div class="sprow"><em>Q${j+1}</em>${a.url?`<audio controls preload="none" src="${a.url}"></audio>`:''}<span>${Math.round(a.sec)} s</span></div>`).join('')}`).join('')}
       ${quiet.length?`<div class="aierr">${quiet.join(', ')} — ovozingiz deyarli eshitilmadi. Shu qismlar past baholanishi mumkin.</div>`:''}
+      ${hid.length?`<div class="aierr">${hid.join(', ')} — yozib olish paytida ekran o‘chdi yoki boshqa ilovaga o‘tildi, javob to‘liq yozilmagan bo‘lishi mumkin.</div>`:''}
       <button class="aib" type="button" id="mgr">${AI_ICON} AI bilan baholash (4 qism)</button><button class="spback" type="button" id="mre">↻ Yangi savollar bilan qaytadan</button><div id="sout"></div></div></div>`;
     $('#mre').onclick=()=>{if(confirm('Yozilganlar o‘chadi. Yangi mock boshlansinmi?'))mockIntro()};$('#mgr').onclick=mockGrade};
   const mockGrade=async()=>{const b=$('#mgr'),host=$('#sout');b.disabled=true;$('#mre').hidden=true;

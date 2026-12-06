@@ -1115,7 +1115,7 @@ body:not(.ml-ok) #home { visibility: hidden; }   /* the home screen shows only o
       <h2>Stop 1 cleared</h2>
       <p class="en-sub" id="enSub"></p>
       <ul class="en-facts" id="enFacts"></ul>
-      <div class="en-next"><span>Next on the route</span><b>Stop 2 · South Korea, Seoul</b><p>Reading · Part 1 · Fill a gap with one word</p></div>
+      <div class="en-next"><span>Next on the route · preview, not playable yet</span><b>Stop 2 · South Korea, Seoul</b><p>Reading · Part 1 · Fill a gap with one word</p></div>
       <div class="en-btns">
         <button id="btnToMap" class="btn primary">Open the map</button>
         <button id="btnPractise" class="btn ghost">Practise again</button>
@@ -1339,7 +1339,7 @@ function freshState() {
     settings: { cc: true, sound: true, slow: false, uz: false },
     practice: { i: 0, last: null },
     started: null,
-    fixes: ['cc-on-0312', 'beats-0412'],   // one-time repairs already made to this save (see loadSaved)
+    fixes: ['cc-on-0312', 'beats-0412', 'beats-0612'],   // one-time repairs already made to this save (see loadSaved)
   };
 }
 let state = freshState();
@@ -1364,6 +1364,8 @@ function loadSaved(hot) {
   if (!fixes.includes('cc-on-0312')) { f.settings.cc = true; fixes.push('cc-on-0312'); }
   // 04.12: some beats left the flow or moved (beats.js movedBeat): a save from before goes on from the nearest one
   if (!fixes.includes('beats-0412')) { if (f.beat) f.beat = movedBeat(f.beat, f); fixes.push('beats-0412'); }
+  // 06.12: the letter (o2) is said under the title now
+  if (!fixes.includes('beats-0612')) { if (f.beat === 'o2') f.beat = 'title1'; fixes.push('beats-0612'); }
   f.fixes = fixes;
   return f;
 }
@@ -1984,8 +1986,10 @@ const TRAP_UZ = {
 // menu); the spilled tea and "That's our client" come after the tea, on the painting of the whole table (T2)
 const SCRIPT = [
   { id: 'brief', type: 'brief', shot: 'V9' },
-  { id: 'title1', type: 'title', shot: 'V0', kick: 'Japan · Tokyo', text: 'Rain in Tokyo', say: 'o1' },
-  { id: 'o2', type: 'line', shot: 'C0' },
+  // 06.12 (ChatGPT's live play-test, his forward: "move faster between the letter and the tea"): the letter (o2) starts
+  // under the title, and the Owl's "Tokyo. Seven forty-five … raining." (o1) is the title's kicker line instead of a voice;
+  // the Owl coming in out of the rain (C0) shows when the title goes
+  { id: 'title1', type: 'title', shot: 'V0', kick: 'Japan · Tokyo · 7:45 am', text: 'Rain in Tokyo', say: 'o2', then: 'C0' },
   { id: 'o3', type: 'line', note: 'on' },
   { id: 'q1', type: 'choice', shot: 'V2', note: 'off' },
   { id: 't1', type: 'line', shot: 'V1' },
@@ -2127,17 +2131,18 @@ const LESSON_END = [
 // a waiting spoon, eyes down; the wolf's V7 shows him smile and look away (no sugar, no spoons in it); the crane's C4
 // shows her alone with her tea. line: his own words, heard again with his shot
 const LOOK = {
-  fox: { shot: 'C11',
+  // q (06.12, ChatGPT's live play-test): each shot asks about that animal in that shot, not just "What did you notice?"
+  fox: { shot: 'C11', q: ['In this shot, what does the fox do?', 'Bu kadrda tulki nima qiladi?'],
     facts: [['She looks the wolf in the eye.', false], ['She slides the sugar bowl over. Her eyes stay down.', true], ['She puts sugar in her own tea.', false]],
     text: 'The fox slides the sugar bowl over to the wolf’s waiting spoon. Her eyes stay down on the bowl.',
     uz: 'Tulki shakar idishini bo‘rining kutib turgan qoshig‘i tomon surib qo‘yadi. Ko‘zlari idishdan uzilmaydi.',
     hint: ['Watch her paw and her eyes.', 'Uning panjasi va ko‘zlariga qarang.'] },
-  wolf: { shot: 'V7', line: 'w5',
+  wolf: { shot: 'V7', line: 'w5', q: ['After the fox says “Still two?”, what does the wolf do in this shot?', 'Tulki «Still two?» deganidan keyin, bu kadrda bo‘ri nima qiladi?'],
     facts: [['He puts sugar in his tea.', false], ['He looks straight at the fox.', false], ['He smiles, looks away and only says “…Thanks.”', true]],
     text: 'The wolf smiles and looks away. He only says, “…Thanks.” The sugar and his tea are not in this shot.',
     uz: 'Bo‘ri jilmayib, boshqa tomonga qaraydi va faqat «…Thanks.» deydi. Bu kadrda shakar ham, choyi ham ko‘rinmaydi.',
     hint: ['Watch his face, and listen to what he says.', 'Uning yuziga qarang va nima deyishini tinglang.'] },
-  crane: { shot: 'C4',
+  crane: { shot: 'C4', q: ['In this shot, what does the crane do?', 'Bu kadrda turna nima qiladi?'],
     facts: [['She sits with her tea and blinks.', true], ['She passes the sugar to the wolf.', false], ['She tells the otter about Seoul.', false]],
     text: 'The crane sits with her cup of tea and blinks. The sugar is not in her shot.',
     uz: 'Turna choyi oldida o‘tirib, ko‘zini pirpiratadi. Uning kadrida shakar yo‘q.',
@@ -2186,7 +2191,7 @@ function contextAt(i) {
 // a save from before 04.12 can stand on a beat that left the flow or moved (ChatGPT's review, his forward: "Get to
 // the first choice faster"): the nearest beat in the new order, so "Continue" does not start the stop again
 function movedBeat(id, st) {
-  if (id === 'o1') return 'title1';                 // his first line is said under the title now
+  if (id === 'o1' || id === 'o2') return 'title1';  // said under the title (o1 04.12; o2 06.12, o1 is now the kicker)
   if (id === 'o4' || id === 'who') return 'q1';     // left the flow (who is who: in the menu)
   const q1 = st.story && st.story.q1;
   if (['t1', 'c1', 'o5'].includes(id) && !(q1 && q1.picks && q1.picks.length)) return 'q1';   // the spill: after the tea now
@@ -2344,6 +2349,7 @@ const BEATS = {
     t.classList.add('out');
     await sleep(650, sig, 5);
     t.hidden = true;
+    if (b.then) cutTo(b.then);
     if (said) { await said; await sleep(420, sig); }
   },
   async line(b, sig) {
@@ -2858,7 +2864,8 @@ async function lookAround(sig) {
     log({ e: 'look', who });
     $$('.lookopt', box).forEach((b) => { b.disabled = true; b.classList.toggle('sel', b.dataset.who === who); });
     box.querySelector('.lk-who').textContent = 'You watch ' + WHO[who].toLowerCase();
-    box.querySelector('.lk-say').innerHTML = esc(LOOK_SAY.q[0]) + '<span class="uz">' + esc(LOOK_SAY.q[1]) + '</span>';
+    const Q = L.q || LOOK_SAY.q;
+    box.querySelector('.lk-say').innerHTML = esc(Q[0]) + '<span class="uz">' + esc(Q[1]) + '</span>';
     hint.innerHTML = esc(L.hint[0]) + '<span class="uz">' + esc(L.hint[1]) + '</span>';
     const btns = L.facts.map(([t], i) => h('button', { class: 'lkfact', type: 'button', data: { i: String(i) } }, t));
     btns.forEach((b) => facts.append(b));
@@ -2963,7 +2970,8 @@ async function stampScreen(sig) {
   const s = state.stamps['1'] || { score: 0, date: todayStamp() };
   const m = $('#stampMark');
   m.innerHTML = stampHtml(1, s);
-  $('#stMsg').textContent = 'Japan is stamped. Seoul is next on the route.';
+  // 06.12 (ChatGPT's live play-test): Seoul is not playable yet, so the ending says so plainly
+  $('#stMsg').textContent = 'Japan complete. Seoul is a preview on the map for now.';
   $('#btnStampNext').hidden = true;
   m.classList.remove('hit');
   show('stamp');
@@ -2986,6 +2994,13 @@ async function stampScreen(sig) {
 const BORDER_SETS = ['m8', 'm11'];
 const PRACTICE_SETS = ['t23', 't22', 't15', 't17'];
 const PASS = 6;
+// 06.12 (ChatGPT's live play-test, his forward): a recording that does not load never starts the answer clock. The
+// student gets "Listen again" twice; if it still does not load, the question is marked NOHEAR and does not count
+// against them (it is left out of the mistakes and the review). A border set with more than 8 - PASS such questions
+// does not count at all: it is not used up, and the student tries it again
+const NOHEAR = '?';
+const HEAR_TRIES = 3;
+const missed = (a, k) => a !== k && a !== NOHEAR;
 
 // ---- the link to the Listening Part 1 Booster (his 03.12 night: the game alone is not enough practice for this skill).
 // On the Multi-Level site the Booster opens in the same tab (Back comes back to the game, which keeps its place);
@@ -3050,7 +3065,14 @@ async function borderCheck(sig) {
   for (;;) {
     const tid = BORDER_SETS[state.border.i % BORDER_SETS.length];
     const r = await runExam(tid, 'border', sig);
-    const pass = r.score >= PASS;
+    if (r.unheard > 8 - PASS) {   // too many recordings did not load: this set does not count and is not used up
+      delete state.exams[tid];
+      save();
+      await showResult(r, 'nohear', sig);
+      continue;
+    }
+    // a question the student could not hear does not count against them
+    const pass = r.score + r.unheard >= PASS;
     state.border.i++;
     state.border.sets.push({ test: tid, score: r.score, at: Date.now() });
     if (pass) {
@@ -3138,23 +3160,24 @@ async function runExam(tid, mode, sig) {
     $('#exQ').textContent = 'Question ' + (i + 1) + ' of ' + T.items.length;
     ans[i] = await playItem(T, i, sig);
     const li = $$('#exDots li')[i];
-    if (li) li.classList.add(ans[i] ? 'done' : 'skip');
+    if (li) li.classList.add(ans[i] && ans[i] !== NOHEAR ? 'done' : 'skip');
   }
   stopExamAudio();
   const score = ans.reduce((s, a, i) => s + (a === T.items[i].k ? 1 : 0), 0);
   if (mode !== 'practice') state.exams[tid] = { score, ans, mode, at: Date.now(), view };
   save();
-  log({ e: 'examEnd', test: tid, score });
-  return { tid, score, ans, view };
+  const unheard = ans.filter((a) => a === NOHEAR).length;
+  log({ e: 'examEnd', test: tid, score, unheard });
+  return { tid, score, ans, view, unheard };
 }
 function playItem(T, i, sig) {
   const it = T.items[i];
   return new Promise((resolve, reject) => {
-    let chosen = null, done = false, ended = false, raf = 0, timer = 0;
+    let chosen = null, done = false, ended = false, raf = 0, timer = 0, tries = 0;
     const opts = $('#exOpts'), next = $('#btnExNext');
     const cleanup = () => {
       clearTimeout(raf); clearTimeout(timer); clearInterval(timer);
-      opts.onclick = null; next.onclick = null;
+      opts.onclick = null; next.onclick = null; next.textContent = 'Next';
       EXA.onended = EXA.onerror = null;
       offAbort();
     };
@@ -3184,17 +3207,24 @@ function playItem(T, i, sig) {
         if (left <= 0) finish();
       }, G.fast ? 80 : 1000);
     };
-    if (G.fast) {
-      setPhase('First listening', 'l1');
-      timer = setTimeout(answerTime, 300);
-      return;
-    }
-    EXA.onended = answerTime;
-    EXA.onerror = () => { toast('This recording did not load. Choose an answer, or press Next.'); answerTime(); };
-    EXA.src = G.examUrl;
-    EXA.playbackRate = 1;
-    const p = EXA.play();
-    if (p && p.catch) p.catch((e) => { if (!(e && e.name === 'AbortError')) answerTime(); });
+    // the recording did not load (or the phone refused to play it): no clock; "Listen again", then NOHEAR
+    const failed = () => {
+      if (ended || done) return;
+      clearTimeout(raf);
+      EXA.onended = EXA.onerror = null;
+      tries++;
+      if (tries >= HEAR_TRIES) {
+        chosen = NOHEAR;
+        toast('This recording did not load. This question does not count against you.');
+        finish();
+        return;
+      }
+      setPhase('The recording did not load', 'err');
+      $('#exTimer').textContent = '';
+      next.textContent = 'Listen again';
+      next.disabled = false;
+      next.onclick = () => { next.onclick = null; next.disabled = true; next.textContent = 'Next'; begin(); };
+    };
     const loop = () => {
       if (done || ended) return;
       const t = EXA.currentTime || 0;
@@ -3204,7 +3234,18 @@ function playItem(T, i, sig) {
       drawWave(it, t);
       raf = setTimeout(loop, 100);   // 10 times a second is smooth enough for the wave; every frame froze phones (03.12)
     };
-    raf = setTimeout(loop, 100);
+    const begin = () => {
+      if (G.failExam && G.failExam(i, tries)) { setTimeout(failed, 50); return; }   // tests only: this recording fails
+      if (G.fast) { setPhase('First listening', 'l1'); timer = setTimeout(answerTime, 300); return; }
+      EXA.onended = answerTime;
+      EXA.onerror = failed;
+      EXA.src = G.examUrl;
+      EXA.playbackRate = 1;
+      const p = EXA.play();
+      if (p && p.catch) p.catch((e) => { if (!(e && e.name === 'AbortError')) failed(); });
+      raf = setTimeout(loop, 100);
+    };
+    begin();
   });
 }
 // the recording's shape (from the platform's own peaks): bright where it has played
@@ -3239,30 +3280,34 @@ function drawWave(it, t) {
 // ---- the result
 function showResult(r, kind, sig) {
   const T = DATA.exam.tests[r.tid];
-  const wrong = r.ans.filter((a, i) => a !== T.items[i].k).length;
+  const wrong = r.ans.filter((a, i) => missed(a, T.items[i].k)).length;
+  const nh = r.unheard || 0;
   $('#exBody').hidden = true;
   const box = $('#exResult');
   box.dataset.kind = kind;
-  $('#exKick').textContent = { case: 'Case work', pass: 'Border check', fail: 'Border check', practice: 'Practice' }[kind] + ' · ' + T.mock;
+  $('#exKick').textContent = { case: 'Case work', pass: 'Border check', fail: 'Border check', nohear: 'Border check', practice: 'Practice' }[kind] + ' · ' + T.mock;
   $('#exScore').textContent = r.score + ' / ' + T.items.length;
   const msg = {
     case: wrong ? 'You found ' + r.score + ' of 8. Now let’s look at the ' + (wrong === 1 ? 'one' : wrong) + ' you missed.' : 'All eight. A detective’s ears!',
     pass: wrong ? 'You cross the border! First, fix the ' + (wrong === 1 ? 'one' : wrong) + ' you missed. Then Japan is stamped in your passport.' : 'You cross the border. Japan is stamped in your passport.',
     fail: 'You need ' + PASS + ' of 8 to cross. First, see what you missed. Then you try a new set.',
     practice: wrong ? 'Practice only: your stamp does not change. Look at what you missed?' : 'All eight. Practice only: your stamp does not change.',
+    nohear: nh + ' recordings did not load, so this set does not count. Check your internet, then try it again.',
   }[kind];
-  $('#exMsg').textContent = msg;
+  const nhNote = nh && kind !== 'nohear' ? ' ' + (nh === 1 ? 'One recording' : nh + ' recordings') + ' did not load: ' + (nh === 1 ? 'it does' : 'they do') + ' not count against you.' : '';
+  $('#exMsg').textContent = (kind !== 'nohear' && nh && !wrong && (kind === 'case' || kind === 'practice') ? 'Every question you heard was right.' : msg) + nhNote;
   $('#exRow').innerHTML = r.ans.map((a, i) => {
     const ok = a === T.items[i].k;
-    return '<li class="' + (ok ? 'ok' : a ? 'no' : 'skip') + '"><b>' + (i + 1) + '</b>' + (ok ? ICON_OK : a ? ICON_NO : '<i>–</i>') + '</li>';
+    const nohear = a === NOHEAR;
+    return '<li class="' + (ok ? 'ok' : nohear ? 'skip' : a ? 'no' : 'skip') + '"><b>' + (i + 1) + '</b>' + (ok ? ICON_OK : nohear ? '<i>?</i>' : a ? ICON_NO : '<i>–</i>') + '</li>';
   }).join('');
   const rv = $('#btnReview'), go = $('#btnExContinue');
   // the mistakes come before the story goes on (his 03.12 point 11); practice after the story stays a choice
-  rv.hidden = !wrong || kind === 'fail';
+  rv.hidden = !wrong || kind === 'fail' || kind === 'nohear';
   go.hidden = (kind === 'case' || kind === 'pass') && wrong > 0;
   rv.textContent = 'See what I missed';
   rv.className = 'btn ' + (kind === 'practice' ? 'ghost' : 'primary');
-  go.textContent = { case: 'Back to the story', pass: 'Get my stamp', fail: 'See what I missed', practice: 'Done' }[kind];
+  go.textContent = { case: 'Back to the story', pass: 'Get my stamp', fail: 'See what I missed', nohear: 'Try again', practice: 'Done' }[kind];
   // the Booster card: a case work with nothing to review, and every practice result (never on a border check:
   // a fail shows it after the mistakes are fixed, a pass goes on to the stamp)
   $('#exBooster').hidden = !((kind === 'case' && !wrong) || kind === 'practice');
@@ -3270,7 +3315,7 @@ function showResult(r, kind, sig) {
   box.classList.remove('in');
   void box.offsetWidth;
   box.classList.add('in');
-  sfx(kind === 'fail' ? 'bad' : 'ok');
+  sfx(kind === 'fail' || kind === 'nohear' ? 'bad' : 'ok');
   return new Promise((resolve, reject) => {
     const off = onAbort(sig, () => { rv.onclick = go.onclick = null; reject(ABORT); });
     rv.onclick = () => { rv.onclick = go.onclick = null; off(); resolve('review'); };
@@ -3376,7 +3421,7 @@ function fixedNow(el, sig) {
 // chosen - before the next one shows; after the last one the student goes on (the story, the stamp, a new set).
 async function runReview(r, sig, o = {}) {
   const tid = r.tid, T = DATA.exam.tests[tid], view = r.view || [];
-  const miss = T.items.map((it, i) => ({ it, a: r.ans[i], order: view[i] })).filter((x) => x.a !== x.it.k);
+  const miss = T.items.map((it, i) => ({ it, a: r.ans[i], order: view[i] })).filter((x) => missed(x.a, x.it.k));
   const list = $('#rvList'), done = $('#btnReviewDone'), need = $('#rvNeed'), phr = $('#rvPhrases');
   list.innerHTML = '';
   // the Owl's words sit at the top of the page (a caption floating there would cover the first sentence)
@@ -4288,6 +4333,8 @@ window.DP = {
   boosterTarget: (origin) => boosterTarget(origin),
   boosterLinks(origin) { setBoosterLinks(origin); return boosterTarget(origin); },
   parkForBooster() { parkForBooster(); return state.beat; },
+  // tests only: fails[i] = how many times question i's recording fails to load (3 or more: it is never heard)
+  failExam(fails) { G.failExam = fails ? (i, tries) => (fails[i] || 0) > tries : null; return true; },
 };
 
 (function start() {

@@ -923,9 +923,9 @@ function speakPage(){
         <p class="nmt"><b>Endi siz:</b> o‘zingizdan bitta misol qo‘shing — avtobusda nima qilasiz yoki boshqa transportni nega tanlaysiz?</p></div></details>
       <button type="button" class="spmock" id="smock"><span class="tyh"><i class="tyl">A2 → C1</i><em>≈ 12 daqiqa · 8 ta javob</em></span><b>🎓 To‘liq mock imtihon</b><small>4 qism ketma-ket, xuddi imtihondagidek: savollar ovozli o‘qiladi, tayyorgarlik va javob vaqti avtomatik. Oxirida umumiy ball va har bir qism tahlili.</small></button>
       <div class="spparts">${['1.1','1.2','2','3'].map(k=>`<button type="button" class="sppart" data-p="${k}"><span class="tyh"><i class="tyl">${SP_P[k].lv}</i><em>${SP_P[k].t}</em></span><b>${SP_P[k].n}</b><small>${SP_P[k].d}</small></button>`).join('')}</div>
-      <div class="aistep" id="shs" hidden><h2>Mening natijalarim <small class="muted2">· taxminiy AI baholari</small></h2><div id="sres"></div><div class="aihist" id="shl"></div></div>
+      <div class="aistep" id="shs" hidden><h2>Mening natijalarim <small class="muted2">· taxminiy AI baholari</small></h2><div id="sres"></div><div class="aihist" id="smk"></div><div class="aihist" id="shl"></div></div>
       <p class="whint">Mikrofon kerak. Ovoz faqat javob paytida yozib olinadi. Ovozingiz EDUNEST’da saqlanmaydi — u faqat baholash uchun Google Gemini AI’ga yuboriladi. Matn (transkript) va natija saqlanadi va ustozingizga ko‘rinadi. Natija — taxminiy AI bahosi, rasmiy imtihon natijasi emas.</p></div>`;
-    document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>intro(b.dataset.p));$('#smock').onclick=mockIntro;hist()};
+    document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>intro(b.dataset.p));$('#smock').onclick=mockIntro;mockList();hist()};
   const bankErr=()=>{M.innerHTML=`<div class="aip"><div class="aistep"><div class="aierr" role="alert">Savollar yuklanmadi. Internetni tekshirib, sahifani yangilang.</div><button class="spback" type="button" id="sbk">← Orqaga</button></div></div>`;$('#sbk').onclick=pick};
   const intro=async part=>{stopRun();try{await spLoad()}catch(e){bankErr();return}const set=spPick(part);spPreload(set);
     run={part,set,steps:spSteps(part,set),i:0,ans:[]};const P=SP_P[part];
@@ -1008,15 +1008,37 @@ function speakPage(){
       ${hid.length?`<div class="aierr" role="alert">${hid.join(', ')} — yozib olish paytida ekran o‘chdi yoki boshqa ilovaga o‘tildi, javob to‘liq yozilmagan bo‘lishi mumkin.</div>`:''}
       <button class="aib" type="button" id="mgr">${AI_ICON} AI bilan baholash (4 qism)</button><button class="spback" type="button" id="mre">↻ Yangi savollar bilan qaytadan</button><div id="sout"></div></div></div>`;
     $('#mre').onclick=()=>{if(confirm('Yozilganlar o‘chadi. Yangi mock boshlansinmi?'))mockIntro()};$('#mgr').onclick=mockGrade};
+  /* 06.12.2026 (his "students ... are not getting a full score, they are getting part by part"): since 30.11 about half of the full
+     mocks stopped after 1-3 marked parts, because one busy part ended the grading with an error. Now one progress line for the whole
+     mock; a part that fails with busy / net / fail is tried again by itself (after 10 s, then 25 s), the other parts go on; the result
+     is one overall score when all 4 are in, and it is kept on this device ("Mening natijalarim"). */
+  const SP_AGAIN=/^(busy|net|fail)$/;
   const mockGrade=async()=>{const b=$('#mgr'),host=$('#sout');b.disabled=true;$('#mre').hidden=true;
-    for(let i=0;i<mock.done.length;i++){const d=mock.done[i];if(mock.res[d.part])continue;
-      const stop=aiLoading(host);host.querySelector('b').textContent=`${SP_P[d.part].n} tekshirilmoqda (${i+1}/4)…`;
-      const j=await aiSpeak(d.part,d.steps.map((s,k)=>({q:s.q,a:d.ans[k].b64,sec:Math.round(d.ans[k].sec)})));stop();
-      if(!j||!j.ok){b.disabled=false;b.innerHTML=AI_ICON+' Qolgan qismlarni tekshirish';host.innerHTML=`<div class="aierr" role="alert">${esc(SP_P[d.part].n)}: ${esc(AI_ERR[j&&j.error]||AI_ERR.fail)} Tekshirilgan qismlar saqlanib qoldi.</div>`;return}
-      mock.res[d.part]=j.r}
-    mockResult()};
+    const N=mock.done.length,ready=()=>mock.done.filter(d=>mock.res[d.part]).length;
+    aiLoading(host)();const lb=host.querySelector('b'),sp=host.querySelector('span');
+    const say=()=>{lb.textContent=`To‘liq mock tekshirilmoqda — ${ready()} / ${N} qism tayyor`};say();
+    if(sp)sp.textContent='Umumiy ball 4 qism ham tekshirilganda bir marta chiqadi. Odatda 1–4 daqiqa. Sahifani yopmang.';
+    let err=null,stopAll=false;
+    for(const d of mock.done){if(mock.res[d.part])continue;if(stopAll)break;
+      for(let k=0;k<3&&!mock.res[d.part];k++){
+        if(k){const w=k===1?10:25;lb.textContent=`AI band — ${w} soniyadan keyin qayta urinamiz (${ready()} / ${N} qism tayyor)`;await new Promise(r=>setTimeout(r,w*1000));say()}
+        const j=await aiSpeak(d.part,d.steps.map((s,q)=>({q:s.q,a:d.ans[q].b64,sec:Math.round(d.ans[q].sec)})));
+        if(j&&j.ok){mock.res[d.part]=j.r;say()}else{err=(j&&j.error)||'fail';if(!SP_AGAIN.test(err)){stopAll=true;break}}}}
+    if(ready()===N){mockSave();mockResult();return}
+    b.disabled=false;b.innerHTML=AI_ICON+' Qolgan qismlarni tekshirish';
+    host.innerHTML=`<div class="aierr" role="alert">${ready()} / ${N} qism tekshirildi. ${esc(AI_ERR[err]||AI_ERR.fail)} Umumiy ball 4 qism ham tekshirilganda chiqadi: tekshirilgan qismlar va yozuvlaringiz saqlanib qoldi — «Qolgan qismlarni tekshirish»ni bosing.</div>`};
+  /* the overall result of a graded mock, kept on this device (the last 5): {at, parts:[{part, r}]} */
+  const MKK=ST+'spmock:'+UID,mockSaved=()=>{try{const a=JSON.parse(ls(MKK)||'[]');return Array.isArray(a)?a.filter(m=>m&&Array.isArray(m.parts)&&m.parts.length===4&&m.parts.every(p=>p&&p.r)):[]}catch(e){return []}};
+  const mockAvg=parts=>{const s=parts.reduce((a,p)=>a+(+p.r.score75||0),0);return Math.round(s/parts.length)};
+  const mockLv=avg=>avg>=65?'C1':avg>=51?'B2':avg>=38?'B1':'B1 dan past';
+  const mockSave=()=>{const rec={at:Date.now(),parts:mock.done.map(d=>({part:d.part,r:mock.res[d.part]}))};let a=[rec].concat(mockSaved()).slice(0,5);
+    for(;a.length;a=a.slice(0,a.length-1)){try{lset(MKK,JSON.stringify(a));if(ls(MKK))return}catch(e){}}};
+  const mockList=()=>{const host=$('#smk');if(!host)return;const A=mockSaved();if(!A.length){host.innerHTML='';return}$('#shs').hidden=false;
+    host.innerHTML=A.map((m,i)=>{const avg=mockAvg(m.parts),lv=mockLv(avg);return `<button type="button" data-mk="${i}"><span class="hl" style="background:${lvColor(lv)}">${esc(lvShort(lv))}</span><span class="hx"><b>🎓 To‘liq mock · ${avg}/75</b><small>${esc(new Date(m.at).toLocaleString())} · 4 qism · shu qurilmada</small></span></button>`}).join('');
+    host.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{const m=A[+b.dataset.mk];stopRun();
+      mock={parts:m.parts.map(p=>({part:p.part})),k:4,done:m.parts.map(p=>({part:p.part,ans:[]})),res:Object.fromEntries(m.parts.map(p=>[p.part,p.r]))};mockResult()})};
   const mockResult=()=>{const R=mock.done.map(d=>mock.res[d.part]),n=R.length,sum=f=>R.reduce((s,r)=>s+(+f(r)||0),0);
-    const avg=Math.round(sum(r=>r.score75)/n),lv=avg>=65?'C1':avg>=51?'B2':avg>=38?'B1':'B1 dan past',sc={};SP_C.forEach(([k])=>sc[k]=Math.round(sum(r=>(r.scores||{})[k])/n*10)/10);
+    const avg=Math.round(sum(r=>r.score75)/n),lv=mockLv(avg),sc={};SP_C.forEach(([k])=>sc[k]=Math.round(sum(r=>(r.scores||{})[k])/n*10)/10);
     M.innerHTML=`<div class="aip"><div class="air sp"><div class="hd2" style="--lc:${lvColor(lv)}"><div class="hdl"><small>TO‘LIQ MOCK · TAXMINIY UMUMIY BAHO</small>
         <div class="big"><b>${avg}</b><span>/75</span></div><span class="lvp">Daraja: ${esc(lv)}</span><div class="pbar"><i style="width:${Math.round(avg/75*100)}%"></i></div>
         <p>4 qism o‘rtachasi · ${sum(r=>r.words)} so‘z aytildi</p></div>${aiRadar({scores:sc},SP_C)}</div>

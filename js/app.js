@@ -3837,13 +3837,18 @@ HL.init({ns:ST,root:'#view',
   top:()=>{const b=document.querySelector('.topbar');return b&&b.offsetParent?Math.max(0,b.getBoundingClientRect().bottom):0},
   bottom:()=>{const b=document.querySelector('#view .bx-bar');return b?Math.max(0,innerHeight-b.getBoundingClientRect().top):0}});
 
+/* 09.12.2026: the login bot's «🌐 Saytga qaytish» button opens ?tgn=<nonce>: this tab finishes the Telegram sign-in itself (api keeps a
+   finished sign-in readable for 2 minutes, so the tab that started it gets in too). ?tgn leaves the address at once. */
+async function tgnIn(n){let r=null;try{r=await cpost({action:'tgPoll',nonce:n})}catch(e){}
+  if(r&&r.ok&&r.student&&!U){sfx('done');store(ST+'lastId',r.uid);enter(r)}else if(r&&r.error==='program'&&!U)modal(progMsg(),[{t:'Yopish'}])}
 /* ================= START ================= */
 (function start(){
+  const tgn=(location.search.match(/[?&]tgn=([0-9a-f]{8,64})(?:&|$)/)||[])[1];if(/[?&]tgn=/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);
   const t=sstore(ST+'t');
   if(t){U={role:'teacher',pass:t};enterApp();route();return}
   try{U=JSON.parse(store(ST+'session')||'null')}catch(e){U=null}
   if(U&&U.role==='student'&&U.id&&U.t){const exp=+String(U.t).split('.')[0]||0;
     if(!exp||exp>Date.now()){enterApp();if(!location.hash||location.hash==='#/'||location.hash.startsWith('#/login'))history.replaceState(null,'','#/me');route();return}}
   if(U){store(ST+'session',null);dropKey()}
-  U=null;route();
+  U=null;route();if(tgn)tgnIn(tgn);
 })();

@@ -621,3 +621,18 @@ body.uh-on,body.uh-on *{cursor:text!important}
 .uhm button:hover,.uhm button:focus-visible{background:#EEF2F8;outline:none}
 .uhm .uhsw{flex:none;width:16px;height:16px;border-radius:4px;background:#FFEB3B;box-shadow:inset 0 0 0 1px rgba(20,27,45,.2)}
 
+/* V2 06.12.2026: Mistake Lab (Reading Booster) + Sinov/Mashq labels */
+.rbcount{margin:12px 0 0;font-size:14px;line-height:1.5;color:var(--ink2);background:var(--mist);border-radius:14px;padding:10px 12px}
+.labc{border:2px solid var(--vio);display:flex;flex-direction:column;gap:8px}.labc h3{margin:2px 0 0}.labc .sub{margin:0}.labc .btn{align-self:flex-start}
+.labs{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:16px}
+.labs h3{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:17px}.labs h3 i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--vio);color:#fff;font-size:14px;flex:none}
+.labs .qt{font-weight:700;margin:0 0 8px;line-height:1.45}
+.labans{display:grid;grid-template-columns:1fr 1fr;gap:10px}.labans>div{border-radius:14px;padding:10px 12px;min-width:0;overflow-wrap:anywhere}.labans small{display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.lno{background:var(--badbg);border:1.5px solid var(--badln);color:var(--bad)}.lok{background:var(--okbg);border:1.5px solid var(--okln);color:var(--ok)}.lno .tg{display:inline-block;margin-top:6px;font-size:12px;font-weight:800}
+.labtx{max-height:46vh;overflow:auto;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}.labtx .rbtx{margin:0 0 8px}
+.lab .why .bad,.labr.bad b{color:var(--bad)}.labr.good b{color:var(--ok)}
+.labops{display:flex;flex-direction:column;gap:8px}.labo{display:flex;gap:12px;align-items:center;text-align:left;width:100%;min-height:52px;padding:10px 14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);font:inherit;color:inherit;cursor:pointer}
+.labo i{font-style:normal;font-weight:800;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--mist);flex:none}
+.labo.ok{border-color:var(--ok);background:var(--okbg)}.labo.no{border-color:var(--bad);background:var(--badbg)}.labo.dim{opacity:.55}
+.labr{margin:10px 0 4px;line-height:1.5}.labn{margin:0}
+@media (max-width:420px){.labans{grid-template-columns:1fr}}

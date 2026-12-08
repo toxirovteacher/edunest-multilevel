@@ -657,7 +657,7 @@ $('#brandHome').onclick=()=>$('#homeBtn').click();
 $('#backBtn').onclick=()=>go(ui.parent||'#/');
 
 addEventListener('scroll',()=>{const x=document.querySelector('.lp-bar');if(x)x.classList.toggle('stuck',scrollY>8)},{passive:true});
-document.body.classList.toggle('g3',G3);
+document.body.classList.toggle('g3',G3);if(!G3)document.documentElement.lang='uz';   /* V2 (06.12.2026): the Multi-Level app is Uzbek (English passages keep their own lang) */
 /* ---------- landing: 1-minute level check (own questions, nothing is sent) ---------- */
 const QZ=[['My sister ___ in a bank since 2019.',['works','has worked','is working','worked'],1],
   ['If I ___ more free time, I would learn Japanese.',['have','will have','had','am having'],2],
@@ -667,17 +667,19 @@ const QZ=[['My sister ___ in a bank since 2019.',['works','has worked','is worki
   ['I wish I ___ that to her. It really hurt her feelings.',['didn’t say','hadn’t said','wouldn’t say','don’t say'],1],
   ['Hardly ___ the station when the train left.',['we had reached','had we reached','we reached','did we reached'],1],
   ['The decision was made ___ the fact that costs were rising.',['despite of','in spite','in light of','because'],2]];
+/* V2 (06.12.2026, ML-01): what each question samples; the result shows x/8 and these topics, no level (8 questions cannot tell a CEFR level) */
+const QZT=['Present Perfect (since …)','Shart gaplar (If I had …, I would …)','Majhul nisbat (must be done)','be used to + -ing','Lug‘at: so‘z birikmasi (impact on)','I wish + Past Perfect','Inversiya (Hardly had …)','Lug‘at: bog‘lovchi ibora (in light of)'];
 function renderQuiz(){const box=$('#lpQuiz');if(!box||G3||box.dataset.on)return;box.dataset.on=1;let i=0,ok=0,miss=[];
   const blank=s=>esc(s).replace('___','<u>&nbsp;&nbsp;&nbsp;&nbsp;</u>');
-  const draw=()=>{if(i>=QZ.length){const lv=ok>=7?'C1':ok>=5?'B2':ok>=3?'B1':'A2';
-      /* 27.11.2026: each wrong question with its right answer, and a way to sign up for lessons */
-      box.innerHTML=`<div class="qz-res"><small>Taxminiy darajangiz</small><b>${lv}</b><p>${ok}/${QZ.length} to‘g‘ri. Bu faqat grammatika va so‘z bo‘yicha qisqa taxmin. To‘liq natija uchun Writing va Speaking’ni AI bilan tekshiring.</p>
-        ${miss.length?`<ol class="qz-miss">${miss.map(k=>`<li><span>${blank(QZ[k][0])}</span><em>To‘g‘ri javob: <b>${esc(QZ[k][1][QZ[k][2]])}</b></em></li>`).join('')}</ol>`:''}
-        <div class="lp-actions"><a class="lp-btn" href="#/login">Platformaga kirish</a><a class="lp-btn lp-btn-line" href="#lp-enroll" id="qzEnroll">Darsga yozilish</a><button class="qz-again" id="qzAgain" type="button">Qayta</button></div></div>`;
+  const draw=()=>{if(i>=QZ.length){const gw=miss.filter(k=>!/^Lug‘at/.test(QZT[k])).length,vw=miss.length-gw;
+      /* 27.11.2026: each wrong question with its right answer, and a way to sign up; V2 (06.12.2026, ML-01): raw x/8 + topics, no level */
+      box.innerHTML=`<div class="qz-res"><small>Mini-test natijasi</small><b>${ok}/${QZ.length}</b><p>Grammatika: ${6-gw}/6 · Lug‘at: ${2-vw}/2. Bu faqat 8 ta savol: daraja aniqlamaydi, qaysi mavzularni takrorlashni ko‘rsatadi.</p>
+        ${miss.length?`<p class="qz-tk"><b>Takrorlang:</b> ${miss.map(k=>esc(QZT[k])).join(' · ')}</p><ol class="qz-miss">${miss.map(k=>`<li><span lang="en">${blank(QZ[k][0])}</span><em>To‘g‘ri javob: <b lang="en">${esc(QZ[k][1][QZ[k][2]])}</b> · ${esc(QZT[k])}</em></li>`).join('')}</ol>`:'<p class="qz-tk">Hamma savolga to‘g‘ri javob berdingiz. Keyingi qadam: platformada Reading va Listening mashqlari.</p>'}
+        <div class="lp-actions"><a class="lp-btn" href="#/login">${miss.length?'Platformada mashq qilish':'Platformaga kirish'}</a><a class="lp-btn lp-btn-line" href="#lp-enroll" id="qzEnroll">Darsga yozilish</a><button class="qz-again" id="qzAgain" type="button">Qayta</button></div></div>`;
       $('#qzAgain').onclick=()=>{i=0;ok=0;miss=[];draw()};
       $('#qzEnroll').onclick=e=>{e.preventDefault();$('#lp-enroll').scrollIntoView({behavior:'smooth'})};return}
     const q=QZ[i];box.innerHTML=`<div class="qz-top"><span>${i+1} / ${QZ.length}</span><span class="qz-dots">${QZ.map((_,k)=>`<i class="${k<i?'on':k===i?'cur':''}"></i>`).join('')}</span></div>
-      <p class="qz-q">${esc(q[0]).replace('___','<u>&nbsp;&nbsp;&nbsp;&nbsp;</u>')}</p><div class="qz-opts">${q[1].map((o,k)=>`<button type="button" data-k="${k}">${esc(o)}</button>`).join('')}</div>`;
+      <p class="qz-q" lang="en">${esc(q[0]).replace('___','<u>&nbsp;&nbsp;&nbsp;&nbsp;</u>')}</p><div class="qz-opts" lang="en">${q[1].map((o,k)=>`<button type="button" data-k="${k}">${esc(o)}</button>`).join('')}</div>`;
     box.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(k===q[2])ok++;else miss.push(i);
       box.querySelectorAll('[data-k]').forEach(x=>{x.disabled=true;if(+x.dataset.k===q[2])x.classList.add('ok');else if(x===b)x.classList.add('no')});
       setTimeout(()=>{i++;draw()},650)})};draw()}
@@ -1417,6 +1419,7 @@ function wsmPop(n){if(ui.wsmPop||!P||!wsmFor(P)||wsmSt(P)==='done'||!location.ha
 /* 06.12.2026 (his "look how much space is taken until the sayyora"): on Multi-Level the hero has no extra line under its bar
    and the two AI cards are one short row (Xatolarim, "Bu hafta", "Ko‘nikmalarim" are in the Tahlil tab since Task B) */
 function homeHTML(p){
+  if(!G3)return mlHomeHTML(p);   /* V2 (06.12.2026): Multi-Level has its own order (below); General English 3 keeps this one */
   const s=p.student,rk=myRank(p),T=tracks(p),lv=stLevel(p.xp.T);
   const all=T.reduce((a,t)=>a+t.total,0),dn=T.reduce((a,t)=>a+t.done,0),pc=all?Math.round(dn/all*100):0;
   const nx=T.find(t=>t.done&&!t.finished)||T.find(t=>!t.finished);
@@ -1441,6 +1444,29 @@ function homeHTML(p){
   ${!G3&&p.ai?`<div class="aipair"><a class="aicard ai2" href="mashq.html#ai"><span class="aicon">${AI_SVG}</span><span class="aitx"><b>AI Writing</b><small>Xat va esse tekshiruvi</small></span></a>
   <a class="aicard sp ai2" href="mashq.html#speak"><span class="aicon">🎙️</span><span class="aitx"><b>AI Speaking</b><small>Gapiring, AI baholaydi</small></span></a></div>`:''}
   ${homeView()==='list'?`<div class="vtogrow"><h2 class="sech">Barcha topshiriqlar</h2>${viewTog('list')}</div>`+listHTML(p,T):globeHTML(p,T)}`;
+}
+/* V2 (06.12.2026, his ChatGPT audit "Study Mission Control"): the Multi-Level home leads with ONE study action. Order: who you are (small),
+   the study card (Bugungi vazifa / Davom etish + why it was picked), the AI pair, then rank / km / level as a secondary panel, the
+   dismissible notices, and the planet or the list. Nothing removed: rank, streak, km and the notices are all still here, just lower. */
+function mlHomeHTML(p){
+  const s=p.student,rk=myRank(p),T=tracks(p),lv=stLevel(p.xp.T),a=actOf(p);
+  const h=new Date().getHours(),hi=h<11?'Xayrli tong':h<17?'Salom':'Xayrli kech';
+  return `
+  <section class="sth sth2">
+    <div class="sth-top"><a class="sthav" href="#/me/profil" aria-label="Profil">${avHTML(p.av,s.name,frOf(p.fr,p.xp.T),'md',p.ph&&p.ph.c)}</a><div><small>${hi},</small><h1>${esc(s.name.split(' ')[0])}</h1>
+      <div class="st-meta">${s.type==='guest'?'<span>Mehmon</span><span>vaqtinchalik kirish</span>':`<span>ID ${esc(s.id)}</span><span>${esc(s.group)}</span>`}<a class="stkc ${a.cur?'on':''}" href="#/me/profil">🔥 ${a.cur} kun</a></div></div></div>
+  </section>
+  ${todoHTML(p,T)}${nextHTML(p,T)}${wsmCard(p)}
+  ${s.type!=='guest'&&p.tgBot&&!s.tg?`<button class="tglink" id="tgLink">${TGI}<span><b>Telegram’ni ulang</b><small>Keyingi safar parolsiz, bir bosishda kirasiz</small></span><em>Ulash</em></button>`:''}
+  ${p.ai?`<div class="aipair"><a class="aicard ai2" href="mashq.html#ai"><span class="aicon">${AI_SVG}</span><span class="aitx"><b>AI Writing</b><small>Xat va esse tekshiruvi</small></span></a>
+  <a class="aicard sp ai2" href="mashq.html#speak"><span class="aicon">🎙️</span><span class="aitx"><b>AI Speaking</b><small>Gapiring, AI baholaydi</small></span></a></div>`:''}
+  <section class="card mypath" aria-label="Mening yo‘lim">
+    <div class="mp-row"><a href="#/me/liga"><b>${rk?rk.me.r+'-o‘rin':'–'}</b><span>Reyting · ${s.type==='guest'?'Mehmonlar':esc(s.group)}${rk?' · '+rk.n+' kishi':''}</span></a>
+      <div><b data-count="${p.xp.T}">${p.xp.T} ${XU}</b><span>jami masofa${qarzOf(p)?` · <em class="sth-q">qarz ${qarzOf(p)}</em>`:''}</span></div></div>
+    <div class="mp-lv"><span>${lv.ic} ${esc(lv.n)}</span><small>${lv.next?`Keyingi daraja “${esc(lv.next)}” — yana ${lv.need} ${XU}`:'Eng yuqori daraja!'}</small><div class="lvbar"><b style="width:${lv.pct}%"></b></div></div>
+  </section>
+  ${pf2Card(p)}${xpNewCard(p)}
+  ${homeView()==='list'?`<div class="vtogrow"><h2 class="sech">Barcha materiallar</h2>${viewTog('list')}</div>`+listHTML(p,T):globeHTML(p,T)}`;
 }
 /* one assignment card (the same in the list and in the globe's panel) */
 function tcardHTML(t,i){return `<button class="tcard ${t.finished?'fin':''}" data-go="#/me/a/${esc(t.aid)}">
@@ -1522,19 +1548,31 @@ function lastDone(p){   /* the newest finished thing: a checked result or a fini
   for(const k in pt){const[aid,i]=k.split(':'),a=A[aid],st=a&&a.steps&&a.steps[+i];if(st&&pt[k]&&(!s||pt[k]>s.at))s={t:st.t||('Bosqich '+(+i+1)),at:pt[k]}}
   if(r&&(!s||r.at>=s.at))return{t:r.ti||'Mashq',sc:r.k==='exam'&&r.b!=null?r.b+' ball'+(r.lv?' · '+r.lv:''):r.ok+'/'+r.of,at:r.at};
   return s?{t:s.t,sc:'',at:s.at}:null}
-function nextHTML(p,T){const t=nextOf(T,p),ld=lastDone(p);
-  const last=ld?`<p class="dn-last"><span aria-hidden="true">✓</span> Oxirgi: <b>${esc(ld.t)}</b>${ld.sc?' · '+esc(ld.sc):''} · ${agoUz(ld.at)}</p>`:'';
-  if(!t)return `<section class="card dnext" aria-label="Keyingi qadam"><div class="dn-h"><span class="dn-k">Keyingi qadam</span></div><p class="dn-all">🏆 Barcha topshiriqlarni bajardingiz! Yangilarini ustoz e’lon qiladi.</p>${last}</section>`;
-  const i=t.cur<0?0:t.cur,s=t.steps[i]||{},cv=COVERS[t.cover]||{},sec=(SECS.find(x=>x[0]===secOf(t))||[0,''])[1];
+/* V2 (06.12.2026): which task the home card offers, and why. 1) a started task (the one worked on last): "Qolgan joyingizdan";
+   2) the first teacher map not started yet: "Ustoz bergan"; 3) the Booster: "Boshlash uchun tavsiya". No deadlines (homework is off,
+   02.12.2026), so none is shown. The same pick every time for the same data. */
+function nextPick(T,p){const open=T.filter(t=>!t.finished&&t.total);let best=null,bt=-1;
+  open.forEach(t=>{if(!t.done)return;const a=t.booster?bLast(p):lastAct(p,t.aid);if(a>bt){bt=a;best=t}});
+  if(best)return{t:best,why:'res'};
+  const own=open.find(t=>!t.booster);if(own)return{t:own,why:'ust'};
+  const b=open.find(t=>t.booster);return b?{t:b,why:'tav'}:null}
+function bLast(p){let m=0;Object.values(((p.booster||{}).tests)||{}).forEach(x=>{const a=x&&x.res&&x.res.at;if(a>m)m=a});return m}
+const WHY={res:'Qolgan joyingizdan',ust:'Ustoz bergan',tav:'Boshlash uchun tavsiya'};
+function nextHTML(p,T){const pk=nextPick(T,p),t=pk&&pk.t,ld=lastDone(p);
+  const last=ld?`<p class="dn-last"><span aria-hidden="true">✓</span> Oxirgi natija: <b>${esc(ld.t)}</b>${ld.sc?' · '+esc(ld.sc):''} · ${agoUz(ld.at)}</p>`:'';
+  const own=T.some(x=>!x.booster&&x.total);   /* V2 (M3): a new student with no map from the teacher is not told "all done" */
+  if(!t&&!own)return `<section class="card dnext" aria-label="Bugungi vazifa"><div class="dn-h"><span class="dn-k">Bugungi vazifa</span></div><p class="dn-all">Sizda hali topshiriq yo‘q. Ustozingiz topshiriq e’lon qilganda u shu yerda birinchi chiqadi.</p>${last}</section>`;
+  if(!t)return `<section class="card dnext" aria-label="Bugungi vazifa"><div class="dn-h"><span class="dn-k">Bugungi vazifa</span></div><p class="dn-all">🏆 Barcha topshiriqlarni bajardingiz! Yangilarini ustoz e’lon qiladi. Oldingi ishlaringiz pastdagi materiallarda va «Tahlil»da.</p>${last}</section>`;
+  const i=t.cur<0?0:t.cur,s=t.steps[i]||{},cv=COVERS[t.cover]||{},sec=(SECS.find(x=>x[0]===secOf(t))||[0,''])[1],k=pk.why==='res'?'Davom etish':'Bugungi vazifa';
   const mins=(/(?:audio\s+)?\d+\s*daqiqa/.exec(t.sub||'')||[''])[0];   /* only what the material's own note says (mock tests) */
-  return `<section class="card dnext" aria-label="Keyingi qadam">
-    <div class="dn-h"><span class="dn-k">Keyingi qadam</span>${sec?`<span class="dn-sec">${esc(sec)}</span>`:''}</div>
+  return `<section class="card dnext" aria-label="${k}">
+    <div class="dn-h"><span class="dn-k">${k}</span><span class="dn-why">${WHY[pk.why]}</span>${sec?`<span class="dn-sec">${esc(sec)}</span>`:''}</div>
     <a class="dn-main" href="${t.booster?'#/me/b/'+(i+1):'#/me/a/'+encodeURIComponent(t.aid)+'/open/'+i}">
       <span class="dn-cov" style="--c1:${cv.c1||'#141B2D'};--c2:${cv.c2||'#E3101F'}" aria-hidden="true"><span>${esc(cv.l||'')}</span></span>
-      <span class="dn-tx"><b>${esc(t.title)}</b><small>${t.booster?'Test '+(i+1)+' / '+t.total:(i+1)+'-bosqich / '+t.total+' · '+esc(s.t||'')}</small>
-        <span class="dn-meta"><em>${v9(p)&&!t.booster&&noKm(stepKind(s.l))?'0 '+XU:fairOn(p)?(!t.booster&&isExam(s.l)&&mockOn(p)?(mockTop(p,s.l)?mockTop(p,s.l)+' '+XU+' gacha':p.rules.mock+' '+XU+' har to‘g‘ri javobga'):(t.booster?bxp(p,6):kmSh(p,t.xpEach||0))+' '+XU+' gacha'):t.booster?bxp(p,0)+'–'+bxp(p,6)+' '+XU:'+'+(t.xpEach||0)+' '+XU}</em>${mins?`<em>${esc(mins)}</em>`:''}<em>${t.done}/${t.total} bajarildi</em></span></span>
+      <span class="dn-tx"><b>${esc(t.title)}</b><small>${t.booster?'Keyingisi: Test '+(i+1)+' / '+t.total:'Keyingisi: '+(i+1)+'-bosqich / '+t.total+' · '+esc(s.t||'')}</small>
+        <span class="dn-meta"><em>${v9(p)&&!t.booster&&noKm(stepKind(s.l))?'0 '+XU:fairOn(p)?(!t.booster&&isExam(s.l)&&mockOn(p)?(mockTop(p,s.l)?mockTop(p,s.l)+' '+XU+' gacha':p.rules.mock+' '+XU+' har to‘g‘ri javobga'):(t.booster?bxp(p,6):kmSh(p,t.xpEach||0))+' '+XU+' gacha'):t.booster?bxp(p,0)+'–'+bxp(p,6)+' '+XU:'+'+(t.xpEach||0)+' '+XU}</em>${mins?`<em>${esc(mins)}</em>`:''}<em>${t.booster?'Yakunlangan testlar':'Yakunlangan bosqichlar'} · ${t.done}/${t.total}</em></span></span>
       <span class="dn-go">${t.done?'Davom etish':'Boshlash'}<i aria-hidden="true">→</i></span></a>
-    ${last}</section>`}
+    ${pk.why==='tav'&&!own?'<p class="dn-note">Ustozingiz hali topshiriq bermagan: u e’lon qilganda shu yerda birinchi chiqadi.</p>':''}${last}</section>`}
 /* the "Keyingi qadam" square (30.11.2026): a long word ("Grammar", "Listening") gets a smaller font until the whole word fits (it was cut: "Grammai") */
 function fitCov(){document.querySelectorAll('.dn-cov>span').forEach(t=>{const e=t.parentNode,cs=getComputedStyle(e),w=e.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
   t.style.fontSize='';let f=parseFloat(getComputedStyle(t).fontSize)||11;while(f>7&&t.offsetWidth>w+.5){f-=.5;t.style.fontSize=f+'px'}})}
@@ -1629,6 +1667,14 @@ function weakHTML(k,d,T){if(d.mocks.length<2)return '';
   return w.slice(0,2).map(o=>{const t=practiceFor(k,o.n,T);
     return `<div class="tlw"><b>Zaif joy: ${SKN[k]} Part ${o.n}${(PARTN[k]||{})[o.n]?' · '+esc(PARTN[k][o.n]):''}</b><small>${o.x.n} ta mockda ${o.x.ok}/${o.x.of} to‘g‘ri (${o.pc}%)</small>
       ${t?`<a class="btn red" href="#/me/a/${encodeURIComponent(t.aid)}">Mashq qilish: ${esc(t.title)} <span aria-hidden="true">→</span></a>`:''}</div>`}).join('')}
+/* V2 06.12.2026 (his ChatGPT audit, M2-03): the same material done again - its first attempt vs its latest one (the first one is
+   the one that counted for km; nothing here changes it) */
+function reTry(e){const g={};e.forEach(r=>{const key=r.k+'|'+r.d+'|'+(r.x==null?'':r.x);(g[key]=g[key]||[]).push(r)});
+  const L=Object.values(g).filter(a=>a.length>1);if(!L.length)return null;
+  return{n:L.length,f:avgOf(L.map(a=>pctOf(a[0]))),l:avgOf(L.map(a=>pctOf(a[a.length-1])))}}
+/* the next thing to do for a skill: an unfinished map of that skill (the Booster counts as Reading) */
+const nextFor=(k,T)=>T.find(x=>!x.finished&&(skByText(x.title)===k||(k==='R'&&x.booster)));
+const tlNext=(k,T,why)=>{const t=nextFor(k,T);return t?`<p class="tl-next"><span>${why}</span><a class="btn red" href="#/me/a/${encodeURIComponent(t.aid)}">${esc(t.title)} <span aria-hidden="true">→</span></a></p>`:''};
 const tlHead=(k,sub)=>`<div class="tls-h"><span class="dsi" aria-hidden="true">${SKI[k]}</span><div><h2>${SKN[k]}</h2><small>${sub}</small></div></div>`;
 const MOCKC=o=>Object.assign({min:0,max:75,grid:[0,38,75],bands:[[38,'B1'],[51,'B2'],[65,'C1']]},o);
 function tlSkillHTML(k,d,T){const m=d.mocks,e=d.ex,wrap=h=>`<section class="card tls" id="tl-${k}" style="--sc:${SKC[k]}">${h}</section>`;
@@ -1641,8 +1687,12 @@ function tlSkillHTML(k,d,T){const m=d.mocks,e=d.ex,wrap=h=>`<section class="card
       ${pv?`<div><b class="${l.b>pv.b?'up':l.b<pv.b?'dn':''}">${l.b>pv.b?'+':''}${l.b-pv.b}</b><span>oldingi mockdan</span></div>`:`<div><b>${m.length}</b><span>mock ishlangan</span></div>`}</div>`;
     if(m.length>1)h+=`<div class="cwrap" style="--cc:${SKC[k]}">${lineChart(m.map(r=>({l:dmY(r.at),v:r.b,t:r.b+' ball · '+(r.lv||'B1 dan past')})),MOCKC({label:SKN[k]+' mock natijalari'}))}</div>`;
     h+=partsHTML(k,d)+weakHTML(k,d,T)}
+  const sparse=m.length<2&&e.length<3;
+  if(sparse)h+=`<p class="tl-sparse"><b>Hali yetarli natija yo‘q.</b> Ishonchli xulosa uchun kamida 2 ta mock yoki 3 ta tekshirilgan mashq kerak: hozir ${m.length} ta mock, ${e.length} ta mashq.</p>`;
   if(e.length){const pc=avgOf(e.slice(-10).map(pctOf)),tr=e.length>=10?avgOf(e.slice(-5).map(pctOf))-avgOf(e.slice(-10,-5).map(pctOf)):null;
-    h+=`<div class="tlx"><span><b>Mashqlar</b><small>oxirgi ${Math.min(10,e.length)} tasining o‘rtachasi${tr!=null?' · '+trTxt(tr,'%')+' oldingi 5 tadan':''}</small></span>${barHTML(pc)}<em>${pc}%</em></div>`}
+    h+=`<div class="tlx"><span><b>Mashqlar</b><small>oxirgi ${Math.min(10,e.length)} tasining o‘rtachasi${tr!=null?' · '+trTxt(tr,'%')+' oldingi 5 tadan':''}</small></span>${barHTML(pc)}<em>${pc}%</em></div>`;
+    const rt=reTry(e);if(rt)h+=`<div class="tlr"><b>Qayta ishlangan ${rt.n} ta mashq</b><span>birinchi urinish <em>${rt.f}%</em> → oxirgi urinish <em class="${rt.l>rt.f?'up':rt.l<rt.f?'dn':''}">${rt.l}%</em></span><small>bir xil mashqning birinchi va oxirgi natijasi: o‘sishingiz shu.</small></div>`}
+  if(!(m.length>=2&&Object.values(d.parts).some(x=>x.n>=2&&Math.round(x.ok/x.of*100)<60)))h+=tlNext(k,T,sparse?'Natija to‘plash uchun:':'Keyingi qadam:');
   return wrap(h)}
 function tlAiHTML(k,p){const s=aiSum(),x=aiSkSum(s,k),wrap=h=>`<section class="card tls" id="tl-${k}" style="--sc:${SKC[k]}">${h}</section>`;
   const link=p.ai?`<a class="tl-ai" href="mashq.html#${k==='W'?'ai':'speak'}">AI ${SKN[k]} yordamchini ochish <span aria-hidden="true">→</span></a>`:'';
@@ -2059,7 +2109,7 @@ function lgMove(k,w,me){if(!U||!me.p)return '';const key=ST+'lgpos:'+U.id+':'+k,
   store(key,JSON.stringify({w:wk,p:me.p}));const d=B[k]?B[k]-me.p:0;
   return d?`<small class="lgmv ${d>0?'up':'dn'}">${d>0?'▲ '+d+' o‘ringa ko‘tarildingiz':'▼ '+(-d)+' o‘ringa tushdingiz'} — oxirgi kirganingizdan beri</small>`:''}
 function lgMe(R,k,p,w){const me=R.find(r=>r.me);if(!me)return '';const wk=k==='w';
-  const t=nextOf(tracks(p),p),i=t?(t.cur<0?0:t.cur):0,go=t?(t.booster?'#/me/b/'+(i+1):'#/me/a/'+encodeURIComponent(t.aid)+'/open/'+i):'';   /* = the home's "Keyingi qadam" */
+  const pk=G3?{t:nextOf(tracks(p),p)}:nextPick(tracks(p),p),t=pk&&pk.t,i=t?(t.cur<0?0:t.cur):0,go=t?(t.booster?'#/me/b/'+(i+1):'#/me/a/'+encodeURIComponent(t.aid)+'/open/'+i):'';   /* = the home's "Keyingi qadam" */
   const up=R.filter(r=>r.v>me.v),tg=up.length?up[up.length-1]:null;   /* R is sorted: the last one above is the nearest */
   let msg,bar='';   /* equal km share a place (as on the board), so his km minus mine reaches it: the same gap as the home's "Keyingi o‘ringa" (myRank) */
   if(!me.v&&wk)msg='Bu hafta hali yugurmadingiz. Bitta topshiriqni bajaring — poygaga qo‘shilasiz!';
@@ -3256,7 +3306,7 @@ async function tFeed(){
    Data: api v20 tjour (results without answers + steps + days, in a date range) and tmat (one test with every answer). Read only.
    Honest rules: the first attempt counts ("xatolar ustida" = redo of the wrong ones is never a first try); retries are shown apart;
    a student with no record shows "Hali urinmagan" / "Faollik yo‘q", never a 0. ---------- */
-const GA_V=[['grp','👥 Guruh'],['jur','📒 Jurnal'],['test','🎯 Test'],['feed','📰 Lenta']];
+const GA_V=[['grp','👥 Guruh'],...(G3?[]:[['q','🚦 Navbat']]),['jur','📒 Jurnal'],['test','🎯 Test'],['feed','📰 Lenta']];
 const GA_P=[['today','Bugun'],['week','Shu hafta'],['7','7 kun'],['30','30 kun'],['all','Hammasi'],['own','Sana']];
 const GA_ST={sub:['✅','Natija topshirdi'],open:['📂','Ochdi, natija yo‘q'],came:['👀','Faqat kirdi'],none:['💤','Faollik yo‘q']};
 const gaDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -3305,6 +3355,49 @@ async function tAct(){
     GAC={from,to,j,t:Date.now()}}
   if(ui.ga!==F||!$('#gaBody'))return;
   gaDraw(F,j)}
+/* V2 06.12.2026 (his ChatGPT audit, M2-04 / ML-05): 🚦 Navbat - one group, one period, three lists with the reason for each name.
+   Topshirmaganlar: no result in the period (what they did instead). Tekshiruv kutilmoqda: AI Writing / Speaking checks of the group
+   in the period that the teacher has not ticked "Ko‘rdim" (the tick lives in this browser only: no server change). Yordam kerak:
+   first tries averaging under 50% (at least 3), a mock under 38/75 (B1), or the same material 3+ times still under 60%.
+   No deadlines, no penalties (homework is off since 02.12). Read only. */
+const TQ={low:50,min:3,mock:38,again:3,pass:60};
+let TQAI=null;
+const tqKey=()=>ST+'tq:seen:'+U.id;
+const tqSeen=()=>{try{return new Set(JSON.parse(store(tqKey())||'[]'))}catch(e){return new Set()}};
+const tqId=c=>c.id+':'+c.at;
+function tqHelp(x){const w=[];
+  if(x.first.length>=TQ.min&&x.avg<TQ.low)w.push(`Birinchi urinishlar: ${x.first.length} ta, o‘rtacha <b>${x.avg}%</b> (chegara ${TQ.low}%)`);
+  x.first.filter(r=>r.k==='exam'&&r.b!=null&&r.b<TQ.mock).forEach(r=>w.push(`Mock: <b>${r.b}/75</b> (B1 uchun ${TQ.mock}) · ${esc(gaBase(r.ti))}`));
+  const g={};x.res.forEach(r=>{(g[gaKey(r)]=g[gaKey(r)]||[]).push(r)});
+  Object.values(g).filter(a=>a.length>=TQ.again&&pctOf(a[a.length-1])<TQ.pass).forEach(a=>w.push(`«${esc(gaBase(a[0].ti))}» ${a.length} marta, oxirgisi <b>${gaPc(a[a.length-1])}</b> (chegara ${TQ.pass}%)`));
+  return w}
+function gaQueue(F,j,S0,S,head,who,lastTx){
+  const not=S0.filter(s=>S[s.id].state!=='sub').sort((a,b)=>S[b.id].last-S[a.id].last);
+  const help=S0.map(s=>[s,tqHelp(S[s.id])]).filter(([,w])=>w.length).sort((a,b)=>b[1].length-a[1].length);
+  const sec=(id,ic,t,n,rule,body)=>`<section class="card tq" id="${id}"><div class="tqh"><h3>${ic} ${t} <b>${n}</b></h3><p class="muted tqr">${rule}</p></div>${body}</section>`;
+  return head+`<div class="tqg">`+
+    sec('tqNot','📭','Topshirmaganlar',not.length,'Shu davrda birorta natija yubormagan o‘quvchilar. Muddat va jarima yo‘q: faqat kim yordamga muhtojligini ko‘rish uchun.',
+      not.length?`<ul class="tql">${not.map(s=>{const x=S[s.id],[ic,lb]=GA_ST[x.state];return `<li>${who(s)}<span class="tqw">${ic} ${lb}<small>Oxirgi faollik: ${lastTx(x.last)}${x.op||x.dn?` · ${x.op} bosqich ochdi`:''}</small></span></li>`}).join('')}</ul>`
+        :'<p class="muted tqe">Hamma shu davrda natija yubordi.</p>')+
+    sec('tqAi','📝','Tekshiruv kutilmoqda','<span id="tqAiN">…</span>','Shu davrdagi AI Writing / Speaking tekshiruvlari: siz «Ko‘rdim» bosmaguncha shu yerda turadi. «Ko‘rdim» faqat shu brauzerda saqlanadi.',
+      '<div id="tqAiL"><div class="loading"><div class="spin"></div>Yuklanmoqda…</div></div>')+
+    sec('tqHelp','🆘','Yordam kerak',help.length,`Birinchi urinishlar o‘rtachasi ${TQ.low}% dan past (kamida ${TQ.min} ta), mock ${TQ.mock}/75 dan past yoki bir mashq ${TQ.again}+ marta ishlanib, oxirgisi ${TQ.pass}% dan past.`,
+      help.length?`<ul class="tql">${help.map(([s,w])=>`<li>${who(s)}<span class="tqw">${w.map(x=>`<small>${x}</small>`).join('')}</span></li>`).join('')}</ul>`
+        :'<p class="muted tqe">Bu davrda hech kim bu chegaralardan pastga tushmadi.</p>')+`</div>`}
+async function tqAiLoad(F,j){const box=$('#tqAiL');if(!box)return;
+  let a=TQAI&&Date.now()-TQAI.t<120000?TQAI.j:null;
+  if(!a){try{a=await cget({action:'ailist',key:U.pass},30000)}catch(e){}if(a&&a.ok)TQAI={j:a,t:Date.now()}}
+  const b=$('#tqAiL');if(!b||ui.ga!==F)return;
+  if(!a||!a.ok){b.innerHTML='<p class="muted tqe">Yuklanmadi. “Yangilash”ni bosing.</p>';$('#tqAiN').textContent='–';return}
+  const draw=()=>{const seen=tqSeen(),G=F.g==='GUEST'?'GUEST':F.g;
+    const L=(a.checks||[]).filter(c=>c.group===G&&gaDay(new Date(c.at))>=j.from&&gaDay(new Date(c.at))<=j.to&&!seen.has(tqId(c)));
+    $('#tqAiN').textContent=L.length;
+    b.innerHTML=L.length?`<ul class="tql">${L.map(c=>`<li><span class="tqn"><b>${esc(c.name)}</b><small>${AI_TN[c.type]||esc(c.type)} · ${esc(c.level||'')} · ${new Date(c.at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</small></span>
+      <span class="tqb"><button class="btn ghost" data-tqo="${esc(c.id)}">Ochish</button><button class="btn ghost" data-tqs="${esc(tqId(c))}">Ko‘rdim ✓</button></span></li>`).join('')}</ul>`
+      :'<p class="muted tqe">Ko‘rib chiqilmagan AI tekshiruvi yo‘q.</p>';
+    b.querySelectorAll('[data-tqo]').forEach(x=>x.onclick=()=>{ui.aiq=x.dataset.tqo;go('#/teacher/ai')});
+    b.querySelectorAll('[data-tqs]').forEach(x=>x.onclick=()=>{const s=tqSeen();s.add(x.dataset.tqs);store(tqKey(),JSON.stringify([...s].slice(-2000)));draw()})};
+  draw()}
 function gaDraw(F,j){const box=$('#gaBody'),S0=gaStud(F),ids=S0.map(s=>s.id),S=gaStats(j,ids),T=gaTests(j,ids);
   const per=j.from===j.to?j.from.split('-').reverse().join('.'):j.from.split('-').reverse().join('.')+' – '+j.to.split('-').reverse().join('.');
   const head=`<p class="muted gaper">${esc(F.g==='GUEST'?'Mehmonlar':F.g)} · ${per} · ${S0.length} o‘quvchi${j.full?' · <b>juda ko‘p natija: davrni qisqartiring</b>':''}</p>`;
@@ -3323,6 +3416,7 @@ function gaDraw(F,j){const box=$('#gaBody'),S0=gaStud(F),ids=S0.map(s=>s.id),S=g
           ${x.lastR?`<div class="garl">${resRow(x.lastR)}</div>`:''}
           ${x.res.length||x.op||x.dn?`<button class="btn ghost gaxp" data-gx="${esc(s.id)}" aria-expanded="${open}">${open?'Yopish ▴':'Shu davrda nima qildi ▾'}</button>`:''}
           ${open?gaHist(j,s.id):''}</div>`}).join('')||'<div class="card sec"><p class="muted">Bu tanlovda o‘quvchi yo‘q.</p></div>'}</div>`}
+  else if(F.v==='q')html=gaQueue(F,j,S0,S,head,who,lastTx);
   else{const TL=T,tk=TL.find(t=>t.key===F.tk)?F.tk:(TL[0]||{}).key||'';F.tk=tk;const t=TL.find(x=>x.key===tk);
     const sel=TL.length?`<div class="gats"><label for="gaT">${F.v==='jur'?'Test':'Test yoki mashq'}</label><select id="gaT">${TL.map(x=>`<option value="${esc(x.key)}" ${x.key===tk?'selected':''}>${esc(x.ti)} · ${x.who.size} o‘quvchi</option>`).join('')}</select></div>`:'';
     if(!TL.length)html=head+'<div class="card sec"><p class="muted">Bu davrda bu guruhdan tekshirilgan natija yo‘q.</p></div>';
@@ -3337,6 +3431,7 @@ function gaDraw(F,j){const box=$('#gaBody'),S0=gaStud(F),ids=S0.map(s=>s.id),S=g
   document.querySelectorAll('#gaBody [data-s]').forEach(x=>x.onclick=()=>{F.y=scrollY;go('#/teacher/s/'+encodeURIComponent(x.dataset.s))});
   bindRes();
   if(F.v==='test'&&F.tk)gaTest(F,S0,T.find(x=>x.key===F.tk));
+  if(F.v==='q')tqAiLoad(F,j);
   if(F.y){const y=F.y;F.y=0;requestAnimationFrame(()=>scrollTo(0,y))}}
 function gaHist(j,id){const A={};TD.assignments.forEach(a=>A[a.aid]=a);
   const ev=[];j.res.forEach(r=>{if(r.id===id)ev.push({t:r.at,r})});

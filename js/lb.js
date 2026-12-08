@@ -480,7 +480,8 @@ const main=$('#main'),dock=$('#dock'),dockin=$('#dockin');
 function toast(m){let d=$('#toast');if(!d){d=document.createElement('div');d.id='toast';d.className='toast';d.setAttribute('role','status');document.body.appendChild(d)}d.textContent=m;d.classList.add('on');clearTimeout(d._t);d._t=setTimeout(()=>d.classList.remove('on'),2800)}
 function fail(h,p,back){stopAu();main.innerHTML=`<div class="msg"><h2>${esc(h)}</h2><p>${esc(p)}</p><a href="${back||'./#/login'}">${back?'Xaritaga qaytish':'Platformaga kirish'}</a></div>`;setDock('')}
 function setBar(t,s){$('#ttl').textContent=t;$('#sub').textContent=s;document.title='EDUNEST · '+t}
-function setBack(href,label){const b=$('#back');b.hidden=!href;if(href)b.setAttribute('href',href);$('#backt').textContent=label||'Orqaga'}
+function setBack(href,label){const b=$('#back');b.hidden=!href;if(href)b.setAttribute('href',href);$('#backt').textContent=label||'Orqaga';
+  b.setAttribute('aria-label',label==='Xarita'?'Topshiriq xaritasiga qaytish':label||'Orqaga')}   /* V2 (06.12.2026): the phone hides the word, the name stays */
 let TM=[];const later=(f,ms)=>{const id=setTimeout(f,ms);TM.push(id);return id};
 function clearTimers(){TM.forEach(clearTimeout);TM=[]}
 let LEAVE=null;   /* {h,p} while a timed stage runs: going back asks first (the stage itself is saved and continues later) */
@@ -1890,10 +1891,10 @@ function rbState(t){const d=sget(t.id),N=t.qs.length;
   if(d.run&&d.run.s==='A')return{k:'run',st:'Test boshlangan: vaqt ketmoqda',go:'Davom ettirish',n:0};
   return{k:'new',st:`Yangi · ${N} ta savol · ${DOC.mins} daqiqa`,go:'Boshlash',n:0}}
 const rbEng=(of,intro,a)=>({stg:RBSTG,of,keys:()=>[],state:rbState,intro,
-  how:[a,'Har bir javob uchun matndan uni isbotlaydigan gapni topib bosasiz. Javobni taxmin bilan emas, dalil bilan tanlashga o‘rganasiz.',
-    'Savoldagi so‘zlar matnda boshqacha aytiladi. Ularni juftlab, parafrazni tanishga o‘rganasiz.',
-    'Matndagi muhim so‘zlarning aynan shu gapdagi ma’nosini tanlaysiz va lug‘atingizni boyitasiz.',
-    'O‘sha savollar aralash tartibda, uchta variant va qisqa vaqt bilan. A bosqich bilan solishtirasiz.'],
+  how:['Sinov · faqat shu hisoblanadi. '+a,'Mashq (Sinov natijasini o‘zgartirmaydi). Har bir javob uchun matndan uni isbotlaydigan gapni topib bosasiz. Javobni taxmin bilan emas, dalil bilan tanlashga o‘rganasiz.',
+    'Mashq. Savoldagi so‘zlar matnda boshqacha aytiladi. Ularni juftlab, parafrazni tanishga o‘rganasiz.',
+    'Mashq. Matndagi muhim so‘zlarning aynan shu gapdagi ma’nosini tanlaysiz va lug‘atingizni boyitasiz.',
+    'Mashq. O‘sha savollar aralash tartibda, uchta variant va qisqa vaqt bilan. A bosqich bilan solishtirasiz.'],
   open(t){const d=sget(t.id);if(d.done)rbReport(t,false);else if(!d.a){if(d.run&&d.run.s==='A')rbRunA(t);else rbA(t)}else if(!d.b)rbResA(t);else if(!d.c)rbC(t);else if(!d.d)rbD(t);else if(!d.e)rbE(t);else rbReport(t,false)}});
 ENG.rb2=rbEng(8,'Qisqa matnlarni o‘qib, har bir raqamga mos variantni topasiz. Bu shunchaki mashq emas: testdan keyin har bir javobning dalilini matnda ko‘rasiz, tuzoqlarni ajratasiz va shu matnlar ustida yana to‘rt xil usulda ishlaysiz.',
   'Imtihondagidek: 8 ta savol, 10 ta variant (2 tasi ortiqcha), 10 daqiqa, bitta urinish. Keyin har bir javob tahlili: dalil, izoh va tuzoqlar.');
@@ -1912,7 +1913,8 @@ function rbA(t){LEAVE=null;const N=t.qs.length;
       <li><span class="ri">${ic('q')}</span><span>${RBT[DOC.part].rule}</span></li>
       <li><span class="ri">${ic('book')}</span><span>Telefonda <b>«Matn»</b> va <b>«Savollar»</b> tugmalari bilan almashtiring, kompyuterda ikkalasi yonma-yon</span></li>
       <li><span class="ri">${ic('hl')}</span><span>Matnni <b>belgilash</b> (highlight) mumkin: so‘zlarni belgilang va «Highlight»ni bosing (telefonda so‘zni bosib turing, keyin suring).</span></li>
-      <li><span class="ri">${ic('flag')}</span><span>Bitta urinish: oxirida javoblar va tahlilni ko‘rasiz</span></li></ul></section>`,
+      <li><span class="ri">${ic('flag')}</span><span>Bitta urinish: oxirida javoblar va tahlilni ko‘rasiz</span></li></ul>
+    <p class="rbcount"><b>Nima hisoblanadi:</b> faqat shu <b>Sinov</b> (A) natijasi. Keyingi B–E bosqichlari va xato tahlili <b>mashq</b>: ular yordam beradi, lekin Sinov natijasini o‘zgartirmaydi.</p></section>`,
     `<div class="dk-l"><b>${N}</b> ta savol · ${FREE()?'vaqt cheklanmagan':DOC.mins+' daqiqa'}</div><button type="button" class="btn pri" id="go">Boshlash ${ic('arr')}</button>`);
   $('#go').onclick=()=>rbRunA(t)}
 function rbRunA(t){const N=t.qs.length,d0=sget(t.id);let run=d0.run&&d0.run.s==='A'?d0.run:null;
@@ -1982,13 +1984,14 @@ function rbResA(t,fresh,back){const r=sget(t.id).a,N=t.qs.length,wrong=r.ans.fil
   view(`${back?'':stepper('A',1)}<section class="card"><div class="res"><div class="ring">${ring(r.ok,N,col(r.ok,N))}<div><b>${r.ok}/${N}</b><small>to‘g‘ri</small></div></div>
       <div><div class="mini"><div><b>${Math.round(r.ok/N*100)}%</b><span>aniqlik</span></div><div><b>${wrong}</b><span>xato</span></div><div><b>${rbMin(r.secs)}</b><span>vaqt</span></div></div></div></div>
       <ul class="tips">${rbTips(t,r).map(f=>`<li><span class="hi">${ic(f[0])}</span><span>${f[1]}</span></li>`).join('')}</ul></section>
-    <h2 class="sech">Javoblar va tahlil<button type="button" class="tgl" id="tgl">Hammasini ochish</button></h2>
+    ${labCard(t,back?'rep':'res')}<h2 class="sech">Javoblar va tahlil<button type="button" class="tgl" id="tgl">Hammasini ochish</button></h2>
     <div class="rbrvs">${t.qs.map((q,i)=>rbRv(t,q,r.ans[i])).join('')}</div>`,
     back?`<div class="dk-l"></div><button type="button" class="btn pri" id="nb">Hisobotga qaytish</button>`:`<div class="dk-l">Keyingi bosqich: dalilni topish</div><button type="button" class="btn pri" id="nb">B · Dalilni toping ${ic('arr')}</button>`);
   anim();if(fresh)FEEL.play(r.ok>=Math.ceil(N*2/3)?'success':'complete');
   const sync=()=>{const all=$$('.rv').every(x=>x.classList.contains('open'));$('#tgl').textContent=all?'Hammasini yopish':'Hammasini ochish'};
   $$('.rvh').forEach(h=>h.onclick=()=>{const v=h.parentElement,on=v.classList.toggle('open');h.setAttribute('aria-expanded',String(on));sync()});
   $('#tgl').onclick=()=>{const all=$$('.rv').every(x=>x.classList.contains('open'));$$('.rv').forEach(x=>{x.classList.toggle('open',!all);x.firstElementChild.setAttribute('aria-expanded',String(!all))});sync()};sync();
+  labWire(t,back?'rep':'res');
   $('#nb').onclick=()=>back?rbReport(t,false):rbB(t)}
 
 /* ----- B · find the sentence that proves the answer (the answer is given) ----- */
@@ -2076,15 +2079,49 @@ function rbRunE(t){const N=t.qs.length,order=shuf([...t.qs.keys()]),ans=t.qs.map
     if(!FREE())later(()=>pick(''),S*1000)}
   draw()}
 
+/* ----- V2 (06.12.2026, his ChatGPT audit "Mistake Lab"): one wrong answer at a time. Sizning javobingiz -> Matndagi dalil -> Nega? ->
+   O‘xshash savol. The follow-up question (q.fq = {q, o:[[L,s]...], k, why}) is new, written on the same text; a question without one
+   says so. Its result is kept apart (d.fx, this device): it marks the review done and never changes the Sinov (A) answer, its score,
+   km or unlocks. ----- */
+const labWrong=t=>{const d=sget(t.id);return d.a?t.qs.map((q,i)=>i).filter(i=>!rbOk(t.qs[i],d.a.ans[i])):[]};
+function labCard(t,from){const w=labWrong(t);if(!w.length)return '';const fx=sget(t.id).fx||{},dn=w.filter(i=>fx[t.qs[i].n]).length;
+  return `<section class="card labc"><span class="eb">Xato tahlili · mashq</span><h3>${w.length} ta xato: har birini dalil bilan ko‘ring</h3>
+    <p class="sub">Javobingiz, matndagi dalil, izoh va o‘xshash savol. Sinov natijangiz (${sget(t.id).a.ok}/${t.qs.length}) o‘zgarmaydi.${dn?` Ko‘rib chiqildi: <b>${dn}/${w.length}</b>.`:''}</p>
+    <button type="button" class="btn pri" id="labGo">${dn&&dn<w.length?'Keyingi xatoni tahlil qilish':dn===w.length?'Xatolarni qayta ko‘rish':'Bitta xatoni tahlil qilish'} ${ic('arr')}</button></section>`}
+function labWire(t,from){const b=$('#labGo');if(!b)return;b.onclick=()=>{const w=labWrong(t),fx=sget(t.id).fx||{};const f=w.find(i=>!fx[t.qs[i].n]);rbLabV(t,f==null?w[0]:f,from)}}
+function labBack(t,from){if(from==='res')rbResA(t,false,false);else if(from==='rep')rbResA(t,false,true);else rbReport(t,false)}
+function rbLabV(t,i,from){LEAVE=null;const d=sget(t.id),q=t.qs[i],a=d.a.ans[i],w=labWrong(t),pos=w.indexOf(i),f=q.fq,done=(d.fx||{})[q.n];
+  const near=q.ty==='gap'&&!!a&&rbNear(a,q.acc);
+  const not=a&&q.ty!=='gap'?(q.traps&&q.traps[a])||(q.ty==='pick'?RBNOT[t.fmt==='people'?'people':t.fmt==='ads'?'ads':3]:''):'',nm=v=>q.ty==='tf'?rbTx(t,q,v):v;
+  const bl=[...new Set(q.ev.map(([b])=>b))],mk={};q.ev.forEach(([b,s])=>mk[b+':'+s]=String(q.n));
+  const opsH=(v)=>`<div class="labops" role="group" aria-label="O‘xshash savol javoblari">${f.o.map(([L,s])=>`<button type="button" class="labo${v==null?'':L===f.k?' ok':L===v?' no':' dim'}" data-v="${esc(L)}"${v==null?'':' disabled'}><i>${esc(L)}</i><span lang="en">${esc(s)}</span></button>`).join('')}</div>`;
+  view(`<section class="card lab"><span class="eb">Xato tahlili · ${q.n}-savol · ${pos+1} / ${w.length}</span>
+    <ol class="labs">
+      <li><h3 tabindex="-1" id="labh"><i>1</i>Sizning javobingiz</h3><p class="qt" lang="en">${esc(q.q?q.n+". "+q.q:rbHead(t,q))}</p>
+        <div class="labans"><div class="lno"><small>Siz</small><b${a?' lang="en"':''}>${a?esc(rbLab(t,q,a)):'Javob bermadingiz'}</b>${near?'<span class="tg">Imlo xatosi</span>':''}</div><div class="lok"><small>To‘g‘ri javob</small><b lang="en">${esc(rbLab(t,q,q.k))}</b></div></div></li>
+      <li><h3><i>2</i>Matndagi dalil</h3><p class="sub">${esc(rbWhereEv(t,q))}: sariq gap javobni isbotlaydi.</p><div class="labtx" lang="en">${rbText(t,{mark:mk,only:bl})}</div></li>
+      <li><h3><i>3</i>Nega?</h3><p class="why"><b>Nega ${q.ty==='gap'?'«'+esc(q.k)+'»':esc(nm(q.k))}?</b> ${esc(q.why)}${near?` <b class="bad">Imlo:</b> to‘g‘ri yozilishi «${esc(q.k)}».`:''}${not?` <b class="bad">Siz tanlagan ${esc(nm(a))}:</b> ${esc(not)}`:''}</p></li>
+      <li><h3><i>4</i>O‘xshash savol</h3>${f?`<p class="sub">Xuddi shu matndan yangi savol. Natijasi alohida saqlanadi: Sinov natijangiz o‘zgarmaydi.</p>
+        <p class="qt" lang="en">${esc(f.q)}</p><div id="labq">${opsH(done?done.v:null)}${done?labRes(f,done.v,q):''}</div>`:`<p class="sub">Bu savol uchun o‘xshash savol hali tayyorlanmagan. Dalilni o‘zingiz topishni B bosqichida («Dalilni toping») mashq qiling.</p>`}</li>
+    </ol></section>`,
+    `<button type="button" class="btn" id="lbk">${ic('list')}<span>Natijaga qaytish</span></button>${w.length>1?`<button type="button" class="btn pri" id="lnx">Keyingi xato ${ic('arr')}</button>`:''}`);
+  anim();
+  const wire=()=>$$('#labq .labo:not([disabled])').forEach(b=>b.onclick=()=>{const v=b.dataset.v,dd=sget(t.id);dd.fx=dd.fx||{};dd.fx[q.n]={v,ok:v===f.k,at:Date.now()};sput(t.id,dd);
+    FEEL.play(v===f.k?'correct':'wrong');$('#labq').innerHTML=opsH(v)+labRes(f,v,q)});
+  if(f&&!done)wire();
+  $('#lbk').onclick=()=>labBack(t,from);const nx=$('#lnx');if(nx)nx.onclick=()=>rbLabV(t,w[(pos+1)%w.length],from);
+  const h=$('#labh');if(h)h.focus({preventScroll:true})}
+const labRes=(f,v,q)=>`<p class="labr ${v===f.k?'good':'bad'}" role="status"><b>${v===f.k?'To‘g‘ri!':'Bu safar ham xato.'}</b> ${esc(f.why)}</p><p class="sub labn">${q.n}-savol ko‘rib chiqildi. Sinov javobingiz va natijangiz o‘zgarmadi.</p>`;
+
 /* ----- the report of one test ----- */
 function rbReport(t,fresh){const d=sget(t.id),a=d.a,e=d.e,N=t.qs.length,nx=DOC.tests[DOC.tests.indexOf(t)+1],up=e.ok-a.ok,st=isStep(t.id);LEAVE=null;
   const sb=[['A','Test',a.ok,N],['B','Dalilni toping',d.b.ok,N],['C','Kalit so‘zlar',d.c.ok,d.c.of],['D','So‘z ma’nosi',d.d.ok,d.d.of],['E','Tezkor raund',e.ok,N]];
   const cell=(q,v)=>`<td class="c ${rbOk(q,v)?'rt':'wr'}">${esc(v||'—')}</td>`;
   const mk={};t.qs.forEach(q=>q.ev.forEach(([b,s])=>{const k=b+':'+s;mk[k]=mk[k]?mk[k]+', '+q.n:String(q.n)}));
   view(`<section class="win"><span class="eb">Test ${t.n} · ${esc(t.mock)}</span><h1>${fresh?'Test yakunlandi!':'Bu test bajarilgan'}</h1>
-      <div class="cmp"><div class="cb"><small>Test</small><b>${a.ok}<em>/${N}</em></b></div>${ic('arr')}<div class="cb"><small>Tezkor raund</small><b>${e.ok}<em>/${N}</em></b></div></div>
+      <div class="cmp"><div class="cb"><small>Sinov · hisoblangan</small><b>${a.ok}<em>/${N}</em></b></div>${ic('arr')}<div class="cb"><small>Tezkor raund · mashq</small><b>${e.ok}<em>/${N}</em></b></div></div>
       ${up>0?`<span class="upb">${ic('up')} +${up} o‘sish</span>`:up===0&&e.ok===N?`<span class="upb">${ic('check')} barqaror a’lo</span>`:''}</section>
-    ${tmCard(t)}<section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
+    ${labCard(t,'rep2')}${tmCard(t)}<section class="card"><h3>Bosqichlar natijasi</h3><div class="sbars">${sb.map(([k,l,v,m])=>`<div class="sb"><div class="col"><i data-h="${Math.max(7,Math.round(v/m*100))}%"></i></div><b>${v}/${m}</b><small>${k} · ${l}</small></div>`).join('')}</div>
       <p class="sub" style="margin:12px 0 0">Testga ${rbMin(a.secs)} daqiqa sarfladingiz (${FREE()?'vaqt cheklanmagan edi':'vaqt: '+DOC.mins+' daqiqa'}).</p></section>
     <section class="card"><h3>Mening javoblarim</h3><div class="tw"><table><thead><tr><th>#</th><th>To‘g‘ri javob</th><th class="c">A · Test</th><th class="c">E · Tezkor raund</th></tr></thead><tbody>${t.qs.map((q,i)=>`<tr><td class="n">${q.n}</td><td>${esc(rbLab(t,q,q.k))}</td>${cell(q,a.ans[i])}${cell(q,e.ans[i])}</tr>`).join('')}</tbody></table></div></section>
     <section class="card"><h3>Mening kalit so‘zlar jadvalim</h3><p class="sub">Savoldagi so‘z va matnda u qanday aytilgani. Bu jadvalni lug‘at daftaringizga ko‘chiring.</p>
@@ -2095,6 +2132,7 @@ function rbReport(t,fresh){const d=sget(t.id),a=d.a,e=d.e,N=t.qs.length,nx=DOC.t
     (st?`<button type="button" class="btn pri" id="dn">Bajardim ${ic('check')}</button>`:nx?`<button type="button" class="btn pri" id="nt">Test ${nx.n} ${ic('arr')}</button>`:`<button type="button" class="btn pri" id="hm">Testlar</button>`));
   dockin.classList.add('three');anim();
   if(fresh){FEEL.play('celebrate');confetti()}
+  labWire(t,'rep2');
   $('#ra').onclick=()=>rbResA(t,false,true);
   $('#again').onclick=()=>modal('Qayta ishlaysizmi?','Bu testning natijalari shu qurilmada o‘chadi va A bosqichdan boshlanadi.',[{t:'Bekor qilish'},{t:'Qayta ishlash',cls:'pri',f:()=>{sput(t.id,{n:(d.n||1)+1});HL.clear(ST+'hl:'+UID+':'+DID+':'+t.id+':');openTest(t)}}]);
   const dn=$('#dn');if(dn)dn.onclick=goDone;

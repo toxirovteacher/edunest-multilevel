@@ -2403,6 +2403,39 @@ body.dark .aitop{background:#3a1a1d;color:#ffb3b8}body.dark .aitop.on{background
  .srow.rsrow .sbtns{grid-area:b}.srow.rsrow .sbtns .btn{min-height:42px}.srow.rsrow .sbtns .btn.navy{flex:1}
  .srow.rsrow .sn b{overflow-wrap:anywhere}.srow.rsrow .sn small{overflow-wrap:anywhere}
 }
+/* V2 (06.12.2026) Multi-Level home: a small "who you are" band, the study card first, rank / km / level in a quiet panel below */
+.sth.sth2{padding:16px 18px;margin:4px 0 14px}.sth2 .sth-top{gap:12px}.sth2 h1{font-size:clamp(22px,5vw,28px);margin:1px 0 5px}
+.dn-why{font:800 12px Onest,sans-serif;color:#0E7A3B;background:#DDF3E5;border-radius:99px;padding:3px 10px}
+body.dark .dn-why{background:#11301E;color:#8be0b2}
+.dn-h{flex-wrap:wrap}
+.mypath{padding:14px 16px;display:grid;gap:12px}
+.mp-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mp-row>*{display:block;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--ink);text-decoration:none}
+.mp-row b{display:block;font:800 20px/1.1 Onest,sans-serif;color:var(--head)}.mp-row span{display:block;font-size:12.5px;color:var(--mute);font-weight:600;margin-top:3px}
+.mp-row a:hover,.mp-row a:focus-visible{border-color:var(--red)}
+.mp-lv{display:grid;gap:6px}.mp-lv>span{font:800 14px Onest,sans-serif;color:var(--head)}.mp-lv small{color:var(--mute);font-weight:600;font-size:12.5px}
+.mp-lv .lvbar{background:var(--track)}.mp-lv .lvbar b{background:linear-gradient(90deg,#FFB300,#E3101F);box-shadow:none}
+/* V2: the public mini-test result names what to review */
+.qz-tk{margin:10px 0 0;color:var(--ink);font-size:15px;line-height:1.5}
+/* V2 06.12.2026: Tahlil skill detail (M2-03) */
+.tl-sparse{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--paper);font-size:14px;line-height:1.5}
+.tlr{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:3px;font-size:14px}.tlr em{font-style:normal;font-weight:800}.tlr em.up{color:#0E8A4F}.tlr em.dn{color:#C4121D}.tlr small{color:var(--mute)}
+.tl-next{margin:12px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px}.tl-next .btn{min-height:42px;font-size:14px;padding:8px 14px;max-width:100%;overflow-wrap:anywhere}
+/* V2 06.12.2026: Faollik › 🚦 Navbat (M2-04) */
+.tqg{display:grid;gap:14px;margin-top:12px}.tq{padding:16px}.tqh h3{margin:0;font-size:18px;display:flex;align-items:center;gap:8px}.tqh h3 b{font-size:14px;background:var(--mist);border-radius:99px;padding:2px 10px}
+.tqr{font-size:13.5px;margin:6px 0 10px}.tqe{margin:0;font-size:14px}
+.tql{list-style:none;margin:0;padding:0;display:grid;gap:8px}.tql li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 0;border-top:1px solid var(--line)}
+.tqw,.tqn{display:grid;gap:2px;font-size:14px;min-width:0;flex:1 1 220px}.tqw small,.tqn small{color:var(--mute);font-size:13px;overflow-wrap:anywhere}.tqw small b{color:var(--ink)}
+.tqb{display:flex;gap:8px}.tqb .btn{min-height:40px;font-size:14px;padding:6px 12px}
+@media (min-width:1100px){.tqg{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}}
+/* V2 06.12.2026 (his ChatGPT audit: a map 476 px wide on a 390 px phone): the step sheet was 100% + 40 px padding wide, 20 px cut
+   off on each side of a phone. Same 560 px on a computer. */
+.sheet{width:min(560px,calc(100% - 40px))}
+/* the real cause: a step label under a node near the right edge (up to 70vw, centred on the node) stuck out past the phone's
+   edge when the map was first measured, so the phone widened the page (and the vw width then kept it wide). The labels are pulled
+   back inside the map right after; clipping the map sideways keeps that first moment inside too. */
+.map{overflow-x:clip}
+.dn-note{margin:10px 0 0;font-size:13.5px;color:var(--mute)}
 /* ===== FEEL (26.11.2026): touch feedback styles; only while the engine runs on the page (html.fx) ===== */
 /* no grey tap flash (the press animation is the feedback), no double-tap zoom delay */
 html.fx{-webkit-tap-highlight-color:transparent}

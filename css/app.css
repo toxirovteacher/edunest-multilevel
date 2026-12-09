@@ -1308,6 +1308,10 @@ body.dark .bx-pass mark.uh,body.dark .bx-help mark.uh{color:#141B2D}
 .hx-pill i{box-shadow:none}
 .hx-band{background:#141B2D}
 .hx-band .ml b{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff}
+/* 09.12.2026 his "do not display any numbers": the band names the 4 skills in words, a little smaller than the old numbers */
+.hx-band .ml b{font-size:clamp(22px,2.3vw,30px);letter-spacing:-.01em;font-variant-numeric:normal}
+/* the mini-test title never breaks inside «mini-testi» (a 390 px phone showed «mini-» / «testi») */
+#lp-check .lp-h2 span{white-space:nowrap}
 .sk-ai{background:#fff}
 .sk-ic{box-shadow:none}
 @media (max-width:860px){.hx-vis{justify-content:center}.hx-photo{width:min(100%,420px);inset:auto}}
@@ -1919,7 +1923,7 @@ body.dark .pfed{background:#E8ECF5}
 .glbp-h small{display:block;color:var(--mute);font-size:13.5px;margin-top:3px}
 .glbp-e{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:24px;background:var(--card);border:2.5px solid var(--gc);box-shadow:0 6px 16px rgba(0,0,0,.08)}
 .glbp-x{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
-/* 09.12.2026: the Mock place's tabs, 🎧 Listening and 📖 Reading (one list at a time) */
+/* 09.12.2026: the Mock tabs, 🎧 Listening and 📖 Reading (one list at a time): the planet's Mock place and the list view's «Mock testlar» */
 .mkt{display:flex;gap:4px;margin:0 0 14px;padding:4px;border-radius:14px;background:var(--track,#EFEBE5);border:1px solid var(--line)}
 .mkt button{flex:1 1 0;min-width:0;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;border:0;border-radius:10px;
   background:none;color:var(--mute);font:800 15px/1.1 var(--body);cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
@@ -1928,7 +1932,7 @@ body.dark .pfed{background:#E8ECF5}
 .mkt button small{flex:none;font:800 12px/1 var(--body);padding:4px 8px;border-radius:999px;background:rgba(0,0,0,.06);color:inherit}
 .mkt button.on{background:var(--card);color:var(--head);box-shadow:0 1px 6px rgba(0,0,0,.14),inset 0 -3px 0 var(--kc)}
 .mkt button:focus-visible{outline:3px solid var(--kc);outline-offset:2px}
-.glbp .tgrid[hidden]{display:none}
+.tgrid[hidden]{display:none}
 @media (max-width:560px){.mkt button{display:grid;grid-template-columns:auto minmax(0,auto);justify-content:center;align-content:center;column-gap:6px;row-gap:5px;padding:8px 6px;min-height:56px}
   .mkt button small{grid-column:1/-1;justify-self:center;padding:3px 8px}}
 @media (max-width:360px){.mkt button{font-size:14px}.mkt button i{font-size:16px}}

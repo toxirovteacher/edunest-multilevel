@@ -690,12 +690,12 @@ function renderShow(){const box=$('#lpShow');if(!box||box.dataset.done)return;bo
   /* 27.11.2026: 8 Multi-Level cards (+ Listening Part 2/4/5/6 packs and the grammar topic, all live for ALL); the
      Listening-packs cover is given here, not in COVERS, so the teacher's banner chips stay as they are */
   const LPX={k:'Listening · Part 2, 4, 5, 6',w:'MASHQLAR',c1:'#221640',c2:'#7B3FE4',art:'wave'};
-  const items=G3?[['u5a','5A · Fast forward','Comparatives, as … as va sonlar: dars va mashqlar'],['u5b','5B · Superlative cities?','Superlatives va shahar so‘zlari: dars va mashqlar'],['grammar','Past Simple, Would - Used to','Grammatika: dars, formula va mashqlar']]:[['lmock','Listening Mock Tests','21 ta to‘liq test: audio, natija va sertifikat'],['reading','Reading Mock Tests','11 ta to‘liq test: natija va sertifikat'],
-    ['lpx','Listening mashqlari','Part 2, 4, 5 va 6 bo‘yicha alohida mashqlar',LPX],['booster','Reading Part 1 Booster','30 ta matn, har birida 5 xil mashq'],
-    ['rp3','Reading Part 3 · Sarlavhalar','12 ta matn, tahlil va tarjima bilan'],['wr2','Writing namunalari','30 ta Part 1 savol va 60 ta Part 2 mavzu, C1 javoblar'],['vocab','Speaking iboralari','60 ta ibora: tarjima, misol va mashqlar'],
-    ['grammar','Grammatika','Past Simple, Would - Used to: dars, formula va mashqlar']];
+  const items=G3?[['u5a','5A · Fast forward','Comparatives, as … as va sonlar: dars va mashqlar'],['u5b','5B · Superlative cities?','Superlatives va shahar so‘zlari: dars va mashqlar'],['grammar','Past Simple, Would - Used to','Grammatika: dars, formula va mashqlar']]:[['lmock','Listening Mock Tests',''],['reading','Reading Mock Tests',''],
+    ['lpx','Listening mashqlari','',LPX],['booster','Reading Part 1 Booster',''],
+    ['rp3','Reading Part 3 · Sarlavhalar',''],['wr2','Writing namunalari',''],['vocab','Speaking iboralari',''],
+    ['grammar','Grammatika','']];   /* 09.12.2026 his "do not display any numbers": Multi-Level cards show the title only */
   box.classList.toggle('n8',items.length===8);
-  box.innerHTML=items.map(([k,t,d,cv],i)=>`<div class="lp-sc">${coverHTML(k,i,'<span class="tbadge">🔒<span> O‘quvchilar uchun</span></span>',cv)}<div class="lp-scb"><b>${t}</b><small>${d}</small></div></div>`).join('');lpFx()}
+  box.innerHTML=items.map(([k,t,d,cv],i)=>`<div class="lp-sc">${coverHTML(k,i,'<span class="tbadge">🔒<span> O‘quvchilar uchun</span></span>',cv)}<div class="lp-scb"><b>${t}</b>${G3?`<small>${d}</small>`:''}</div></div>`).join('');lpFx()}
 /* landing (27.11.2026): the skill-card screenshots open whole and large; the card itself shows a 16:10 crop */
 function shotZoom(){const S=$('#lpStack');if(!S||G3||S.dataset.zm)return;S.dataset.zm=1;
   S.querySelectorAll('.stk-win').forEach(w=>{const im=w.querySelector('.stk-img');if(!im)return;
@@ -1366,6 +1366,7 @@ function drawMe(){
   document.querySelectorAll('[data-hwr]').forEach(a=>a.addEventListener('click',()=>{ui.toRules=1}));   /* "Vazifalar" card: "Qoidalar" opens the rules card */
   giftCheck();rkCheck();
   document.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>{sfx('open');go(c.dataset.go)});
+  if(tab==='home'&&homeView()==='list')bindMockTabs(view());   /* the list view's Mock tabs (09.12.2026); the planet's bind in showRegion */
   const tl=$('#tgLink');if(tl)tl.onclick=tgLinkModal;
   document.querySelectorAll('[data-hv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'hv:'+U.id,b.dataset.hv);drawMe()});
   document.querySelectorAll('[data-lgv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'lgv:'+U.id,b.dataset.lgv);drawMe()});   /* Reyting: "Bu hafta" / "Umumiy" */
@@ -1475,10 +1476,11 @@ function tcardHTML(t,i){return `<button class="tcard ${t.finished?'fin':''}" dat
         <div class="track"><b style="width:${t.done/t.total*100}%"></b></div>
         <span class="tgo">${t.finished?'Sertifikatni ko‘rish':t.done?'Davom etish':'Boshlash'}</span></div>
     </button>`}
-/* the classic view: every section one under another (when the student picks "Ro‘yxat") */
+/* the classic view: every section one under another (when the student picks "Ro‘yxat"). Its «Mock testlar» section has the same
+   🎧 Listening / 📖 Reading tabs as the planet's Mock place (his "Yes, split Ro‘yxat", 09.12.2026), with the same remembered pick. */
 function listHTML(p,T){
   return `${SECS.map(([k,l])=>[k,l,T.filter(t=>secOf(t)===k)]).filter(g=>g[2].length).map(([k,l,ts])=>`<h2 class="sech">${l}</h2>
-  <div class="tgrid">${ts.map(t=>tcardHTML(t,T.indexOf(t))).join('')}</div>`).join('')}${G3?'':`<h2 class="sech">🎮 Games</h2>
+  ${k==='mock'&&!G3?mockTabsHTML(ts,T):`<div class="tgrid">${ts.map(t=>tcardHTML(t,T.indexOf(t))).join('')}</div>`}`).join('')}${G3?'':`<h2 class="sech">🎮 Games</h2>
   <div class="tgrid">${gameCardHTML()}</div>`}`;
 }
 
@@ -1761,7 +1763,8 @@ function gpanelHTML(r,T){
    mixes them. Two tabs, 🎧 Listening and 📖 Reading, each with its own list in the teacher's order (a third tab, 🏁 Boshqa, only for a
    mock of neither kind; one kind only = the plain list, as before). Which kind a mock is: its map's title, as in Tahlil
    ("Listening · …" / "Reading · …"), else its test's id (lm01, nm1, ml2, lf19, lc11 … Listening; rm1, rn1, rt6, rc09 … Reading).
-   The tab picked is remembered per student on this device, like "Sayyora / Ro‘yxat". The list view ("Ro‘yxat") is unchanged. */
+   The tab picked is remembered per student on this device, like "Sayyora / Ro‘yxat". Since his "Yes, split Ro‘yxat" (09.12.2026)
+   the list view's «Mock testlar» section has the same tabs and shares the pick (listHTML; bound in drawMe). */
 const MKT=[['L','🎧','Listening',SKC.L],['R','📖','Reading',SKC.R],['O','🏁','Boshqa','#FF4D5A']];
 const mockSk=t=>{const s=skByText(t.title);if(s==='L'||s==='R')return s;
   const x=t.steps.find(y=>isExam(y.l)),d=x?examDoc(x.l):'',k=SKID[d.slice(0,2)]||{l:'L',r:'R'}[d[0]]||'';return k==='L'||k==='R'?k:'O'};

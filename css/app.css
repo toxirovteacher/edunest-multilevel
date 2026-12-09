@@ -1870,6 +1870,16 @@ body.dark .pfed{background:#E8ECF5}
 }
 @media (prefers-reduced-motion:reduce){.cf-stamp svg{animation:none}.cf-paper,.cf-tile,.cf-ring{transition:none}}
 .cf-nw{white-space:nowrap}
+/* 09.12.2026 his "Yes, fix it": phones under 390 px. A certificate tile (ring + 2 score columns that never wrap) and a contact card
+   with a red button (number and button never wrap) each needed 338 px, but the column there is 280-335 px: the page scrolled
+   sideways (320-350 px) or they reached into the right margin (360-375 px). Here: the scores in one column, the validity date
+   may wrap (under ~334 px it is wider than the text column), the red button under the text (the C1 page's cards without icons
+   too). From 390 px up nothing changes. */
+@media (max-width:389px){
+  .cf-sks{grid-template-columns:max-content}.cf-nw{white-space:normal}
+  .lp-way{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px 14px}.lp-way em{grid-column:2;justify-self:start}
+  .lp-way-l{grid-template-columns:minmax(0,1fr)}.lp-way-l em{grid-column:1}
+}
 /* v28b: verify the Milliy sertifikat on the official site (number is public by the owner's choice) */
 .cf-ver{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:18px;background:#fff;border:1.5px dashed #B8C0CF}
 .cf-ver-ic{flex:none;width:22px;height:22px;margin-top:1px;fill:none;stroke:#1E9A56;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

@@ -7,7 +7,7 @@
         of the last 7 days and his mark: confirm, his own score, a comment, a voice note), Mocklar (the last 24 hours, «Tabriklash»),
         Sozlash (every switch, the hours, the daily limit, the texts, «Namunalar»), Jurnal (the last 60 messages).
    2) Inside Telegram (a web_app button of @edunest_sefr_bot) a page over the platform, checked by Telegram's signed launch data, never
-      the teacher password: ?tb=me the student's own messages (switches, a daily message, the exam date) · ?tb=w today's 5 words ·
+      the teacher password: ?tb=me the student's own messages (switches, a daily message) · ?tb=w today's 5 words ·
       ?tb=ai[&p=N] the teacher's AI checks · ?tb=q the teacher's quick view (today, who is away, one student, one group).
       The teacher opening ?tb=me or ?tb=w sees a sample; a student opening ?tb=ai or ?tb=q sees «only for the teacher».
    The teacher's buttons ?tb=rem|ann|ai|mocks|set|log open a part of the card (after he signs in it goes to Sozlamalar by itself).
@@ -42,7 +42,6 @@
   const TZ = 5 * 3600e3, pad = n => String(n).padStart(2, '0');   // Tashkent time, as the server counts it
   const iso = ms => new Date(ms + TZ).toISOString();
   const today = () => iso(Date.now()).slice(0, 10);
-  const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
   const dmy = d => (d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : '');
   const dm = d => (d ? d.slice(8, 10) + '.' + d.slice(5, 7) : '');
   const when = ms => (!Number.isFinite(ms) || !ms ? '' : (iso(ms).slice(0, 10) === today() ? '' : iso(ms).slice(8, 10) + '.' + iso(ms).slice(5, 7) + ' ') + iso(ms).slice(11, 16));
@@ -60,14 +59,14 @@
   const KIND = { s1: 'Mock natijasi → o‘quvchiga', t2: 'Mock xabari → sizga', t1: 'Kechki hisobot → sizga', rem: 'Eslatma', cong: 'Tabrik',
     hello: 'Ulanish xabari → sizga', test: 'Sinov hisoboti → sizga', s2: 'AI natijasi → o‘quvchiga', t4: 'AI tekshiruvi → sizga',
     mk: 'Bahoyingiz → o‘quvchiga', ann: 'E’lon', smp: 'Namunalar → sizga', day: 'Kunlik xabar → o‘quvchiga', s6: 'Yutuq → o‘quvchiga',
-    s7: 'Yakshanba kartasi → o‘quvchiga', t7: 'Guruh hisoboti → sizga', s10: 'Imtihon rejasi → o‘quvchiga', t10g: 'Yangi mehmon → sizga',
+    s7: 'Yakshanba kartasi → o‘quvchiga', t7: 'Guruh hisoboti → sizga', t10g: 'Yangi mehmon → sizga',
     t10e: 'Mehmon muddati → sizga', t10p: 'Rasm tasdig‘i → sizga' };
   const E = { 'wrong teacher key': 'Ustoz paroli o‘zgargan. Chiqib, qayta kiring.', quiet: 'Hozir tinch soat: o‘quvchilarga xabar yuborilmaydi.',
     none: 'Hech kim tanlanmagan', 'no bot': 'Mini App boti ulanmagan', noteacher: 'Avval Telegram’ingizni ulang',
     init: 'Telegram ma’lumotini tekshirib bo‘lmadi. Sahifani yopib, @edunest_sefr_bot dagi tugma bilan qayta oching.',
     done: 'Bu allaqachon yuborilgan', bad: 'Topilmadi', server: 'Serverda xatolik. Birozdan keyin qayta urining.',
     empty: 'Avval matn, rasm yoki ovoz qo‘shing', long: 'Matn juda uzun', big: 'Rasm yoki ovoz juda katta',
-    date: 'Imtihon sanasi bugundan 2 yil ichida bo‘lsin', hidden: 'Bu tekshiruv ko‘rsatilmaydi', 'unknown action': 'Bu amal hozircha ishlamaydi' };
+    hidden: 'Bu tekshiruv ko‘rsatilmaydi', 'unknown action': 'Bu amal hozircha ishlamaydi' };
   const err = j => (!j ? 'Internet yo‘q yoki javob kelmadi. Qayta urining.' : E[j.error] || WHY[j.error] || 'Bo‘lmadi. Qayta urining.');
 
   const TABS = [['rem', 'Eslatma'], ['ann', 'E’lon'], ['ai', 'AI'], ['mocks', 'Mocklar'], ['set', 'Sozlash'], ['log', 'Jurnal']];
@@ -495,7 +494,7 @@
 
   /* ---------- Sozlash ---------- */
   function paneSet() {
-    const c = SD || S.cfg, st = S.stu || { daily: 0, words: 0, exam: 0 };
+    const c = SD || S.cfg, st = S.stu || { daily: 0, words: 0 };
     const hrs = (v, a, b) => Array.from({ length: b - a + 1 }, (_, i) => i + a).map(h => `<option value="${h}"${h === v ? ' selected' : ''}>${pad(h)}:00</option>`).join('');
     const ck = (id, v, t, sub) => `<label class="tb-ck"><input type="checkbox" id="${id}"${v ? ' checked' : ''}><span>${t}${sub ? `<small>${sub}</small>` : ''}</span></label>`;
     return '<div class="tb-set">' +
@@ -514,7 +513,6 @@
       ck('tbS6', c.s6, 'Yutuqlar', 'seriya, yangi daraja, poyga o‘rni, rasm tasdiqlandi; kuniga ko‘pi bilan 1 ta') +
       `<label class="tb-ck"><input type="checkbox" id="tbS7"${c.s7 ? ' checked' : ''}><span>Yakshanba kartasi (rasm), soat <select id="tbS7h" class="tb-sel">${hrs(c.s7h, 8, 21)}</select>` +
       '<small>shu hafta mashq qilganlarga</small></span></label>' +
-      ck('tbS10', c.s10, 'Dushanba ertalab: imtihon rejasi', `imtihon sanasini qo‘yganlarga · qo‘yganlar: ${+st.exam}`) +
       '<p class="muted">O‘quvchi bu xabarlarni «⚙️ Xabarlarni sozlash» tugmasi orqali o‘zi ham o‘chira oladi.</p>' +
       (S.km ? '' : '<p class="muted">km, daraja va poyga o‘rni hozir xabarlarda ko‘rsatilmaydi: Multi-Level serveridan km ma’lumoti kelmadi.</p>') + '</div>' +
       `<label class="tb-ck">Tinch soatlar: <select id="tbQ1" class="tb-sel">${hrs(c.quiet[0], 0, 23)}</select> dan <select id="tbQ2" class="tb-sel">${hrs(c.quiet[1], 0, 23)}</select> gacha</label>` +
@@ -527,7 +525,7 @@
       `<label class="tb-tl" for="tbFirm">Qat’iy eslatma</label><textarea id="tbFirm" maxlength="600">${esc(c.firm)}</textarea>` +
       `<label class="tb-tl" for="tbCong">Tabrik</label><textarea id="tbCong" maxlength="600">${esc(c.cong)}</textarea></details>` +
       `<div class="tb-row"><button class="btn red" id="tbSave">Saqlash</button>${SD ? '<small class="muted">saqlanmagan o‘zgarishlar bor</small>' : ''}</div></div>` +
-      '<div class="tb-box"><b>📨 Namunalar</b><p class="muted">Har bir xabarning namunasi (14 ta, o‘ylab topilgan o‘quvchi «Kamola Karimova» bilan) Telegram’ingizga keladi. ' +
+      '<div class="tb-box"><b>📨 Namunalar</b><p class="muted">Har bir xabarning namunasi (13 ta, o‘ylab topilgan o‘quvchi «Kamola Karimova» bilan) Telegram’ingizga keladi. ' +
       'O‘quvchilarga hech narsa bormaydi. Yangi xabarlarni o‘quvchilarga yoqishdan oldin ko‘rib chiqing.</p>' +
       `<div class="tb-row"><button class="btn ghost" id="tbSmp"${S.teacher.on && !smpBusy ? '' : ' disabled'}>${smpBusy ? 'Yuborilmoqda… (30 soniyagacha)' : '📨 Namunalarni yuborish'}</button></div>` +
       (S.teacher.on ? '' : '<p class="muted">Avval Telegram’ingizni ulang.</p>') + '</div>';
@@ -535,7 +533,7 @@
   function readSet() {
     const v = id => $id(id), n = id => parseInt(v(id).value, 10), b = id => !!(v(id) && v(id).checked);
     return { on: b('tbOn'), report: b('tbRep'), hour: n('tbHour'), t7: b('tbT7'), t2: b('tbT2'), t4: b('tbT4'), t10: b('tbT10'),
-      s1: b('tbS1'), s3: b('tbS3'), s2: b('tbS2'), s5: b('tbS5'), s6: b('tbS6'), s7: b('tbS7'), s7h: n('tbS7h'), s10: b('tbS10'),
+      s1: b('tbS1'), s3: b('tbS3'), s2: b('tbS2'), s5: b('tbS5'), s6: b('tbS6'), s7: b('tbS7'), s7h: n('tbS7h'),
       quiet: [n('tbQ1'), n('tbQ2')], limit: n('tbLim'), gentle: v('tbGentle').value, firm: v('tbFirm').value, cong: v('tbCong').value };
   }
   function setBind(all) {
@@ -619,7 +617,7 @@
   }
 
   /* ---------- the Telegram pages (?tb=me | w | ai | q): over the platform, Telegram's launch data only ---------- */
-  const PG = { kind: '', role: '', d: null, p: null, exPast: '', busy: false, show: false, q: 'today', qd: {}, sel: null, tone: 'gentle', fs: '', found: null, stu: null, gg: '' };
+  const PG = { kind: '', role: '', d: null, p: null, busy: false, show: false, q: 'today', qd: {}, sel: null, tone: 'gentle', fs: '', found: null, stu: null, gg: '' };
   const pgSet = h => { const b = $id('tbPgIn'); if (b) b.innerHTML = h; };
   const pgTop = () => { const b = $id('tbPgB'); if (b) b.scrollTop = 0; };
   function openPage(kind) {
@@ -668,23 +666,20 @@
 
   /* ?tb=me: the student's own messages */
   const ME_AUTO = [['s1', 'Mock natijasi', 'to‘liq mockni tugatishingiz bilan'], ['s2', 'AI tekshiruvi natijasi', 'AI Writing va AI Speaking'],
-    ['s6', 'Yutuqlar', 'seriya, yangi daraja, poyga o‘rni, rasm tasdiqlandi — kuniga ko‘pi bilan 1 ta'], ['s7', 'Yakshanba kartasi', 'haftangiz natijasi, rasm bilan'],
-    ['s10', 'Imtihon rejasi', 'har dushanba: imtihongacha necha kun qoldi va haftalik reja']];
+    ['s6', 'Yutuqlar', 'seriya, yangi daraja, poyga o‘rni, rasm tasdiqlandi — kuniga ko‘pi bilan 1 ta'], ['s7', 'Yakshanba kartasi', 'haftangiz natijasi, rasm bilan']];
   async function meLoad() {
     const j = await mini('me');
     if (PG.kind !== 'me') return;
     if (!j || !j.ok) return pgFail(j, meLoad);
-    PG.d = j; PG.p = JSON.parse(JSON.stringify(j.pref || {})); PG.exPast = '';
+    PG.d = j; PG.p = JSON.parse(JSON.stringify(j.pref || {}));
     const p = PG.p;   // the server always sends every field; this only guards an old answer
     if (!Array.isArray(p.off)) p.off = [];
     if (!Array.isArray(p.days)) p.days = [1, 2, 3, 4, 5, 6, 7];
     if (!(p.h >= 8 && p.h <= 21)) p.h = 19;
-    p.ex = typeof p.ex === 'string' ? p.ex : '';
-    if (PG.p.ex && PG.p.ex < today()) { PG.exPast = PG.p.ex; PG.p.ex = ''; }   // a passed exam date is cleared when saved
     meDraw();
   }
   function meDraw() {
-    const j = PG.d, p = PG.p, al = j.allow || {}, auto = ME_AUTO.filter(([k]) => al[k]), daily = p.rm || p.w || p.x, t = today(), W = j.words || { learned: 0, total: 0 };
+    const j = PG.d, p = PG.p, al = j.allow || {}, auto = ME_AUTO.filter(([k]) => al[k]), daily = p.rm || p.w || p.x, W = j.words || { learned: 0, total: 0 };
     const row = (attr, on_, ti, sub) => `<label class="tbm-ck"><input type="checkbox" ${attr}${on_ ? ' checked' : ''}><span><b>${ti}</b><small>${sub}</small></span></label>`;
     let h = (j.demo ? demoBanner('Namuna: o‘quvchi «⚙️ Xabarlarni sozlash» tugmasini bossa, shu sahifani ko‘radi. Bu yerda hech narsa saqlanmaydi.') : '') +
       `<h2 class="tbpg-h">Salom, ${esc(j.name)}!</h2><p class="muted">Bot sizga qaysi xabarlarni yuborsin — o‘zingiz tanlang.</p>`;
@@ -696,9 +691,6 @@
       `<div class="tbm-row${daily ? '' : ' off'}"><label for="tbmH">Soat</label><select id="tbmH" class="tb-sel">` +
       Array.from({ length: 14 }, (_, i) => i + 8).map(x => `<option value="${x}"${x === p.h ? ' selected' : ''}>${pad(x)}:00</option>`).join('') + '</select></div>' +
       `<div class="tbm-days${daily ? '' : ' off'}">` + DOW.map((d, i) => `<button type="button" class="gchip${p.days.includes(i + 1) ? ' on' : ''}" data-mday="${i + 1}" aria-pressed="${p.days.includes(i + 1)}">${d}</button>`).join('') + '</div></div>';
-    h += '<div class="tbm-sec"><h4>Imtihon sanasi</h4>' + (PG.exPast ? `<p class="muted">Oldingi sana (${dmy(PG.exPast)}) o‘tib ketdi — yangisini qo‘ying.</p>` : '') +
-      `<p class="muted">${al.s10 ? 'Sana qo‘ysangiz, har dushanba imtihongacha necha kun qolgani va haftalik reja keladi.' : 'Sanani saqlab qo‘yishingiz mumkin: ustoz imtihon rejasini yoqsa, har dushanba reja keladi.'}</p>` +
-      `<div class="tbm-row"><input type="date" id="tbmEx" class="tb-in" min="${t}" max="${addDays(t, 730)}" value="${esc(p.ex)}">${p.ex ? '<button type="button" class="lnk" id="tbmExX">Tozalash</button>' : ''}</div></div>`;
     h += `<div class="tbm-sec"><h4>📖 So‘zlar</h4><div class="tbw-bar"><i style="width:${W.total ? Math.round(W.learned / W.total * 100) : 0}%"></i></div>` +
       `<p class="muted">O‘rganildi: <b>${+W.learned}</b> / ${+W.total}</p><button type="button" class="btn ghost" id="tbmW">Bugungi so‘zlar</button></div>`;
     h += `<div class="tbpg-save"><button type="button" class="btn red" id="tbmSave"${PG.busy ? ' disabled' : ''}>${PG.busy ? 'Saqlanmoqda…' : 'Saqlash'}</button></div>`;
@@ -707,10 +699,8 @@
     all('[data-mo]').forEach(c => { c.onchange = () => { const k = c.dataset.mo; p.off = p.off.filter(x => x !== k); if (!c.checked) p.off.push(k); }; });
     all('[data-md]').forEach(c => { c.onchange = () => { p[c.dataset.md] = c.checked; meDraw(); }; });
     all('[data-mday]').forEach(b => { b.onclick = () => { const d = +b.dataset.mday; p.days = p.days.includes(d) ? p.days.filter(x => x !== d) : p.days.concat(d).sort((a, z) => a - z); meDraw(); }; });
-    const hs = $id('tbmH'), ex = $id('tbmEx');
+    const hs = $id('tbmH');
     if (hs) hs.onchange = () => { p.h = +hs.value; };
-    if (ex) ex.onchange = () => { p.ex = ex.value || ''; if (p.ex) PG.exPast = ''; meDraw(); };
-    on('tbmExX', () => { p.ex = ''; meDraw(); });
     on('tbmW', () => { pgSwitch('w'); wLoad(); });
     on('tbmSave', meSave);
   }
@@ -718,11 +708,10 @@
     const p = PG.p;
     if (PG.busy) return;
     if ((p.rm || p.w || p.x) && !p.days.length) { say('Kunlik xabar uchun kamida bitta kunni tanlang'); return; }
-    if (p.ex && (p.ex < today() || p.ex > addDays(today(), 730))) { say(E.date); return; }
     PG.busy = true; meDraw();
     const j = await mini('mesave', { pref: p });
     PG.busy = false;
-    if (j && j.ok) { if (j.pref) PG.p = j.pref; PG.exPast = ''; say(j.demo ? 'Namuna: saqlanmadi' : 'Saqlandi ✓'); } else say(err(j));
+    if (j && j.ok) { if (j.pref) PG.p = j.pref; say(j.demo ? 'Namuna: saqlanmadi' : 'Saqlandi ✓'); } else say(err(j));
     if (PG.kind === 'me') meDraw();
   }
 

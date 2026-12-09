@@ -1919,6 +1919,20 @@ body.dark .pfed{background:#E8ECF5}
 .glbp-h small{display:block;color:var(--mute);font-size:13.5px;margin-top:3px}
 .glbp-e{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:24px;background:var(--card);border:2.5px solid var(--gc);box-shadow:0 6px 16px rgba(0,0,0,.08)}
 .glbp-x{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
+/* 09.12.2026: the Mock place's tabs, 🎧 Listening and 📖 Reading (one list at a time) */
+.mkt{display:flex;gap:4px;margin:0 0 14px;padding:4px;border-radius:14px;background:var(--track,#EFEBE5);border:1px solid var(--line)}
+.mkt button{flex:1 1 0;min-width:0;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;border:0;border-radius:10px;
+  background:none;color:var(--mute);font:800 15px/1.1 var(--body);cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+.mkt button i{font-style:normal;font-size:18px}
+.mkt button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkt button small{flex:none;font:800 12px/1 var(--body);padding:4px 8px;border-radius:999px;background:rgba(0,0,0,.06);color:inherit}
+.mkt button.on{background:var(--card);color:var(--head);box-shadow:0 1px 6px rgba(0,0,0,.14),inset 0 -3px 0 var(--kc)}
+.mkt button:focus-visible{outline:3px solid var(--kc);outline-offset:2px}
+.glbp .tgrid[hidden]{display:none}
+@media (max-width:560px){.mkt button{display:grid;grid-template-columns:auto minmax(0,auto);justify-content:center;align-content:center;column-gap:6px;row-gap:5px;padding:8px 6px;min-height:56px}
+  .mkt button small{grid-column:1/-1;justify-self:center;padding:3px 8px}}
+@media (max-width:360px){.mkt button{font-size:14px}.mkt button i{font-size:16px}}
+@media (max-width:340px){.mkt button{grid-template-columns:minmax(0,auto)}.mkt button i{display:none}}
 @keyframes glbIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
 @media (max-width:560px){.glb{padding:14px 12px 12px;border-radius:22px}.glbh{flex-direction:column;gap:10px}.glbh h2{font-size:20px}.glbc{margin:4px -4px 2px}}
 @media (prefers-reduced-motion:reduce){.glbp{animation:none}}

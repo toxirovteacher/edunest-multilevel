@@ -1756,7 +1756,30 @@ function gpanelHTML(r,T){
   if(r.game)return gamePanelHTML(r);
   return `<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>${esc(r.l)}</h2>
     <small>${r.ts.length} ta topshiriq · ${r.d}/${r.n} bosqich bajarildi</small></div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
-    <div class="tgrid">${r.ts.map(t=>tcardHTML(t,T.indexOf(t))).join('')}</div></div>`}
+    ${r.k==='mock'&&!G3?mockTabsHTML(r.ts,T):`<div class="tgrid">${r.ts.map(t=>tcardHTML(t,T.indexOf(t))).join('')}</div>`}</div>`}
+/* 09.12.2026 (his "IN PLANET, INSIDE THE MOCK LISTENING AND READING IS MIXED, MAKE THEM SEPARATE"): the planet's Mock place no longer
+   mixes them. Two tabs, 🎧 Listening and 📖 Reading, each with its own list in the teacher's order (a third tab, 🏁 Boshqa, only for a
+   mock of neither kind; one kind only = the plain list, as before). Which kind a mock is: its map's title, as in Tahlil
+   ("Listening · …" / "Reading · …"), else its test's id (lm01, nm1, ml2, lf19, lc11 … Listening; rm1, rn1, rt6, rc09 … Reading).
+   The tab picked is remembered per student on this device, like "Sayyora / Ro‘yxat". The list view ("Ro‘yxat") is unchanged. */
+const MKT=[['L','🎧','Listening',SKC.L],['R','📖','Reading',SKC.R],['O','🏁','Boshqa','#FF4D5A']];
+const mockSk=t=>{const s=skByText(t.title);if(s==='L'||s==='R')return s;
+  const x=t.steps.find(y=>isExam(y.l)),d=x?examDoc(x.l):'',k=SKID[d.slice(0,2)]||{l:'L',r:'R'}[d[0]]||'';return k==='L'||k==='R'?k:'O'};
+const mkKey=()=>ST+'gmk:'+(U&&U.id);
+function mockTabsHTML(ts,T){
+  const grid=a=>a.map(t=>tcardHTML(t,T.indexOf(t))).join('');
+  const G=MKT.map(([k,e,l,c])=>({k,e,l,c,ts:ts.filter(t=>mockSk(t)===k)})).filter(g=>g.ts.length);
+  if(G.length<2)return `<div class="tgrid">${grid(ts)}</div>`;
+  const on=(G.find(g=>g.k===store(mkKey()))||G[0]).k;
+  return `<div class="mkt" role="tablist" aria-label="Mock turi">${G.map(g=>`<button type="button" role="tab" id="mkt-${g.k}" aria-controls="mkp-${g.k}" aria-selected="${g.k===on}" tabindex="${g.k===on?0:-1}" class="${g.k===on?'on':''}" data-mk="${g.k}" style="--kc:${g.c}"><i aria-hidden="true">${g.e}</i><span>${g.l}</span><small>${g.ts.reduce((a,t)=>a+t.done,0)}/${g.ts.reduce((a,t)=>a+t.total,0)}</small></button>`).join('')}</div>
+    ${G.map(g=>`<div class="tgrid" role="tabpanel" id="mkp-${g.k}" aria-labelledby="mkt-${g.k}"${g.k===on?'':' hidden'}>${grid(g.ts)}</div>`).join('')}`}
+function bindMockTabs(root){
+  const tabs=[...root.querySelectorAll('[data-mk]')];
+  const pick=(b,focus)=>{store(mkKey(),b.dataset.mk);
+    tabs.forEach(x=>{const on=x===b,p=root.querySelector('#mkp-'+x.dataset.mk);x.classList.toggle('on',on);x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;if(p)p.hidden=!on});
+    if(focus)b.focus()};
+  tabs.forEach((b,i)=>{b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');pick(b)};
+    b.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();sfx('tap');pick(tabs[(i+d+tabs.length)%tabs.length],true)}})}
 function bindCards(root){
   root.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>{sfx('open');go(c.dataset.go)})}
 /* ===== Earth globe (26.11.2026): a green hologram of the real continents (Natural Earth 1:110m land): the land as a fine grid
@@ -1816,6 +1839,7 @@ function globeInit(){
     panel.innerHTML=region?gpanelHTML(region,T):'';
     if(region){
       bindCards(panel);
+      bindMockTabs(panel);
       panel.querySelector('[data-gx]').onclick=()=>{sfx('tap');closeRegion();chips[i].focus()};
     }
   }

@@ -521,6 +521,8 @@ function modal(html,btns){closeModals();const bg=document.createElement('div');b
 function closeModals(){document.querySelectorAll('.modal-bg').forEach(m=>m.remove())}
 
 /* ================= LOGIN ================= */
+/* 09.12.2026 his "why didn't you fix this place?": like the landing (§71), no grey lines, hints or numbers on the Multi-Level sign-in
+   page; the first-login step still explains the password. General English 3 keeps its lines (G3?). */
 function showLogin(role){
   document.body.classList.remove('st-mode');
   $('#app').classList.add('hide');$('#landing').classList.add('hide');$('#c1page').classList.add('hide');$('#login').classList.remove('hide');$('#themeFloat').classList.remove('hide');
@@ -529,23 +531,22 @@ function showLogin(role){
   if(G3&&role==='guest')role=ui.role='student';
   $('#loginForm').innerHTML=`
     <a class="lback" href="#/">← Bosh sahifa</a>
-    ${role==='teacher'?`<h2 class="lx-h">Ustoz paneli</h2><p class="lx-sub">Faqat ustoz uchun. Parolni hech kimga bermang.</p>`:`
+    ${role==='teacher'?`<h2 class="lx-h">Ustoz paneli</h2>${G3?'<p class="lx-sub">Faqat ustoz uchun. Parolni hech kimga bermang.</p>':''}`:`
     <h2 class="lx-h">${role==='guest'?'Mehmon sifatida kirish':'Hisobingizga kiring'}</h2>
-    <p class="lx-sub">${role==='guest'?'Darsga endi kelgan bo‘lsangiz, ustoz aytgan kod bilan 3 kun foydalanasiz.':'Telegram orqali yoki ID raqamingiz va parolingiz bilan.'}</p>
+    ${G3?'<p class="lx-sub">Telegram orqali yoki ID raqamingiz va parolingiz bilan.</p>':''}
     ${G3?'':`<div class="lx-seg" role="tablist"><button role="tab" aria-selected="${role==='student'}" class="${role==='student'?'on':''}" data-r="student">O‘quvchi</button><button role="tab" aria-selected="${role==='guest'}" class="${role==='guest'?'on':''}" data-r="guest">Mehmon</button></div>`}`}
     ${role==='student'?`
       <div id="tgBox"></div>
       <div class="field"><label for="inId">ID raqamingiz</label><input id="inId" class="bigin" inputmode="numeric" autocomplete="username" placeholder="63001" value="${esc(last||'')}" enterkeyhint="next"></div>
       <div id="pinBox"></div>
       <button class="btn red big block" style="margin-top:18px" id="btnGo">Davom etish</button>
-      <p class="lx-hint">ID raqamingizni EDUNEST o‘quv markazidan bilib olasiz. Birinchi kirishda o‘zingizga 4–8 xonali parol o‘ylab topasiz.</p>`
+      ${G3?'<p class="lx-hint">ID raqamingizni EDUNEST o‘quv markazidan bilib olasiz. Birinchi kirishda o‘zingizga 4–8 xonali parol o‘ylab topasiz.</p>':''}`
     :role==='guest'?`
       <div class="field"><label for="inName">Ism va familiya</label><input id="inName" autocomplete="name" placeholder="Qo'zivoy Qo'chqorov" enterkeyhint="next"></div>
       <div class="field"><label for="inPhone">Telefon raqam</label>
         <div class="phonebox"><span>+998</span><input id="inPhone" inputmode="numeric" autocomplete="tel-national" placeholder="90 123 45 67" maxlength="14" enterkeyhint="next"></div></div>
       <div class="field"><label for="inCode">Mehmon kodi</label><input id="inCode" class="bigin" inputmode="numeric" autocomplete="off" placeholder="Ustozdan so‘rang" enterkeyhint="go"></div>
-      <button class="btn red big block" style="margin-top:18px" id="btnGo">Kirish</button>
-      <p class="lx-hint">Mehmon kodini ustoz darsda aytadi. +998 ni yozmang, faqat 9 ta raqam.</p>`
+      <button class="btn red big block" style="margin-top:18px" id="btnGo">Kirish</button>`
     :`
       <div class="field"><label for="inPass">Ustoz paroli</label><input id="inPass" type="password" autocomplete="current-password" enterkeyhint="go"></div>
       <button class="btn navy big block" style="margin-top:18px" id="btnGo">Ustoz paneliga kirish</button>`}

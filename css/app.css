@@ -886,8 +886,13 @@ body.dark .dots i.on{background:#E8ECF5}
 .c1cta{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 0}
 button.lp-btn{border:0;cursor:pointer;font-family:inherit}
 .c1more{margin-top:48px;padding-top:32px;border-top:1px solid var(--line)}
-.c1more h3{font-size:24px;font-weight:800;margin:0 0 8px}.c1more p{color:var(--slate);margin:0 0 18px}
+/* 09.12.2026 (C1 page): this heading in the page's own font and dark ink, like .c1a h1/h2; the page-wide h1,h2,h3 rule in template.html
+   gave it the narrow Oswald font and, in dark mode, --head #F1F3F8 on this white page (1.11:1, almost invisible). */
+.c1more h3{font-family:inherit;font-size:24px;font-weight:800;margin:0 0 8px;color:var(--ink)}.c1more p{color:var(--slate);margin:0 0 18px}
 .lp-way-l{background:var(--mist)!important;border-color:var(--line)!important;color:var(--ink)!important}.lp-way-l small{color:var(--slate)!important}
+/* 09.12.2026 his "Yes, fix it" (C1 page): the red button keeps white text in the light card, like on the main page. It had no
+   colour of its own and inherited the card's dark ink: 3.6:1 on the red, under the 4.5:1 minimum; white on the red: 4.8:1. */
+.lp-way-l em{color:#fff}
 @media (max-width:860px){.lp-c1g{grid-template-columns:1fr}.lp-show{grid-template-columns:1fr}.lp-guide{max-width:320px;transform:none}}
 @media (max-width:520px){.c1steps li{font-size:16.5px;padding-left:56px}.c1res{padding:16px}.c1t{margin-left:0;text-align:left}}
 /* Telegram */
@@ -1030,6 +1035,9 @@ body:not(.g3) .g3,body.g3 .ml{display:none!important}
 .lx-card{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:clamp(22px,3vw,34px);box-shadow:0 24px 60px rgba(20,27,45,.08)}
 .lx-h{font-size:30px;font-weight:800;letter-spacing:-.025em;margin:6px 0 6px;color:var(--ink)}
 .lx-sub{color:var(--mute);margin:0 0 18px;font-size:15.5px;line-height:1.5}
+/* 09.12.2026 (the sign-in page without its grey line, Multi-Level): the tabs, or the Ustoz password box, keep the 18 px they had
+   under that line. General English 3 keeps the line, so this never matches there. */
+.lx-h+.lx-seg,.lx-h+.field{margin-top:18px}
 .lx-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--paper);border:1px solid var(--line);margin-bottom:18px}
 .lx-seg button{min-height:42px;border:0;border-radius:10px;background:transparent;font:inherit;font-weight:700;font-size:15px;color:var(--mute);cursor:pointer}
 .lx-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(20,27,45,.1)}

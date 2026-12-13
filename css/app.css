@@ -896,8 +896,9 @@ button.lp-btn{border:0;cursor:pointer;font-family:inherit}
 @media (max-width:860px){.lp-c1g{grid-template-columns:1fr}.lp-show{grid-template-columns:1fr}.lp-guide{max-width:320px;transform:none}}
 @media (max-width:520px){.c1steps li{font-size:16.5px;padding-left:56px}.c1res{padding:16px}.c1t{margin-left:0;text-align:left}}
 /* Telegram */
-.btn.tg{background:#229ED9;color:#fff;border-color:#229ED9;gap:10px}
-.btn.tg:hover{background:#1C8BC0}
+/* 13.12.2026 his "Yes, fix all 3": a deeper Telegram blue, so the white words read (4.7:1; #229ED9 gave 3.0:1, under 4.5:1) */
+.btn.tg{background:#167AB3;color:#fff;border-color:#167AB3;gap:10px}
+.btn.tg:hover{background:#12659A}
 .tgi{width:22px;height:22px;fill:currentColor;flex:none}
 .ordiv{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:var(--mute);font-size:13.5px;font-weight:600}
 .ordiv::before,.ordiv::after{content:"";flex:1;height:1px;background:var(--line)}

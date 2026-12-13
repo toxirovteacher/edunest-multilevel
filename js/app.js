@@ -537,7 +537,7 @@ function showLogin(role){
     ${G3?'':`<div class="lx-seg" role="tablist"><button role="tab" aria-selected="${role==='student'}" class="${role==='student'?'on':''}" data-r="student">O‘quvchi</button><button role="tab" aria-selected="${role==='guest'}" class="${role==='guest'?'on':''}" data-r="guest">Mehmon</button></div>`}`}
     ${role==='student'?`
       <div id="tgBox"></div>
-      <div class="field"><label for="inId">ID raqamingiz</label><input id="inId" class="bigin" inputmode="numeric" autocomplete="username" placeholder="63001" value="${esc(last||'')}" enterkeyhint="next"></div>
+      <div class="field"><label for="inId">ID raqamingiz</label><input id="inId" class="bigin" inputmode="numeric" autocomplete="username" ${G3?'placeholder="63001" ':''}value="${esc(last||'')}" enterkeyhint="next"></div>
       <div id="pinBox"></div>
       <button class="btn red big block" style="margin-top:18px" id="btnGo">Davom etish</button>
       ${G3?'<p class="lx-hint">ID raqamingizni EDUNEST o‘quv markazidan bilib olasiz. Birinchi kirishda o‘zingizga 4–8 xonali parol o‘ylab topasiz.</p>':''}`
@@ -550,7 +550,7 @@ function showLogin(role){
     :`
       <div class="field"><label for="inPass">Ustoz paroli</label><input id="inPass" type="password" autocomplete="current-password" enterkeyhint="go"></div>
       <button class="btn navy big block" style="margin-top:18px" id="btnGo">Ustoz paneliga kirish</button>`}
-    <div id="loginMsg"></div>
+    <div id="loginMsg" role="status" aria-live="polite"></div>
     <div class="lx-alt">${role==='teacher'?'<button type="button" data-r="student">← O‘quvchi sifatida kirish</button>':'<a href="https://t.me/teachertx" target="_blank" rel="noopener">Kira olmayapsizmi? Ustozga yozing</a><button type="button" data-r="teacher">Ustoz kirishi</button>'}</div>`;
   document.querySelectorAll('#loginForm [data-r]').forEach(b=>b.onclick=()=>showLogin(b.dataset.r));
   const go_=role==='student'?studentLogin:role==='guest'?guestLogin:teacherLogin;

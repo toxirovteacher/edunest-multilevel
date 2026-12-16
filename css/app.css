@@ -911,7 +911,9 @@ button.lp-btn{border:0;cursor:pointer;font-family:inherit}
 .tglink{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;padding:14px 16px;border-radius:18px;border:1.5px solid #BFE3F5;background:#F1FAFE;color:var(--head);text-align:left;font:inherit;cursor:pointer}
 .tglink .tgi{width:34px;height:34px;padding:7px;border-radius:50%;background:#229ED9;color:#fff;box-sizing:border-box}
 .tglink span{flex:1;min-width:0}.tglink b{display:block;font-size:16px}.tglink small{display:block;color:var(--mute);font-size:13.5px;margin-top:2px}
-.tglink em{font-style:normal;font-weight:800;color:#fff;background:#229ED9;border-radius:12px;padding:9px 14px}
+/* 16.12.2026 his «go»: «Ulash» in the deeper Telegram blue of the sign-in button (4.7:1; #229ED9 gave 3.0:1, under 4.5:1) */
+.tglink em{font-style:normal;font-weight:800;color:#fff;background:#167AB3;border-radius:12px;padding:9px 14px}
+.tglink:hover em{background:#12659A}
 body.dark .tgcard,body.dark .tglink{background:#12283a;border-color:#1f4a66}
 .btn.tgb .tgi{width:18px;height:18px;color:#229ED9}
 

@@ -441,8 +441,15 @@ async function cget(params,ms){const ctl=new AbortController();const t=setTimeou
 async function cpost(body){const r=await fetch(CLOUD_URL,{method:'POST',body:JSON.stringify(body)});return await r.json()}
 
 /* ---------- theme ---------- */
-function setTheme(d){document.body.classList.toggle('dark',d);document.querySelectorAll('#themeToggle,#themeToggle2,#themeToggle3').forEach(b=>b.textContent=d?'☀️':'🌙');store(ST+'dark',d?'1':'0')}
+function setTheme(d){document.body.classList.toggle('dark',d);document.querySelectorAll('#themeToggle,#themeToggle2,#themeToggle3').forEach(b=>b.textContent=d?'☀️':'🌙');store(ST+'dark',d?'1':'0');themeApply()}
 setTheme(store(ST+'dark')==='1'||(store(ST+'dark')==null&&matchMedia('(prefers-color-scheme: dark)').matches));
+/* 18.12.2026 (Multi-Level = IELTS, IELTS 7aa2a31 + 67f28d2): the front page, the sign-in and the student home are night pages, always
+   dark; every other page shows the student's own choice (setTheme above). Not for General English 3, not for #/c1 (the guide) */
+function nightNow(){if(G3)return false;const h=location.hash;if(/^#\/c1/.test(h))return false;
+  if(!U)return true;if(U.role==='teacher')return false;return /^#?\/?(me\/?)?$/.test(h)}
+function themeApply(){const n=nightNow(),d=n||store(ST+'dark')==='1';document.body.classList.toggle('dark',d);document.body.classList.toggle('ob-night',n);
+  document.documentElement.classList.toggle('ob-night',n);document.documentElement.classList.remove('ob-dark')}
+themeApply();
 document.querySelectorAll('#themeToggle,#themeToggle2,#themeToggle3').forEach(b=>b.onclick=()=>setTheme(!document.body.classList.contains('dark')));
 document.querySelectorAll('img.lg').forEach(i=>i.src=LOGO);document.querySelectorAll('img.tph').forEach(i=>{i.addEventListener('error',()=>{if(i.src!==PHOTO)i.src=PHOTO});i.src='teacher.jpg'});
 /* hero uses the full-resolution teacher.jpg; if that file is missing, fall back to the small built-in copy */
@@ -670,18 +677,31 @@ const QZ=[['My sister ___ in a bank since 2019.',['works','has worked','is worki
   ['The decision was made ___ the fact that costs were rising.',['despite of','in spite','in light of','because'],2]];
 /* V2 (06.12.2026, ML-01): what each question samples; the result shows x/8 and these topics, no level (8 questions cannot tell a CEFR level) */
 const QZT=['Present Perfect (since …)','Shart gaplar (If I had …, I would …)','Majhul nisbat (must be done)','be used to + -ing','Lug‘at: so‘z birikmasi (impact on)','I wish + Past Perfect','Inversiya (Hardly had …)','Lug‘at: bog‘lovchi ibora (in light of)'];
-function renderQuiz(){const box=$('#lpQuiz');if(!box||G3||box.dataset.on)return;box.dataset.on=1;let i=0,ok=0,miss=[];
+function renderQuiz(){const box=$('#lpQuiz');if(!box||G3||box.dataset.on)return;box.dataset.on=1;let i=0,ok=0,miss=[],pick=[];
   const blank=s=>esc(s).replace('___','<u>&nbsp;&nbsp;&nbsp;&nbsp;</u>');
   const draw=()=>{if(i>=QZ.length){const gw=miss.filter(k=>!/^Lug‘at/.test(QZT[k])).length,vw=miss.length-gw;
       /* 27.11.2026: each wrong question with its right answer, and a way to sign up; V2 (06.12.2026, ML-01): raw x/8 + topics, no level */
-      box.innerHTML=`<div class="qz-res"><small>Mini-test natijasi</small><b>${ok}/${QZ.length}</b><p>Grammatika: ${6-gw}/6 · Lug‘at: ${2-vw}/2. Bu faqat 8 ta savol: daraja aniqlamaydi, qaysi mavzularni takrorlashni ko‘rsatadi.</p>
-        ${miss.length?`<p class="qz-tk"><b>Takrorlang:</b> ${miss.map(k=>esc(QZT[k])).join(' · ')}</p><ol class="qz-miss">${miss.map(k=>`<li><span lang="en">${blank(QZ[k][0])}</span><em>To‘g‘ri javob: <b lang="en">${esc(QZ[k][1][QZ[k][2]])}</b> · ${esc(QZT[k])}</em></li>`).join('')}</ol>`:'<p class="qz-tk">Hamma savolga to‘g‘ri javob berdingiz. Keyingi qadam: platformada Reading va Listening mashqlari.</p>'}
-        <div class="lp-actions"><a class="lp-btn" href="#/login">${miss.length?'Platformada mashq qilish':'Platformaga kirish'}</a><a class="lp-btn lp-btn-line" href="#lp-enroll" id="qzEnroll">Darsga yozilish</a><button class="qz-again" id="qzAgain" type="button">Qayta</button></div></div>`;
-      $('#qzAgain').onclick=()=>{i=0;ok=0;miss=[];draw()};
-      $('#qzEnroll').onclick=e=>{e.preventDefault();$('#lp-enroll').scrollIntoView({behavior:'smooth'})};return}
+      /* 18.12.2026 (Multi-Level = IELTS, the demo's result c4bb42b): the same facts as before (x/8, Grammatika / Lug‘at, every wrong
+         question's right answer and topic, no level), in the demo's layout; the first mistake on its own card with the student's answer */
+      const n0=miss[0],dots=QZ.map((_,k)=>`<i class="${miss.indexOf(k)<0?'ok':'miss'}"></i>`).join('');
+      box.innerHTML=`<div class="qz-res dm"><small>Mini-test natijasi</small><p class="dm-score" role="img" aria-label="${QZ.length} tadan ${ok} tasi to‘g‘ri"><b data-count="${ok}">${ok}</b><span>/ ${QZ.length}</span></p>
+        <div class="dm-dots" aria-hidden="true">${dots}</div>
+        <p class="dm-lock">Grammatika: ${6-gw}/6 · Lug‘at: ${2-vw}/2. Bu faqat 8 ta savol: daraja aniqlamaydi, qaysi mavzularni takrorlashni ko‘rsatadi.</p>
+        ${n0==null?'<p class="dm-all">Hamma savolga to‘g‘ri javob berdingiz. Keyingi qadam: platformada Reading va Listening mock testlari.</p>'
+        :`<div class="dm-err"><p class="dm-n">${n0+1}-savol</p><p class="dm-q" lang="en">${blank(QZ[n0][0])}</p><p class="dm-you"><small>Sizning javobingiz</small><b lang="en">${esc(QZ[n0][1][pick[n0]])}</b></p>
+          <p class="dm-ok"><small>To‘g‘ri javob</small><b lang="en">${esc(QZ[n0][1][QZ[n0][2]])}</b></p><p class="dm-why"><b>Mavzu:</b> ${esc(QZT[n0])}</p></div>
+          ${miss.length>1?`<p class="qz-tk"><b>Takrorlang:</b> ${miss.map(k=>esc(QZT[k])).join(' · ')}</p><ol class="qz-miss">${miss.slice(1).map(k=>`<li><span lang="en">${blank(QZ[k][0])}</span><em>To‘g‘ri javob: <b lang="en">${esc(QZ[k][1][QZ[k][2]])}</b> · ${esc(QZT[k])}</em></li>`).join('')}</ol>`:''}`}
+        <a class="lp-btn dm-go" href="#/login">${miss.length?'Platformada mashq qilish':'Platformaga kirish'} <span aria-hidden="true">→</span></a>
+        <p class="dm-links"><button class="qz-again" id="qzAgain" type="button">Qayta</button><a href="#lp-enroll" id="qzEnroll">Darsga yozilish</a></p></div>`;
+      $('#qzAgain').onclick=()=>{i=0;ok=0;miss=[];pick=[];draw()};
+      $('#qzEnroll').onclick=e=>{e.preventDefault();$('#lp-enroll').scrollIntoView({behavior:'smooth'})};
+      const cb=box.querySelector('.dm-score b[data-count]'),to=+cb.dataset.count;
+      if(to>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const t0=performance.now();cb.textContent='0';
+        const st=t=>{if(!cb.isConnected)return;const q=Math.min(1,(t-t0)/800);cb.textContent=String(Math.round(to*q));if(q<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
+      return}
     const q=QZ[i];box.innerHTML=`<div class="qz-top"><span>${i+1} / ${QZ.length}</span><span class="qz-dots">${QZ.map((_,k)=>`<i class="${k<i?'on':k===i?'cur':''}"></i>`).join('')}</span></div>
       <p class="qz-q" lang="en">${esc(q[0]).replace('___','<u>&nbsp;&nbsp;&nbsp;&nbsp;</u>')}</p><div class="qz-opts" lang="en">${q[1].map((o,k)=>`<button type="button" data-k="${k}">${esc(o)}</button>`).join('')}</div>`;
-    box.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(k===q[2])ok++;else miss.push(i);
+    box.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;pick[i]=k;if(k===q[2])ok++;else miss.push(i);
       box.querySelectorAll('[data-k]').forEach(x=>{x.disabled=true;if(+x.dataset.k===q[2])x.classList.add('ok');else if(x===b)x.classList.add('no')});
       setTimeout(()=>{i++;draw()},650)})};draw()}
 function showLanding(){document.title=G3?'EDUNEST · General English 3':'EDUNEST · Multi-Level';renderShow();renderQuiz();shotZoom();document.body.classList.remove('st-mode');$('#app').classList.add('hide');$('#login').classList.add('hide');$('#themeFloat').classList.add('hide');$('#landing').classList.remove('hide')}
@@ -1060,7 +1080,7 @@ addEventListener('hashchange',route);
 function setBack(parent,label){ui.parent=parent;const b=$('#backBtn');b.classList.toggle('hide',!parent);b.innerHTML=`<span class="ar">←</span>${label||'Orqaga'}`}
 const view=()=>$('#view');
 function route(){
-  closeModals();scrollTo(0,0);
+  closeModals();scrollTo(0,0);themeApply();   /* 18.12.2026 night pages */
   if(location.hash.startsWith('#/c1')&&!G3){showC1();return}
   if(LC&&LC.route())return;   /* the login card's QR link (Multi-Level only; LC is null in General English 3) */
   if(!U){if(location.hash.startsWith('#/login'))showLogin();else showLanding();return}
@@ -1452,24 +1472,48 @@ function homeHTML(p){
    dismissible notices, and the planet or the list. Nothing removed: rank, streak, km and the notices are all still here, just lower. */
 function mlHomeHTML(p){
   const s=p.student,rk=myRank(p),T=tracks(p),lv=stLevel(p.xp.T),a=actOf(p);
-  const h=new Date().getHours(),hi=h<11?'Xayrli tong':h<17?'Salom':'Xayrli kech';
-  return `
-  <section class="sth sth2">
-    <div class="sth-top"><a class="sthav" href="#/me/profil" aria-label="Profil">${avHTML(p.av,s.name,frOf(p.fr,p.xp.T),'md',p.ph&&p.ph.c)}</a><div><small>${hi},</small><h1>${esc(s.name.split(' ')[0])}</h1>
-      <div class="st-meta">${s.type==='guest'?'<span>Mehmon</span><span>vaqtinchalik kirish</span>':`<span>ID ${esc(s.id)}</span><span>${esc(s.group)}</span>`}<a class="stkc ${a.cur?'on':''}" href="#/me/profil">🔥 ${a.cur} kun</a></div></div></div>
-  </section>
-  ${todoHTML(p,T)}${nextHTML(p,T)}${wsmCard(p)}
+  const h=new Date().getHours(),hi=h<11?'Xayrli tong':h<17?'Salom':'Xayrli kech',gv=homeView()!=='list';
+  /* 18.12.2026 Orbita (IELTS 67f28d2): the night first screen. The planet is the Sayyora view's own (globeHTML: places, panel, chips) */
+  return `<section class="asosiy ob" aria-label="Asosiy"><div class="ob-stage">
+  <header class="as-hi"><a class="sthav" href="#/me/profil" aria-label="Profil">${avHTML(p.av,s.name,frOf(p.fr,p.xp.T),'md',p.ph&&p.ph.c)}</a><div><small>${hi},</small><h1>${esc(s.name.split(' ')[0])}</h1>
+    <div class="st-meta">${s.type==='guest'?'<span>Mehmon</span><span>vaqtinchalik kirish</span>':`<span>ID ${esc(s.id)}</span><span>${esc(s.group)}</span>`}<a class="stkc ${a.cur?'on':''}" href="#/me/profil">🔥 ${a.cur} kun</a></div></div></header>
+  ${obNextHTML(p,T)}${obMenuHTML(p)}${gv?globeHTML(p,T):''}</div>
+  ${todoHTML(p,T)}${wsmCard(p)}
   ${s.type!=='guest'&&p.tgBot&&!s.tg?`<button class="tglink" id="tgLink">${TGI}<span><b>Telegram’ni ulang</b><small>Keyingi safar parolsiz, bir bosishda kirasiz</small></span><em>Ulash</em></button>`:''}
-  ${p.ai?`<div class="aipair"><a class="aicard ai2" href="mashq.html#ai"><span class="aicon">${AI_SVG}</span><span class="aitx"><b>AI Writing</b><small>Xat va esse tekshiruvi</small></span></a>
-  <a class="aicard sp ai2" href="mashq.html#speak"><span class="aicon">🎙️</span><span class="aitx"><b>AI Speaking</b><small>Gapiring, AI baholaydi</small></span></a></div>`:''}
   <section class="card mypath" aria-label="Mening yo‘lim">
     <div class="mp-row"><a href="#/me/liga"><b>${rk?rk.me.r+'-o‘rin':'–'}</b><span>Reyting · ${s.type==='guest'?'Mehmonlar':esc(s.group)}${rk?' · '+rk.n+' kishi':''}</span></a>
       <div><b data-count="${p.xp.T}">${p.xp.T} ${XU}</b><span>jami masofa${qarzOf(p)?` · <em class="sth-q">qarz ${qarzOf(p)}</em>`:''}</span></div></div>
     <div class="mp-lv"><span>${lv.ic} ${esc(lv.n)}</span><small>${lv.next?`Keyingi daraja “${esc(lv.next)}” — yana ${lv.need} ${XU}`:'Eng yuqori daraja!'}</small><div class="lvbar"><b style="width:${lv.pct}%"></b></div></div>
   </section>
   ${pf2Card(p)}${xpNewCard(p)}
-  ${homeView()==='list'?`<div class="vtogrow"><h2 class="sech">Barcha materiallar</h2>${viewTog('list')}</div>`+listHTML(p,T):globeHTML(p,T)}`;
+  ${gv?'':`<div class="vtogrow"><h2 class="sech">Barcha materiallar</h2>${viewTog('list')}</div>`+listHTML(p,T)}</section>`;
 }
+/* Orbita's red card: the same pick and the same link as "Bugungi vazifa" (nextPick), short: the task, why, how far */
+function obNextHTML(p,T){const pk=nextPick(T,p),t=pk&&pk.t;
+  if(!t){const own=T.some(x=>!x.booster&&x.total);
+    return `<div class="as-next none" role="note"><span class="as-nt">${own?'🏆 Barcha topshiriqlarni bajardingiz!':'Sizda hali topshiriq yo‘q'}</span><small>${own?'Yangilarini ustoz e’lon qiladi.':'Ustozingiz topshiriq e’lon qilganda u shu yerda birinchi chiqadi.'}</small></div>`}
+  const i=t.cur<0?0:t.cur,s=t.steps[i]||{};
+  return `<a class="as-next" href="${t.booster?'#/me/b/'+(i+1):'#/me/a/'+encodeURIComponent(t.aid)+'/open/'+i}"><span class="as-nt">${pk.why==='res'?'Davom etish':'Keyingi qadam'}: <b>${esc(t.title)}</b></span>
+    <small>${WHY[pk.why]} · ${t.booster?'Test '+(i+1)+' / '+t.total:(i+1)+'-bosqich / '+t.total+(s.t?' · '+esc(s.t):'')}</small><i aria-hidden="true">→</i></a>`}
+/* Orbita's menu: the AI pair (links only: the AI pages are Multi-Level AI's), then eight tiles (IELTS design's line icons) */
+const OB_IC=Object.fromEntries([
+  ['W','<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>'],
+  ['S','<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'],
+  ['X','<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>'],
+  ['T','<path d="M4 20v-8M10 20V5M16 20v-5M21.5 20h-19"/>'],
+  ['Y','<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4"/>'],
+  ['P','<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'],
+  ['G','<rect x="2.5" y="7" width="19" height="11" rx="4"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/>'],
+  ['Q','<path d="M2 6s3-2 10 0 10 0 10 0v13s-3-2-10 0-10 0-10 0z"/><path d="M12 6v13"/>'],
+  ['L','<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>']
+].map(([k,d])=>[k,`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
+function obMenuHTML(p){const I=(k,l,h,x)=>`<a class="ob-i" data-k="${k}" href="${h}"${x||''}><i class="ob-ic">${OB_IC[k]}</i><b>${l}</b></a>`;
+  return `<nav class="ob-menu" aria-label="Bo‘limlar">${p.ai?`<a class="ob-sp" href="mashq.html#ai" data-k="W"><i class="ob-ic">${OB_IC.W}</i><b>AI Writing</b><small>Xat va esse tekshiruvi</small></a>
+    <a class="ob-sp" href="mashq.html#speak" data-k="S"><i class="ob-ic">${OB_IC.S}</i><b>AI Speaking</b><small>Gapiring, AI baholaydi</small></a>`:''}`
+    +I('X','Xatolarim','#xato')+I('T','Tahlil','#/me/tahlil')+I('Y','Reyting','#/me/liga')+I('P','Profil','#/me/profil')
+    +I('G','Games',GAME_URL)+I('Q','C1 qo‘llanma','#/c1')
+    +I('L','Lenta','feed/')
+    +'</nav>'}
 /* one assignment card (the same in the list and in the globe's panel) */
 function tcardHTML(t,i){return `<button class="tcard ${t.finished?'fin':''}" data-go="#/me/a/${esc(t.aid)}">
       ${coverHTML(t.cover,i,`<span class="tnum">${t.done}<small>/${t.total}</small></span>${t.finished?'<span class="tbadge">🏆 Tugatildi</span>':t.done?'<span class="tbadge">Davom etmoqda</span>':'<span class="tbadge">Yangi</span>'}`)}
@@ -1729,6 +1773,7 @@ const GREG={mock:['🏁','#FF4D5A'],reading:['📖','#19B5BA'],listening:['🎧'
 const homeView=()=>store(ST+'hv:'+U.id)==='list'?'list':'globe';
 const viewTog=cur=>`<div class="vtog" role="group" aria-label="Ko‘rinish">${[['globe','🌍','Sayyora'],['list','☰','Ro‘yxat']].map(([k,e,l])=>`<button data-hv="${k}" class="${cur===k?'on':''}" aria-pressed="${cur===k}"><i aria-hidden="true">${e}</i><span>${l}</span></button>`).join('')}</div>`;
 /*GAMES{*/
+const GAME_URL='game/';   /* 18.12.2026 Orbita's Games tile */
 /* 04.12.2026 (his "I WANT THE GAME TO BE ON MULTI LEVEL PLATFFORM, GLOBE, IN JAPAN, AS IT CALLED GAMES"): one more place on the globe,
    "Games", for every signed-in Multi-Level student (also with no maps). It is always LAST in the list and has its own pin at Japan
    (r.at), so every other place keeps the pin it had (ANC[i%ANC.length]). Its card is a plain link to game/ (Detective Passport): no km.
@@ -3001,6 +3046,36 @@ function addStudentBox(mode){mode=mode||'one';const F={id:nextId(),name:'',phone
   else{const t=$('#impT');t.oninput=()=>{F.rows=parseRoster(t.value);const nw=F.rows.filter(r=>!known.has(r.id)).length;
     $('#impInfo').textContent=F.rows.length?`${F.rows.length} ta qator: ${nw} ta yangi, ${F.rows.length-nw} ta bor`:''};t.focus()}
 }
+/* 18.12.2026 Lenta boti: the teacher's OWN feed bot for the Lenta page feed/ (a new bot from BotFather, never the login bot, never the
+   IELTS feed bot). GET mfcfg = the card's state {set, bot, code, admin, channel, views30}, never the token; POST msetfeed {key, token}: the
+   server tests the token with Telegram before it saves it. The token is typed once, sent once and cleared: never kept in the page. */
+async function lbCard(box,msg){
+  let j=null;try{j=await cget({action:'mfcfg',key:U.pass})}catch(e){}
+  if(!box.isConnected)return;
+  if(!j||!j.ok){box.innerHTML='<h3>📺 Lenta boti</h3><p class="muted">Yuklanmadi. Sahifani yangilang.</p>';return}
+  const C=j.cfg||{},bot=String(C.bot||'').replace(/^@/,''),on=!!(C.set&&C.admin&&C.channel),stp=(d,h)=>`<li${d?' class="done"':''}>${h}</li>`;
+  const s2=!C.set?'<b>Botni oching va kodni yuboring.</b> Avval tokenni saqlang.'
+    :`<b>Botni oching va kodni yuboring:</b> <a href="https://t.me/${esc(bot)}" target="_blank" rel="noopener">@${esc(bot)}</a>`
+      +(C.admin?' ✓':C.code?` → <code id="lbCode">/start ${esc(C.code)}</code>`:'');
+  box.innerHTML=`<h3>📺 Lenta boti <span class="lb-st${on?' on':''}" id="lbSt">${on?'Ulangan':'Ulanmagan'}</span></h3>
+    ${msg?`<p class="lb-msg ${msg[0]}" id="lbMsg">${esc(msg[1])}</p>`:''}
+    <p class="muted">O‘quvchilar Lentasi uchun sizning alohida botingiz: botga yuborgan videongiz Lentada chiqadi. Login boti bilan aralashmaydi.</p>
+    <ol class="lb-steps">
+      ${stp(!!C.set,'<b>Yangi bot yarating:</b> Telegram’da @BotFather → <code>/newbot</code> → tokenni pastga qo‘ying.')}
+      ${stp(!!C.admin,s2)}
+      ${stp(!!C.channel,'<b>Yopiq kanal yarating,</b> botni kanalga admin qiling va kanaldagi bitta xabarni botga forward qiling.')}
+      ${stp(false,'<b>Video yuboring</b> (20 MB gacha): u Lentada chiqadi. Videoga javoban «o‘chir» deb yozsangiz, Lentadan olinadi.')}
+    </ol>
+    <p class="lb-chk" id="lbChk">${C.admin?'✓':'—'} admin · ${C.channel?'✓':'—'} kanal · 30 kunda ${+C.views30||0} ko‘rish</p>
+    <form class="setrow" id="lbF" autocomplete="off"><input id="lbTok" type="password" autocomplete="new-password" spellcheck="false" placeholder="${C.set?'Yangi token (almashtirish uchun)':'Lenta boti tokeni'}" aria-label="Lenta boti tokeni"><button class="btn red" type="submit" id="lbB">Tekshirib saqlash</button></form>
+    <button class="btn ghost" type="button" id="lbRe" style="margin-top:10px">Holatni yangilash</button>`;
+  box.querySelector('#lbRe').onclick=()=>lbCard(box);
+  box.querySelector('#lbF').onsubmit=async e=>{e.preventDefault();const inp=box.querySelector('#lbTok'),v=inp.value.trim();inp.value='';if(!v){inp.focus();return}
+    const b=box.querySelector('#lbB');b.disabled=true;b.textContent='Tekshirilmoqda…';
+    let r=null;try{r=await cpost({action:'msetfeed',key:U.pass,token:v})}catch(x){}
+    if(r&&r.ok){lbCard(box,['ok','Token tekshirildi va saqlandi. Endi botni oching va kodni yuboring.']);return}
+    lbCard(box,['er',r&&r.error==='badtoken'?'Token noto‘g‘ri: Telegram uni qabul qilmadi (yoki bu login boti). Eski token o‘zgarmadi.':'Saqlab bo‘lmadi. Internetni tekshiring.'])};
+}
 function tSettings(){
   $('#tBody').innerHTML=`<div class="setg">
     <div class="card sec"><h3>Mehmon kodi</h3>
@@ -3019,7 +3094,9 @@ function tSettings(){
     <div class="card sec"><h3>O‘quvchi parollari</h3>
       <p class="muted">Har bir o‘quvchi birinchi kirishda o‘ziga 4–8 xonali parol o‘ylab topadi. Parolni unutgan o‘quvchining profilini oching va “Parolni yangilash” ni bosing: keyingi kirishda u yangi parol o‘ylab topadi.</p>
       <p><b>${TD.roster.filter(r=>r.type!=='guest'&&r.hasPin).length}</b> / ${TD.roster.filter(r=>r.type!=='guest').length} o‘quvchi parol o‘rnatgan.</p></div>
+  ${G3?'':`<div class="card sec lbset" id="lbSet"><h3>📺 Lenta boti</h3><div class="loading"><div class="spin"></div>Yuklanmoqda…</div></div>`}
   ${G3?'':`<div class="card sec aiset" id="aiSet"><h3>${AI_SVG} AI tekshiruvi</h3><div class="loading"><div class="spin"></div>Yuklanmoqda…</div></div>`}</div>`;
+  if(!G3)lbCard($('#lbSet'));
   if(!G3){const ab=$('#aiSet');aiSettings(ab).then(()=>{if(ui.toAiSet){ui.toAiSet=0;ab.scrollIntoView({block:'start',behavior:'smooth'})}})}
   $('#tgSave').onclick=async()=>{const t=$('#tgTok').value.trim();if(!/^\d{6,12}:[\w-]{30,}$/.test(t)){toast('Token noto‘g‘ri ko‘rinishda');return}
     $('#tgSave').disabled=true;try{const j=await cpost({action:'setBotToken',key:U.pass,token:t});if(!j.ok)throw j;sstore(ST+'tgbot',null);toast('Bot ulandi: @'+j.bot);TD=null;teacherHome('settings')}

@@ -2546,3 +2546,156 @@ body.uh-on,body.uh-on *{cursor:text!important}
 .glb-stage .glbp{color:var(--ink);padding:16px;border-radius:16px;background:var(--card)}
 .glb-stage .glbp-h h2{color:var(--head)}
 @media(max-width:620px){.glb-layout{grid-template-columns:1fr}.glbchips{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.glbc{height:clamp(300px,85vw,420px)}}
+
+/* ================= 18.12.2026 Multi-Level = IELTS: the "Break the Ice" look (IELTS 7aa2a31, 67f28d2; his «make the ielts and multi level
+   platform to be equal»). Loaded last. The IELTS palette and fonts through Multi-Level's own colour variables: light pages (snow) and the
+   student's dark choice (night) as before; the front page, the sign-in and the student home are night pages (body.ob-night, set by
+   themeApply in body.html). Fonts: Inter (text) and Unbounded (headlines), self-hosted in fonts/ (ice-head.html). ================= */
+:root{--night:#0A0E14;--deep:#18202B;--frost:#D6E2EC;--snow:#F4F8FB;--red-light:#FF4D57;--correct:#2FBF71;--wrong:#F59E0B;
+  --font-display:'Unbounded',system-ui,sans-serif;--font-text:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --paper:var(--snow);--card:#fff;--line:var(--frost);--ink:#0E141B;--head:#0E141B;--mute:#5B6B7F;--navy:var(--night);--navy-2:var(--deep);
+  --solid:#0E141B;--ink2:#2B3644;--track:rgba(91,107,127,.16);
+  --disp:var(--font-display);--body:var(--font-text);
+  --shadow:0 1px 2px rgba(14,20,27,.05),0 10px 30px rgba(14,20,27,.06)}
+body.dark{--paper:var(--night);--card:var(--deep);--line:rgba(214,226,236,.13);--ink:var(--snow);--mute:rgba(214,226,236,.68);--head:var(--snow);
+  --solid:#26303D;--ink2:var(--frost);--zebra:rgba(214,226,236,.04);--hover:rgba(214,226,236,.07);--track:rgba(214,226,236,.13);
+  --barbg:rgba(10,14,20,.92);--coverbg:rgba(10,14,20,.55);--input:var(--night);--red-l:rgba(255,77,87,.14);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35)}
+body.dark .topbar{background:rgba(10,14,20,.86);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+/* the fonts: Inter where Multi-Level had Onest, Unbounded for the page headlines */
+#app,.lp,#login .hero,#login .form-side,.lx-side,.lx-main,.bx-start,.bx-bar,.bx-ring>div,.bx-mini div,.bx-wt button,.bx-sum div,.tgnudge,.sth-ring>div,.cf-lb,
+#login h1,#login h2,#login h3{font-family:var(--font-text)}
+#app :is(.pgh,.as-hi h1,.sth h1,.glbh h2,.sech),.lp :is(h1,h2),#login :is(h1,h2){font-family:var(--font-display);letter-spacing:-.01em}
+.lp h1,#login h1{font-weight:800}
+/* ---- night pages ---- */
+body.ob-night{background:var(--night);color-scheme:dark}
+body.ob-night .theme-float,body.ob-night #themeToggle{display:none}
+/* the front page and the sign-in: the landing's own colours, night */
+body.ob-night .lp{--ink:var(--snow);--paper:var(--night);--mist:var(--deep);--slate:rgba(214,226,236,.72);--line:rgba(214,226,236,.14);--card:var(--deep);
+  background:var(--night);color:var(--snow)}
+/* ---- the student home "Orbita" (IELTS next/theme.css «Asosiy: Orbita», Multi-Level's markup: mlHomeHTML) ---- */
+#app .asosiy.ob{display:flex;flex-direction:column;gap:18px}
+#app .ob-stage{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:16px;margin:-22px calc(50% - 50vw) 0;
+  padding:22px max(16px,calc(50vw - 560px)) 26px;color:var(--snow);
+  background:radial-gradient(70% 55% at 50% 42%,#2A1B57 0%,#120B26 55%,var(--night) 100%)}
+#app .ob .as-hi{display:flex;align-items:center;gap:14px}
+#app .ob .as-hi small{display:block;color:rgba(214,226,236,.8);font-size:var(--fs-label,13px)}
+#app .ob .as-hi h1{color:var(--snow);font-size:clamp(24px,2.4vw,30px);line-height:1.1;margin:2px 0 6px}
+#app .ob .as-hi .st-meta span,#app .ob .as-hi .stkc{background:rgba(214,226,236,.1);color:var(--frost);border-color:rgba(214,226,236,.18)}
+#app .ob .as-hi .stkc.on{background:rgba(255,181,71,.16);color:#FFD08A}
+#app .ob .glb{margin:0;background:transparent;border:0;box-shadow:none;padding:0}
+#app .ob .glbh h2{color:var(--snow)}
+#app .ob .glbh small{color:rgba(214,226,236,.72)}
+/* Keyingi qadam: one red card */
+#app .ob .as-next{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 14px;padding:14px 14px 14px 20px;border-radius:20px;
+  background:linear-gradient(135deg,#E3101F,#A30A16);color:#fff;text-decoration:none;box-shadow:0 18px 40px -18px rgba(227,16,31,.9)}
+#app .ob .as-next .as-nt{font-size:16px;line-height:1.3}
+#app .ob .as-next .as-nt b{font-weight:800}
+#app .ob .as-next small{grid-column:1;color:rgba(255,255,255,.88);font-size:var(--fs-label,13px)}
+#app .ob .as-next i{grid-column:2;grid-row:1/3;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);font-style:normal;font-size:20px}
+#app .ob .as-next.none{background:rgba(14,18,30,.76);border:1px solid rgba(214,226,236,.16);box-shadow:none;grid-template-columns:1fr}
+/* the menu: the AI pair, then eight tiles */
+#app .ob-menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:14px 12px 16px;border-radius:24px;background:rgba(10,14,20,.7);
+  border:1px solid rgba(214,226,236,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#app .ob-menu :is(a,button){color:var(--snow);text-decoration:none;font:inherit;cursor:pointer;transition:transform .2s ease,border-color .2s ease}
+#app .ob-i{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:0;padding:6px 0;background:none;border:0;border-radius:14px;text-align:center}
+#app .ob-i[data-k="X"]{--c:#F59E0B}#app .ob-i[data-k="T"]{--c:#3FD0D4}#app .ob-i[data-k="Y"]{--c:#FFB547}#app .ob-i[data-k="P"]{--c:#D6E2EC}
+#app .ob-i[data-k="G"]{--c:#B08CFF}#app .ob-i[data-k="Q"]{--c:#2FBF71}#app .ob-i[data-k="L"]{--c:#FF4D57}
+#app .ob-ic{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:16px;color:var(--c);background:rgba(214,226,236,.1);
+  background:color-mix(in srgb,var(--c) 22%,transparent)}
+#app .ob-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#app .ob-i b{font-size:13px;font-weight:600;line-height:1.2}
+#app .ob-sp{grid-column:span 2;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;padding:10px 12px 10px 10px;border-radius:18px;
+  --c:#D9C2FF;border:1px solid rgba(181,123,255,.6);background:linear-gradient(135deg,rgba(123,63,228,.6),rgba(20,16,40,.88)) #1E1535;
+  box-shadow:0 0 0 1px rgba(181,123,255,.22),0 14px 40px -16px rgba(123,63,228,.9)}
+#app .ob-sp[data-k="S"]{--c:#9FF3E1;border-color:rgba(63,208,180,.6);background:linear-gradient(135deg,rgba(18,160,140,.55),rgba(16,30,36,.9)) #10262A;
+  box-shadow:0 0 0 1px rgba(63,208,180,.22),0 14px 40px -16px rgba(18,160,140,.9)}
+#app .ob-sp .ob-ic{grid-row:1/3;width:42px;height:42px;border-radius:13px}
+#app .ob-sp b{grid-column:2;align-self:end;font-size:15px;font-weight:700}
+#app .ob-sp small{grid-column:2;grid-row:2;align-self:start;color:rgba(232,238,245,.85);font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (hover:hover){#app .ob-menu :is(a,button):hover{transform:translateY(-2px)}}
+#app .ob-menu :is(a,button):focus-visible,#app .ob .as-next:focus-visible,#app .ob .sthav:focus-visible{outline:3px solid var(--frost);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){#app .ob-menu :is(a,button){transition:none}#app .ob-menu :is(a,button):hover{transform:none}}
+@media (min-width:900px){#app .ob-menu{grid-template-columns:repeat(8,minmax(0,1fr))}#app .ob-sp{grid-column:span 4}}
+/* under the stage: the home's cards on the night page */
+body.ob-night #app .asosiy.ob>:not(.ob-stage){--card:var(--deep);--paper:var(--night);--line:rgba(214,226,236,.13);--ink:var(--snow);--head:var(--snow);--mute:rgba(214,226,236,.68)}
+/* ---- the front page, night (IELTS 7aa2a31's landing look; Multi-Level's own sections and words) ---- */
+body.ob-night .lp-bar{background:rgba(10,14,20,.86);border-bottom:1px solid rgba(214,226,236,.12)}
+body.ob-night .lp-bar .lp-brand b,body.ob-night .lp-nav a{color:var(--snow)}
+body.ob-night .lp-bar.open .lp-nav{background:var(--deep)}
+body.ob-night .lp-menu{background:var(--deep);border-color:rgba(214,226,236,.2)}
+body.ob-night .lp-menu i{background:var(--snow)}
+body.ob-night .hx-wrap{background:radial-gradient(60% 70% at 80% 20%,rgba(42,27,87,.55),transparent 70%),var(--night)}
+body.ob-night .hx-h1{color:var(--snow);line-height:.98}
+body.ob-night .hx-h1 em{color:var(--red-light);font-style:normal}
+body.ob-night .lp-btn-line{background:transparent;color:var(--snow);border-color:rgba(214,226,236,.35)}
+body.ob-night .lp-btn-line:hover{background:rgba(214,226,236,.08)}
+/* his photo: a night frame; the name plate sits under the photo, not on it (as on the IELTS site) */
+body.ob-night .hx-photo{background:linear-gradient(165deg,#1F2835 0%,#141B24 100%);box-shadow:0 30px 70px -30px rgba(0,0,0,.9)}
+body.ob-night .hx-plate{position:static;inset:auto;transform:none;margin:14px 0 0;max-width:none;width:auto;background:transparent;border:0;box-shadow:none;padding:0;color:var(--snow)}
+body.ob-night .hx-plate b{color:var(--snow)}
+body.ob-night .hx-plate :is(span,small,a){color:rgba(214,226,236,.8)}
+body.ob-night .hx-plate a{color:var(--red-light)}
+body.ob-night .hx-plate:before,body.ob-night .hx-plate:after{display:none}
+/* the cards: night surfaces */
+body.ob-night .lp :is(.sk,.qz,.stk-c,.nt-c,.nt-ph,.hx-proof,.cf-tile,.cf-ver,.hx-pill,.nt-tab span){background:var(--deep);border-color:rgba(214,226,236,.13);color:var(--snow)}
+body.ob-night .lp .nt-t .nt-lv{background:rgba(214,226,236,.12)}
+/* the app pictures inside the cards stay what the app looks like: light screens */
+body.ob-night .lp :is(.stk-win,.cf-paper){--ink:#141B2D;--slate:#5A6378;--line:#DCE1EA;--paper:#fff;--card:#fff;--mist:#EEF1F6;--head:#141B2D;--mute:#6B7280;color:#141B2D}
+body.ob-night .lp-foot{background:var(--night);color:rgba(214,226,236,.7);border-top:1px solid rgba(214,226,236,.1)}
+/* what was ink-on-white (dark pills and buttons) on the night front page */
+body.ob-night .lp .stk-go{background:var(--red);box-shadow:0 10px 26px -12px rgba(227,16,31,.9)}
+body.ob-night .lp :is(.stk-ai,.nt-lv,.cf-tt em){background:rgba(214,226,236,.16);color:var(--snow)}
+body.ob-night .lp .nt-t .nt-lv{color:var(--snow)}
+body.ob-night .lp .nt-tab[aria-selected="true"]{background:var(--snow);color:var(--night)}
+body.ob-night .lp .nt-tab[aria-selected="true"] span{background:rgba(10,14,20,.12);color:var(--night)}
+body.ob-night .lp .qz-opts button{background:var(--deep);color:var(--snow)}
+body.ob-night .lp .qz-opts button:hover:not(:disabled){border-color:var(--frost)}
+body.ob-night .lp .qz-opts button.ok{background:rgba(47,191,113,.16);border-color:var(--correct)}
+body.ob-night .lp .qz-opts button.no{background:rgba(245,158,11,.14);border-color:var(--wrong)}
+body.ob-night .lp .lp-sc{background:var(--deep)}
+body.ob-night .lp .lp-navy{background:var(--deep);color:var(--snow)}
+/* the name plate under the photo: the photo's column stacks (photo, then name) */
+body.ob-night .hx-vis{flex-direction:column;align-items:flex-end}
+body.ob-night .hx-plate{width:min(100%,470px);text-align:left}
+@media (max-width:860px){body.ob-night .hx-vis{align-items:center}body.ob-night .hx-plate{width:min(100%,420px)}}
+@media (max-width:520px){body.ob-night .hx-plate{width:100%;left:auto}}
+/* the mini-test's result in the demo's layout (IELTS c4bb42b dm-*; right = green, wrong = amber ring, red only on the one button) */
+.lp .qz-res.dm{text-align:left}
+.lp .dm-score{display:flex;align-items:baseline;gap:.14em;margin:10px 0 0;font-family:var(--font-display);font-size:clamp(68px,22vw,104px);font-weight:700;line-height:1;letter-spacing:-.03em;color:var(--ink)}
+.lp .dm-score b{font-weight:inherit;font-variant-numeric:tabular-nums}
+.lp .dm-score span{font-size:.36em;font-weight:600;letter-spacing:0;color:var(--slate)}
+.lp .dm-dots{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
+.lp .dm-dots i{width:16px;height:16px;border-radius:50%;background:var(--correct)}
+.lp .dm-dots i.miss{background:transparent;box-shadow:inset 0 0 0 3.5px var(--wrong)}
+.lp .qz-res .dm-lock{margin:12px 0 0;font-size:15px;line-height:1.5;color:var(--slate)}
+.lp .dm-err,.lp .dm-all{margin:20px 0 0;padding:16px;border:1.5px solid var(--line);border-left:4px solid var(--wrong);border-radius:18px;background:var(--mist)}
+.lp .qz-res .dm-all{border-left-color:var(--correct);font-size:17px;font-weight:700;line-height:1.4;color:var(--correct)}
+.lp .qz-res .dm-n{margin:0 0 8px;font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--ink)}
+.lp .qz-res .dm-q{margin:0 0 12px;font-size:16px;line-height:1.5;color:var(--ink)}
+.lp .dm-q u{text-decoration:none;border-bottom:2px solid currentColor;display:inline-block;min-width:34px}
+.lp .qz-res :is(.dm-you,.dm-ok){margin:0 0 8px;font-size:15.5px;line-height:1.35;color:var(--ink)}
+.lp .dm-err small{display:block;margin-bottom:2px;font-size:13px;font-weight:600;color:var(--slate)}
+.lp .dm-you b{color:var(--wrong)}.lp .dm-ok b{color:var(--correct)}
+.lp .qz-res .dm-why{margin:10px 0 0;font-size:15px;line-height:1.5;color:var(--ink)}
+.lp .qz-res .dm-go{display:flex;justify-content:center;width:100%;margin-top:22px;min-height:58px;border-radius:16px;font-size:17px;box-shadow:0 12px 30px -14px rgba(227,16,31,.75)}
+.lp .dm-links{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 22px;margin:14px 0 0}
+.lp .dm-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:var(--ink);font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+body.ob-night .lp .dm-you b{color:#FBBF24}
+body.ob-night .lp .qz-miss em b{color:var(--correct)}
+#app .ob-sp b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:440px){#app .ob-menu{padding:12px 10px 14px}#app .ob-sp{column-gap:8px;padding:9px 8px}#app .ob-sp .ob-ic{width:34px;height:34px;border-radius:11px}#app .ob-sp .ob-ic svg{width:19px;height:19px}#app .ob-sp b{font-size:14px;letter-spacing:-.01em}}
+/* 18.12.2026 Ustoz paneli → Sozlamalar: the «Lenta boti» card (teacher pages keep the student's own light/dark look) */
+#app .lbset .lb-st{margin-left:8px;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;background:rgba(245,158,11,.18);color:#B45309;vertical-align:middle}
+#app .lbset .lb-st.on{background:rgba(47,191,113,.18);color:#15803D}
+#app .lbset .lb-steps{margin:10px 0;padding-left:22px;line-height:1.5}#app .lbset .lb-steps li{margin:0 0 6px}
+#app .lbset .lb-steps li.done{opacity:.6}#app .lbset .lb-steps li.done b::after{content:' ✓';color:#2FBF71}
+#app .lbset code{padding:1px 6px;border-radius:6px;background:rgba(127,127,127,.16);font-size:14px}
+#app .lbset .lb-chk{font-weight:600}#app .lbset .lb-msg{padding:8px 12px;border-radius:10px;font-weight:600}
+#app .lbset .lb-msg.ok{background:rgba(47,191,113,.16);color:#15803D}#app .lbset .lb-msg.er{background:rgba(227,16,31,.12);color:#B91C1C}
+body.dark #app .lbset .lb-st{color:#FBBF24}body.dark #app .lbset .lb-st.on,body.dark #app .lbset .lb-msg.ok{color:#4ADE80}body.dark #app .lbset .lb-msg.er{color:#FF8A92}
+/* 18.12.2026 narrow phones: the Natijalar tabs share the row (Inter is wider than Onest, the old tabs pushed the page to 369 px at 320) */
+@media (max-width:620px){.lp .nt-tabs{min-width:0;max-width:100%;box-sizing:border-box}.lp .nt-tab{flex:1 1 0;min-width:0;padding:0 8px;gap:6px;white-space:nowrap}}
+@media (max-width:380px){.lp .nt-tab{font-size:14px;padding:0 6px}}
+/* long Uzbek words in Unbounded (wider than Oswald) on phones under 420 px: smaller headings, a word breaks only if it still cannot fit */
+@media (max-width:420px){.lp :is(.lp-h2,h2),#login :is(h1,h2){font-size:min(26px,6.6vw);overflow-wrap:break-word}}

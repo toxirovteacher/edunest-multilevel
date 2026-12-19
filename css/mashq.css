@@ -503,6 +503,7 @@ mark.xev{background:#CFF3DC;color:inherit;border-radius:4px;padding:0 2px;box-sh
 .sppart b{display:block;font-size:16.5px;margin-top:2px}.sppart small{display:block;color:var(--slate);font-size:13px;margin-top:3px}
 .sppart .tyh{display:flex;justify-content:space-between;align-items:center}.sppart .tyh em{font-style:normal;font-size:12px;font-weight:700;color:var(--slate)}
 .tyl{font-style:normal;padding:2px 8px;border-radius:7px;background:#EEF2FF;color:#2B3A67;font-weight:800;font-size:12px}
+.sptip{margin-top:12px;border-radius:14px;padding:13px 15px;background:#EEF4FF;border-left:4px solid #3B6FD8;color:#2B3A67;font-size:15px;line-height:1.5;scroll-margin-top:calc(var(--bar) + 12px)}.sptip p{margin:6px 0}.sptip .aib{margin-top:10px}
 .sptips{border-radius:14px;background:#EEF4FF;padding:10px 14px;margin:0 0 10px;color:#2B3A67;font-size:14.5px;line-height:1.5}.sptips p{margin:3px 0}
 .spback{display:block;margin:10px auto 0;border:0;background:none;color:var(--slate);font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;padding:8px}
 .spbar{display:flex;gap:6px;margin:0 0 12px}.spbar i{flex:1;height:7px;border-radius:7px;background:#D7DCE6}.spbar i.on{background:#2B3A67}.spbar i.ok{background:var(--ok)}

@@ -830,6 +830,13 @@ addEventListener('pagehide',()=>spWake(false));
 /* 02.12.2026 (his iPhone report: "one of the common problems among my students who are using their iphone, ios 26"): an iPhone or
    iPad has no 🔒 button for a site's microphone, and iOS 26 can keep the microphone blocked after an audio-system reset until the
    browser is closed (WebKit bug 319706). There the red box gives the steps that work + the error code; elsewhere the old text. */
+/* 19.12.2026 (his "go go"; the IELTS iPhone fix of 16.12): iPhone/iPad, once per phone: before the first "Allow?" the student learns
+   to press «Allow», and in Safari how to stop it asking every time. «Tushunarli» starts as the Start button would. Android and
+   computers: nothing changes. */
+function spTip(b){if(!spIOS()||ls(ST+'mictip')==='1')return false;
+  const ua=navigator.userAgent||'',saf=/Safari\//.test(ua)&&!/CriOS|FxiOS|EdgiOS/.test(ua);b.disabled=false;
+  $('#smsg').innerHTML=`<div class="sptip" role="note"><b>🎙️ Mikrofon</b><p>Boshlaganingizda telefon mikrofonga ruxsat so‘raydi: <b>«Allow»</b>ni bosing.</p>${saf?'<p>Har safar so‘ramasligi uchun bir marta sozlang: Settings → Apps → Safari → Microphone → <b>«Allow»</b> (eski iOS’da: Settings → Safari → Microphone).</p>':''}<button class="aib" type="button" id="stipok">Tushunarli</button></div>`;
+  $('#stipok').onclick=()=>{lset(ST+'mictip','1');$('#smsg').innerHTML='';b.click()};return true}
 function spMicErr(e){
   const ua=navigator.userAgent||'',pad=/iPad/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if(!pad&&!/iPhone|iPod/.test(ua))return 'Mikrofonga ruxsat berilmadi. Manzil satridagi 🔒 belgisini bosib, mikrofonga ruxsat bering va qayta urinib ko‘ring.';
@@ -933,7 +940,7 @@ function speakPage(){
       <p class="sub2">${esc(P.t)}. Savollar ovoz bilan o‘qiladi, so‘ng signal chalinadi va yozib olish boshlanadi. Tinch joyda bo‘ling. Javob paytida telefonni qulflamang va boshqa ilovaga o‘tmang — aks holda ovoz yozilmaydi.</p>
       <p class="aidisc">Ovoz faqat javob paytida yozib olinadi. Ovozingiz EDUNEST’da saqlanmaydi — u faqat baholash uchun Google Gemini AI’ga yuboriladi. Matn (transkript) va natija saqlanadi va ustozingizga ko‘rinadi. Natija — taxminiy AI bahosi, rasmiy imtihon natijasi emas.</p><button class="aib" type="button" id="sgo">🎙️ Boshlash</button><button class="spback" type="button" id="sbk">← Boshqa qismni tanlash</button><div id="smsg"></div></div></div>`;
     $('#sbk').onclick=pick;$('#sgo').onclick=async()=>{const b=$('#sgo');b.disabled=true;
-      try{if(!navigator.mediaDevices||!window.MediaRecorder)throw new Error('nosupport');await spMic();step()}
+      try{if(!navigator.mediaDevices||!window.MediaRecorder)throw new Error('nosupport');if(spTip(b))return;await spMic();step()}
       catch(e){b.disabled=false;$('#smsg').innerHTML=`<div class="aierr" role="alert">${e&&e.message==='nosupport'?'Bu brauzer ovoz yozishni qo‘llab-quvvatlamaydi. Chrome yoki Safari’ning yangi versiyasini oching.':spMicErr(e)}</div>`}}};
   const frame=(phase,big,sub,btn)=>{const s=run.steps[run.i];
     M.innerHTML=`<div class="aip"><div class="spbar">${run.steps.map((_,j)=>`<i class="${j<run.i?'ok':j===run.i?'on':''}"></i>`).join('')}</div>
@@ -990,7 +997,7 @@ function speakPage(){
       <p class="sub2">Taxminan 12 daqiqa · 8 ta javob · har safar yangi savollar</p>
       <p class="aidisc">Ovoz faqat javob paytida yozib olinadi. Ovozingiz EDUNEST’da saqlanmaydi — u faqat baholash uchun Google Gemini AI’ga yuboriladi. Matn (transkript) va natija saqlanadi va ustozingizga ko‘rinadi. Natija — taxminiy AI bahosi, rasmiy imtihon natijasi emas.</p><button class="aib" type="button" id="mgo">🎙️ Imtihonni boshlash</button><button class="spback" type="button" id="sbk">← Orqaga</button><div id="smsg"></div></div></div>`;
     $('#sbk').onclick=pick;$('#mgo').onclick=async()=>{const b=$('#mgo');b.disabled=true;
-      try{if(!navigator.mediaDevices||!window.MediaRecorder)throw new Error('nosupport');await spMic();mock={parts,k:0,done:[],res:{}};mockPart()}
+      try{if(!navigator.mediaDevices||!window.MediaRecorder)throw new Error('nosupport');if(spTip(b))return;await spMic();mock={parts,k:0,done:[],res:{}};mockPart()}
       catch(e){b.disabled=false;$('#smsg').innerHTML=`<div class="aierr" role="alert">${e&&e.message==='nosupport'?'Bu brauzer ovoz yozishni qo‘llab-quvvatlamaydi. Chrome yoki Safari’ning yangi versiyasini oching.':spMicErr(e)}</div>`}}};
   const mockBar=()=>`<div class="spbar">${mock.parts.map((_,j)=>`<i class="${j<mock.k?'ok':j===mock.k?'on':''}"></i>`).join('')}</div>`;
   const mockPart=async()=>{const p=mock.parts[mock.k],me={part:p.part,set:p.set,steps:spSteps(p.part,p.set),i:0,ans:[],mock:true};run=me;

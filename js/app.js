@@ -1234,6 +1234,11 @@ const COVERS={
   lb4:{k:'Listening · Part 4',w:'BOOSTER',c1:'#141B2D',c2:'#6B3FE0',art:'wave',l:'L4 Booster'},
   lb5:{k:'Listening · Part 5',w:'BOOSTER',c1:'#141B2D',c2:'#6B3FE0',art:'wave',l:'L5 Booster'},
   lb6:{k:'Listening · Part 6',w:'BOOSTER',c1:'#141B2D',c2:'#6B3FE0',art:'wave',l:'L6 Booster'},
+  /* 19.12.2026: Basic IELTS Listening, Units 1-4 (catalogue bil1-bil4, the page bil.html), in the EDUNEST red of its screens */
+  bil1:{k:'Basic IELTS Listening',w:'UNIT 1',c1:'#2A0A0E',c2:'#E0101E',art:'wave',l:'Unit 1'},
+  bil2:{k:'Basic IELTS Listening',w:'UNIT 2',c1:'#2A0A0E',c2:'#E0101E',art:'wave',l:'Unit 2'},
+  bil3:{k:'Basic IELTS Listening',w:'UNIT 3',c1:'#2A0A0E',c2:'#E0101E',art:'wave',l:'Unit 3'},
+  bil4:{k:'Basic IELTS Listening',w:'UNIT 4',c1:'#2A0A0E',c2:'#E0101E',art:'wave',l:'Unit 4'},
   /* 01.12.2026: the Reading Part 2-5 Boosters (catalogue rb2-rb5, the same page lb.html), in the Reading Part 1 Booster's colours */
   rb2:{k:'Reading · Part 2',w:'BOOSTER',c1:'#141B2D',c2:'#E3101F',art:'book',l:'R2 Booster'},
   rb3:{k:'Reading · Part 3',w:'BOOSTER',c1:'#141B2D',c2:'#E3101F',art:'book',l:'R3 Booster'},
@@ -1279,7 +1284,7 @@ function examSheet(p,t,run,left,l){
 const SECS=G3?[...[9,8,7,6,5,4,3,2,1].map(n=>['u'+n,'Unit '+n]),['rev','Takrorlash'],['grammar','Grammatika'],['other','Boshqa topshiriqlar']]
   :[['mock','Mock testlar'],['reading','Reading'],['listening','Listening'],['writing','Writing'],['vocab','Lug‘at'],['grammar','Grammatika'],['other','Boshqa topshiriqlar']];
 const secOf=G3?t=>{const c=t.cover||'',m=/^u(\d)/.exec(c);return m?'u'+m[1]:/^rc/.test(c)?'rev':c==='grammar'?'grammar':'other'}
-  :t=>t.steps.some(x=>isExam(x.l))?'mock':t.booster?'reading':({reading:'reading',rp3:'reading',rp2:'reading',rp4:'reading',rp5:'reading',rb2:'reading',rb3:'reading',rb4:'reading',rb5:'reading',listening:'listening',lp4:'listening',lp5:'listening',lp6:'listening',lb1:'listening',lb2:'listening',lb3:'listening',lb4:'listening',lb5:'listening',lb6:'listening',vocab:'vocab',wr1:'writing',wr2:'writing',writing:'writing',grammar:'grammar'}[t.cover]||'other');
+  :t=>t.steps.some(x=>isExam(x.l))?'mock':t.booster?'reading':({reading:'reading',rp3:'reading',rp2:'reading',rp4:'reading',rp5:'reading',rb2:'reading',rb3:'reading',rb4:'reading',rb5:'reading',listening:'listening',lp4:'listening',lp5:'listening',lp6:'listening',lb1:'listening',lb2:'listening',lb3:'listening',lb4:'listening',lb5:'listening',lb6:'listening',bil1:'listening',bil2:'listening',bil3:'listening',bil4:'listening',vocab:'vocab',wr1:'writing',wr2:'writing',writing:'writing',grammar:'grammar'}[t.cover]||'other');
 function coverArt(a){
   if(a==='wave')return `<svg class="cart" viewBox="0 0 200 80" preserveAspectRatio="none" aria-hidden="true">${Array.from({length:34},(_,i)=>{const h=8+Math.abs(Math.sin(i*.55)*Math.cos(i*.21))*62;return `<rect x="${i*6}" y="${40-h/2}" width="3" height="${h}" rx="1.5"/>`}).join('')}</svg>`;
   if(a==='lines')return `<svg class="cart cart-r" viewBox="0 0 200 80" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><rect x="70" y="4" width="110" height="74" rx="6" fill="none" stroke-width="3"/>${Array.from({length:7},(_,i)=>`<rect x="${i%3?90:84}" y="${14+i*9}" width="${60+((i*29)%30)}" height="3" rx="1.5"/>`).join('')}</svg>`;
@@ -2269,14 +2274,14 @@ function avHTML(av,name,fr,cls,ph){
     return `<span class="avf fr${fr==null?'x':fr} ${cls?'z'+cls:''}" aria-hidden="true"><span class="avi${a?' em':''}" ${a?`style="background:${a[1]}"`:''}>${a?a[0]:esc(initials(name))}</span></span>`}
   const a=typeof av==='string'&&Object.prototype.hasOwnProperty.call(AVS,av)?AVS[av]:null,k=typeof fr==='string'&&RKI[fr]!=null?fr:'oddiy',p=av==='photo'&&ph?String(ph):'';
   const pic=p?`<img class="avph" src="${esc(phSrc(p))}" alt="" loading="lazy" decoding="async" data-i="${esc(initials(name))}">`
-    :a?`<img class="avim" src="img/av/${av}.webp" alt="" decoding="async" data-e="${a[0]}">`:esc(initials(name));
+    :a?`<img class="avim" src="img/av/${av}.webp" width="256" height="256" loading="lazy" alt="" decoding="async" data-e="${a[0]}">`:esc(initials(name));
   return `<span class="avf f-${k} ${cls?'z'+cls:''}" aria-hidden="true">${k==='afsona'||k==='galaktika'?'<i class="spark"></i>':''}<span class="avi${a?' em':''}${p?' ph':''}" ${a?`style="background:${a[1]}"`:''}>${pic}</span></span>`}
 /* a picture that cannot load (a very old phone, no internet): its emoji instead; a photo that cannot load: the initials */
 document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG'||!t.parentNode||!t.parentNode.classList||!t.parentNode.classList.contains('avi'))return;
   const s=t.parentNode;if(t.classList.contains('avim'))s.textContent=t.dataset.e||'';else if(t.classList.contains('avph')){s.classList.remove('ph');s.textContent=t.dataset.i||''}},true);
 /* a Multi-Level picture alone, as the picker draws it (02.12.2026: the streak gifts too); put in a .avi, a picture that cannot load shows its
    emoji (the handler above) */
-const avImg=k=>`<img class="avim" src="img/av/${k}.webp" alt="" decoding="async" data-e="${AVS[k][0]}">`;
+const avImg=k=>`<img class="avim" src="img/av/${k}.webp" width="256" height="256" loading="lazy" alt="" decoding="async" data-e="${AVS[k][0]}">`;
 const dnum=d=>Math.round(Date.parse(d+'T00:00:00Z')/864e5);
 const dstr=n=>new Date(n*864e5).toISOString().slice(0,10);
 const WD=['Ya','Du','Se','Ch','Pa','Ju','Sh'];
@@ -2416,7 +2421,7 @@ function pf2Top(p){const s=p.student,x=p.xp||{T:0},a=actOf(p),li=lvIdx(x.T),r=RK
    is: ✓ o‘tilgan / ● siz shu yerdasiz / 🔒 yana N km. A row opens a big preview */
 function ladHTML(p){const x=p.xp||{T:0},li=lvIdx(x.T),s=p.student,ph=p.ph&&p.ph.c;
   return `<ol class="lad">${RK14.map((r,i)=>{const st=i<li?'pass':i===li?'here':'lock',k=RKX[i][2];
-    return `<li class="lrk ${st}" data-rk="${i}" tabindex="0" role="button" aria-label="${esc(r[2])}, ${r[0]} km">${avHTML(p.av,s.name,RKX[i][0],'md',ph)}<span class="lrk-t"><b>${r[1]} ${esc(r[2])}</b><small>${r[0]} km · ${esc(RKX[i][1])}</small><span class="lrk-s">${st==='pass'?'✓ o‘tilgan':st==='here'?'● siz shu yerdasiz':'🔒 yana '+(r[0]-x.T)+' km'}</span></span>${k?`<span class="lrk-g"><span class="avi em" style="background:${AVS[k][1]}"><img class="avim" src="img/av/${k}.webp" alt="" decoding="async" data-e="${AVS[k][0]}"></span>${esc(AVS[k][2])}${i===4&&s.type!=='guest'?'<br>+ 📷 o‘z rasmi':''}</span>`:'<span class="lrk-g">—</span>'}</li>`}).join('')}</ol>`}
+    return `<li class="lrk ${st}" data-rk="${i}" tabindex="0" role="button" aria-label="${esc(r[2])}, ${r[0]} km">${avHTML(p.av,s.name,RKX[i][0],'md',ph)}<span class="lrk-t"><b>${r[1]} ${esc(r[2])}</b><small>${r[0]} km · ${esc(RKX[i][1])}</small><span class="lrk-s">${st==='pass'?'✓ o‘tilgan':st==='here'?'● siz shu yerdasiz':'🔒 yana '+(r[0]-x.T)+' km'}</span></span>${k?`<span class="lrk-g"><span class="avi em" style="background:${AVS[k][1]}"><img class="avim" src="img/av/${k}.webp" width="256" height="256" loading="lazy" alt="" decoding="async" data-e="${AVS[k][0]}"></span>${esc(AVS[k][2])}${i===4&&s.type!=='guest'?'<br>+ 📷 o‘z rasmi':''}</span>`:'<span class="lrk-g">—</span>'}</li>`}).join('')}</ol>`}
 const ladSec=p=>`<h2 class="sech">Darajalar va ramkalar</h2><div class="card lad-c">${ladHTML(p)}</div>`;
 function lrkOpen(i){const r=RK14[i],k=RKX[i][2];
   modal(`<div class="lrk-big">${avHTML(P.av,P.student.name,RKX[i][0],'xl',P.ph&&P.ph.c)}<h3>${r[1]} ${esc(r[2])}</h3><p class="muted">${r[0]} km · ${esc(RKX[i][1])}${k?' · rasm: '+esc(AVS[k][2]):''}</p></div>`,[{t:'Yopish'}])}
@@ -2489,7 +2494,7 @@ function rkShow(o,li){const r=RK14[li],s=P.student,ph=P.ph&&P.ph.c,hand=typeof P
   const d=document.createElement('div');d.className='rkup';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Yangi daraja');
   d.innerHTML=`<div class="lvup${still?' go done':''}"><small>${RK14[o][0]} → ${r[0]} km</small><h3>Yangi daraja!</h3><div class="stage"><span class="flash"></span><span class="upav">${up(still?RKX[li][0]:RKX[o][0])}</span></div>
     <div class="nm later">${r[1]} ${esc(r[2])}</div><div class="ln later">Yangi ramka: <b>${esc(RKX[li][1])}</b></div>
-    ${pics.length?`<div class="ln later">${pics.map(k=>`<img src="img/av/${k}.webp" alt="">`).join('')}<span>${pics.length>1?'Yangi rasmlar ochildi':'Yangi rasm ochildi'}: <b>${pics.map(k=>esc(AVS[k][2])).join(', ')}</b></span></div>`:''}
+    ${pics.length?`<div class="ln later">${pics.map(k=>`<img src="img/av/${k}.webp" width="256" height="256" loading="lazy" alt="">`).join('')}<span>${pics.length>1?'Yangi rasmlar ochildi':'Yangi rasm ochildi'}: <b>${pics.map(k=>esc(AVS[k][2])).join(', ')}</b></span></div>`:''}
     ${o<4&&li>=4&&s.type!=='guest'?'<div class="ln later">📷 O‘z rasmingizni qo‘yish mumkin</div>':''}
     <div class="bt later${hand?'':' one'}">${hand?'<button class="btn red" type="button" data-wear>Ramkani taqish</button>':''}<button class="btn" type="button" data-close>Ajoyib!</button></div></div>`;
   document.body.appendChild(d);const card=d.querySelector('.lvup');sfx('grand');
@@ -2580,7 +2585,7 @@ async function shareCard(){const b=$('#pfShare');if(b){if(b.disabled)return;b.di
 function avPick(){if(G3)return avPickG3();
   const a=actOf(P),cur=P.av||'',km=(P.xp||{}).T||0,nw=avNew();
   const cell=(k,why)=>{const v=AVS[k],on=k===cur,lk=!!why&&!on;
-    return `<button class="avc ${on?'on':''} ${lk?'lock':''}" data-av="${k}" ${lk?`aria-disabled="true" data-why="${why}"`:''} aria-label="${esc(v[2])}"><span class="avi em" style="background:${v[1]}"><img class="avim" src="img/av/${k}.webp" alt="" decoding="async" data-e="${v[0]}"></span><small>${lk?'🔒 '+why:esc(v[2])}</small>${nw&&AVNEW.indexOf(k)>=0?'<span class="avnew">YANGI</span>':''}</button>`};
+    return `<button class="avc ${on?'on':''} ${lk?'lock':''}" data-av="${k}" ${lk?`aria-disabled="true" data-why="${why}"`:''} aria-label="${esc(v[2])}"><span class="avi em" style="background:${v[1]}"><img class="avim" src="img/av/${k}.webp" width="256" height="256" loading="lazy" alt="" decoding="async" data-e="${v[0]}"></span><small>${lk?'🔒 '+why:esc(v[2])}</small>${nw&&AVNEW.indexOf(k)>=0?'<span class="avnew">YANGI</span>':''}</button>`};
   modal(`<h3>Rasmingizni tanlang</h3><p class="muted" style="margin:4px 0 10px">Rasmlar ketma-ket kirgan kunlar va yangi darajalar uchun sovg‘a bo‘lib ochiladi.</p>
     <div class="pk2"><h4 class="avh">Hammaga ochiq</h4><div class="avg">${Object.keys(AVS).filter(k=>!AVS[k][3]&&RKPIC[k]==null).map(k=>cell(k,'')).join('')}</div>
     <h4 class="avh">Ketma-ket kunlar sovg‘asi</h4><div class="avg">${GIFTS.map(g=>cell(g[2],a.best<g[0]?g[0]+' kun':'')).join('')}</div>

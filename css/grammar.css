@@ -337,3 +337,5 @@ body.uh-on,body.uh-on *{cursor:text!important}
 .uhm button:hover,.uhm button:focus-visible{background:#EEF2F8;outline:none}
 .uhm .uhsw{flex:none;width:16px;height:16px;border-radius:4px;background:#FFEB3B;box-shadow:inset 0 0 0 1px rgba(20,27,45,.2)}
 
+/* 19.12.2026 phone + keyboard polish (from IELTS): the text-size buttons 44 px */
+#fsm,#fsp{min-width:44px;min-height:44px}

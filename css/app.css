@@ -2699,3 +2699,27 @@ body.dark #app .lbset .lb-st{color:#FBBF24}body.dark #app .lbset .lb-st.on,body.
 @media (max-width:380px){.lp .nt-tab{font-size:14px;padding:0 6px}}
 /* long Uzbek words in Unbounded (wider than Oswald) on phones under 420 px: smaller headings, a word breaks only if it still cannot fit */
 @media (max-width:420px){.lp :is(.lp-h2,h2),#login :is(h1,h2){font-size:min(26px,6.6vw);overflow-wrap:break-word}}
+
+/* 19.12.2026 phone + keyboard polish, copied from IELTS (IELTS design 22bc313 / IELTS work 1099cac; the check vpol.mjs, run on
+   Multi-Level by tests/scratch-2026-12-19/vpol/vpol_ml.py): a 2 px focus ring on everything you can tab to, tap targets of at least
+   44 px, small coloured text at AA contrast (4.5:1). Looks change only by these few pixels; colours stay the EDUNEST red family. */
+:where(a,button,input,select,textarea,summary,[tabindex],[role=button],[role=tab]):focus-visible{outline:2px solid #E3101F;outline-offset:2px}
+body.dark :where(a,button,input,select,textarea,summary,[tabindex],[role=button],[role=tab]):focus-visible,
+:where(#landing,#login) :where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline-color:#FF6B76}
+.iconbtn{min-width:44px;min-height:44px}
+.lp-brand,.lx-brand{min-height:44px}
+.stk-zoom{min-width:44px;min-height:44px}
+.nt-doc,.cf-copy,.btn,.glbchip,.tl-ai,.lback{min-height:44px}
+.lback{display:inline-flex;align-items:center}
+#login .lx-seg button{min-height:44px}
+#login .lx-alt :is(a,button){min-height:44px;display:inline-flex;align-items:center}
+.glbback,.seg.rs-tabs button,.vtog button{min-height:44px}
+#pf2Ok,#pf2Go{min-height:44px;height:auto}
+.stkc{min-height:44px;display:inline-flex;align-items:center}
+.glbz button{min-width:44px;min-height:44px}
+.hx-kick{color:#FF5C68}
+body:not(.dark) .stnav a.on span{color:#B30C18}
+body.dark .stnav a.on span{color:#FF8A93}
+body:not(.dark) .lrk.here .lrk-s,body:not(.dark) .lrk.here .lrk-t{color:#B30C18}
+.gtag{color:#4B5563}
+body.dark .gtag{color:#C7CDD6}

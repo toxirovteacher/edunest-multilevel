@@ -443,3 +443,9 @@ body.uz-on #uzToggle{background:var(--solid);color:#fff;border-color:var(--solid
 .packh{margin-top:14px;font-weight:800;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);padding:6px 4px;border-bottom:2px solid var(--line)}
 @media (max-width:600px){.wt{flex-direction:column!important;min-height:66px!important;gap:2px!important;font-size:15px}}
 
+/* 19.12.2026 phone + keyboard polish (from IELTS): 44 px taps, 2 px focus ring, small text at AA */
+.iconbtn{min-width:44px;min-height:44px;height:auto}
+.eyebrow{color:#C00D19}
+.muted{color:#5F6672}
+body.dark .eyebrow{color:#FF6B76}body.dark .muted{color:#B6BDC8}
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid #E3101F;outline-offset:2px}

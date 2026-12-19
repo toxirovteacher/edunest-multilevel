@@ -1397,6 +1397,9 @@ function drawMe(){
   document.querySelectorAll('[data-hv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'hv:'+U.id,b.dataset.hv);drawMe()});
   document.querySelectorAll('[data-lgv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'lgv:'+U.id,b.dataset.lgv);drawMe()});   /* Reyting: "Bu hafta" / "Umumiy" */
   if(tab==='home')globeInit();
+  if(tab==='home'){document.querySelectorAll('.ob-stage .glbchip').forEach(c=>c.addEventListener('click',()=>{const pn=$('#glbPanel');   /* 19.12.2026 Orbita: the section opens under the first screen */
+      if(pn&&ui.gsec)setTimeout(()=>pn.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}),60)}));
+    document.querySelectorAll('[data-sc]').forEach(c=>c.onclick=()=>{const t=document.getElementById(c.dataset.sc);if(t){sfx('tap');t.scrollIntoView({behavior:'smooth',block:'start'})}})}
   if(tab==='home'){tgNudge();bxAnim();fitCov();if(document.fonts)document.fonts.ready.then(fitCov);const c=$('[data-count]'),k=ST+'xpseen:'+U.id,from=+store(k)||0,to=c?+c.dataset.count:0;
     if(c&&to>from&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const t0=performance.now(),f=n=>{const q=Math.min(1,(n-t0)/1100);c.textContent=Math.round(from+(to-from)*(1-Math.pow(1-q,3)));if(q<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
     store(k,String(to))}
@@ -1476,13 +1479,17 @@ function homeHTML(p){
    the study card (Bugungi vazifa / Davom etish + why it was picked), the AI pair, then rank / km / level as a secondary panel, the
    dismissible notices, and the planet or the list. Nothing removed: rank, streak, km and the notices are all still here, just lower. */
 function mlHomeHTML(p){
-  const s=p.student,rk=myRank(p),T=tracks(p),lv=stLevel(p.xp.T),a=actOf(p);
+  const s=p.student,rk=myRank(p),T=tracks(p),lv=stLevel(p.xp.T);
   const h=new Date().getHours(),hi=h<11?'Xayrli tong':h<17?'Salom':'Xayrli kech',gv=homeView()!=='list';
-  /* 18.12.2026 Orbita (IELTS 67f28d2): the night first screen. The planet is the Sayyora view's own (globeHTML: places, panel, chips) */
-  return `<section class="asosiy ob" aria-label="Asosiy"><div class="ob-stage">
-  <header class="as-hi"><a class="sthav" href="#/me/profil" aria-label="Profil">${avHTML(p.av,s.name,frOf(p.fr,p.xp.T),'md',p.ph&&p.ph.c)}</a><div><small>${hi},</small><h1>${esc(s.name.split(' ')[0])}</h1>
-    <div class="st-meta">${s.type==='guest'?'<span>Mehmon</span><span>vaqtinchalik kirish</span>':`<span>ID ${esc(s.id)}</span><span>${esc(s.group)}</span>`}<a class="stkc ${a.cur?'on':''}" href="#/me/profil">🔥 ${a.cur} kun</a></div></div></header>
-  ${obNextHTML(p,T)}${obMenuHTML(p)}${gv?globeHTML(p,T):''}</div>
+  /* 19.12.2026 (his «WHY THERE IS SO MUCH ON THIS PAGE? LOOK AT IELTS'S THIS PAGE»): the IELTS Orbita home (IELTS 67f28d2, live since 17.12):
+     the planet is the first screen's background; the name top left, the red card top right, the sections in two columns round the planet,
+     the AI pair under it. ID, group and the day streak are in Profil; Tahlil, Reyting and Profil are in the bottom bar; C1 qo‘llanma and
+     Lenta are cards under the planet. A section opens under the first screen (#glbPanel), as the old side list did. */
+  return `<section class="asosiy ob orb" aria-label="Asosiy"><div class="ob-stage">
+  ${gv?obSkyHTML(p,T):''}
+  <header class="as-hi"><a class="sthav" href="#/me/profil" aria-label="Profil">${avHTML(p.av,s.name,frOf(p.fr,p.xp.T),'md',p.ph&&p.ph.c)}</a><div><small>${hi},</small><h1>${esc(s.name.split(' ')[0])}</h1>${s.type==='guest'?'<div class="st-meta"><span>Mehmon</span></div>':''}</div></header>
+  ${obNextHTML(p,T)}${obMenuHTML(p,T,gv)}</div>
+  ${gv?'<div id="glbPanel" class="ob-panel"></div>':''}
   ${todoHTML(p,T)}${wsmCard(p)}
   ${s.type!=='guest'&&p.tgBot&&!s.tg?`<button class="tglink" id="tgLink">${TGI}<span><b>Telegram’ni ulang</b><small>Keyingi safar parolsiz, bir bosishda kirasiz</small></span><em>Ulash</em></button>`:''}
   <section class="card mypath" aria-label="Mening yo‘lim">
@@ -1491,8 +1498,15 @@ function mlHomeHTML(p){
     <div class="mp-lv"><span>${lv.ic} ${esc(lv.n)}</span><small>${lv.next?`Keyingi daraja “${esc(lv.next)}” — yana ${lv.need} ${XU}`:'Eng yuqori daraja!'}</small><div class="lvbar"><b style="width:${lv.pct}%"></b></div></div>
   </section>
   ${pf2Card(p)}${xpNewCard(p)}
-  ${gv?'':`<div class="vtogrow"><h2 class="sech">Barcha materiallar</h2>${viewTog('list')}</div>`+listHTML(p,T)}</section>`;
+  <div class="ob-cards"><a class="ob-card" href="#/c1" data-k="Q"><i class="ob-ic">${OB_IC.Q}</i><span><b>C1 qo‘llanma</b><small>Bepul qo‘llanma</small></span><em aria-hidden="true">→</em></a>
+    <a class="ob-card" href="feed/" data-k="L"><i class="ob-ic">${OB_IC.L}</i><span><b>Lenta</b><small>Videolar</small></span><em aria-hidden="true">→</em></a></div>
+  ${gv?`<div class="ob-view">${viewTog('globe')}</div>`:`<div class="vtogrow"><h2 class="sech">Barcha materiallar</h2>${viewTog('list')}</div>`+listHTML(p,T)}</section>`;
 }
+/* the planet as the stage's background (the Sayyora view's own canvas: globeInit draws it; its back / zoom / hint stay hidden here) */
+function obSkyHTML(p,T){const R=globeRegions(p,T);ui.greg=R;ui.gT=T;if(!R.length)return '';
+  return `<div class="ob-sky"><div class="glbc"><canvas id="glbCv" tabindex="0" role="img" aria-label="Bo‘limlar sayyorasi. Strelkalar bilan aylantiring. Bo‘limni tugmalar orqali oching."></canvas>
+    <button class="glbback" id="glbBack" tabindex="-1">↺ Butun sayyora</button><div class="glbz"><button data-gz="1" tabindex="-1" aria-label="Yaqinlashtirish">+</button><button data-gz="-1" tabindex="-1" aria-label="Uzoqlashtirish">−</button></div>
+    <span class="glbhint" aria-hidden="true"></span></div></div>`}
 /* Orbita's red card: the same pick and the same link as "Bugungi vazifa" (nextPick), short: the task, why, how far */
 function obNextHTML(p,T){const pk=nextPick(T,p),t=pk&&pk.t;
   if(!t){const own=T.some(x=>!x.booster&&x.total);
@@ -1510,15 +1524,26 @@ const OB_IC=Object.fromEntries([
   ['P','<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'],
   ['G','<rect x="2.5" y="7" width="19" height="11" rx="4"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/>'],
   ['Q','<path d="M2 6s3-2 10 0 10 0 10 0v13s-3-2-10 0-10 0-10 0z"/><path d="M12 6v13"/>'],
-  ['L','<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>']
+  ['L','<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>'],
+  ['M','<path d="M5 21V4"/><path d="M5 4h12l-2.5 4.5L17 13H5"/>'],
+  ['B','<path d="M2 6s3-2 10 0 10 0 10 0v13s-3-2-10 0-10 0-10 0z"/><path d="M12 6v13"/>'],
+  ['H','<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="7" rx="2"/><rect x="16.5" y="14" width="4.5" height="7" rx="2"/>'],
+  ['V','<path d="M3 18l4.5-12L12 18M4.7 14h5.6"/><path d="M15 11.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM18 11v7"/>'],
+  ['Z','<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M17 13v8M13 17h8"/>'],
+  ['O','<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>']
 ].map(([k,d])=>[k,`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
-function obMenuHTML(p){const I=(k,l,h,x)=>`<a class="ob-i" data-k="${k}" href="${h}"${x||''}><i class="ob-ic">${OB_IC[k]}</i><b>${l}</b></a>`;
-  return `<nav class="ob-menu" aria-label="Bo‘limlar">${p.ai?`<a class="ob-sp" href="mashq.html#ai" data-k="W"><i class="ob-ic">${OB_IC.W}</i><b>AI Writing</b><small>Xat va esse tekshiruvi</small></a>
-    <a class="ob-sp" href="mashq.html#speak" data-k="S"><i class="ob-ic">${OB_IC.S}</i><b>AI Speaking</b><small>Gapiring, AI baholaydi</small></a>`:''}`
-    +I('X','Xatolarim','#xato')+I('T','Tahlil','#/me/tahlil')+I('Y','Reyting','#/me/liga')+I('P','Profil','#/me/profil')
-    +I('G','Games',GAME_URL)+I('Q','C1 qo‘llanma','#/c1')
-    +I('L','Lenta','feed/')
-    +'</nav>'}
+const OB_SK={mock:'M',reading:'B',listening:'H',writing:'W',vocab:'V',grammar:'Z',other:'O',games:'G'};
+function obMenuHTML(p,T,gv){
+  const R=gv?(ui.greg||[]):globeRegions(p,T);
+  const it=R.map((r,i)=>{const k=OB_SK[r.k],ic=k?OB_IC[k]:`<span aria-hidden="true">${r.e}</span>`,c=r.game?'':`<em>${r.d}/${r.n}</em>`;
+    return gv?`<button class="ob-i glbchip" data-gi="${i}" data-k="${k||''}" style="--c:${r.c}" aria-pressed="false"><i class="ob-ic">${ic}</i><b>${esc(r.l)}</b>${c}</button>`
+      :r.game?`<a class="ob-i" href="${GAME_URL}" data-k="G" style="--c:${r.c}"><i class="ob-ic">${ic}</i><b>${esc(r.l)}</b></a>`
+      :`<button class="ob-i" data-sc="sec-${r.k}" data-k="${k||''}" style="--c:${r.c}"><i class="ob-ic">${ic}</i><b>${esc(r.l)}</b>${c}</button>`});
+  it.push(`<a class="ob-i" data-k="X" href="#xato" style="--c:#F59E0B"><i class="ob-ic">${OB_IC.X}</i><b>Xatolarim</b></a>`);
+  const half=Math.ceil(it.length/2);
+  return `<nav class="ob-menu" aria-label="Bo‘limlar"><div class="ob-col l">${it.slice(0,half).join('')}</div><div class="ob-col r">${it.slice(half).join('')}</div>
+    ${p.ai?`<div class="ob-ai"><a class="ob-sp" href="mashq.html#ai" data-k="W"><i class="ob-ic">${OB_IC.W}</i><b>AI Writing</b><small>Xat va esse tekshiruvi</small></a>
+    <a class="ob-sp" href="mashq.html#speak" data-k="S"><i class="ob-ic">${OB_IC.S}</i><b>AI Speaking</b><small>Gapiring, AI baholaydi</small></a></div>`:''}</nav>`}
 /* one assignment card (the same in the list and in the globe's panel) */
 function tcardHTML(t,i){return `<button class="tcard ${t.finished?'fin':''}" data-go="#/me/a/${esc(t.aid)}">
       ${coverHTML(t.cover,i,`<span class="tnum">${t.done}<small>/${t.total}</small></span>${t.finished?'<span class="tbadge">🏆 Tugatildi</span>':t.done?'<span class="tbadge">Davom etmoqda</span>':'<span class="tbadge">Yangi</span>'}`)}
@@ -1529,7 +1554,7 @@ function tcardHTML(t,i){return `<button class="tcard ${t.finished?'fin':''}" dat
 /* the classic view: every section one under another (when the student picks "Ro‘yxat"). Its «Mock testlar» section has the same
    🎧 Listening / 📖 Reading tabs as the planet's Mock place (his "Yes, split Ro‘yxat", 09.12.2026), with the same remembered pick. */
 function listHTML(p,T){
-  return `${SECS.map(([k,l])=>[k,l,T.filter(t=>secOf(t)===k)]).filter(g=>g[2].length).map(([k,l,ts])=>`<h2 class="sech">${l}</h2>
+  return `${SECS.map(([k,l])=>[k,l,T.filter(t=>secOf(t)===k)]).filter(g=>g[2].length).map(([k,l,ts])=>`<h2 class="sech" id="sec-${k}">${l}</h2>
   ${k==='mock'&&!G3?mockTabsHTML(ts,T):`<div class="tgrid">${ts.map(t=>tcardHTML(t,T.indexOf(t))).join('')}</div>`}`).join('')}${G3?'':`<h2 class="sech">🎮 Games</h2>
   <div class="tgrid">${gameCardHTML()}</div>`}`;
 }
@@ -1881,7 +1906,7 @@ function geoDots(n){   /* an even grid of dots over the land (Fibonacci sphere),
 function globeInit(){
   const cv=$('#glbCv'),R=ui.greg||[],T=ui.gT||[];if(!cv||!R.length)return;
   const box=cv.parentNode,panel=$('#glbPanel'),back=$('#glbBack'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const chips=[...box.closest('.glb').querySelectorAll('.glbchip')];
+  const chips=[...box.closest('.glb,.ob-stage').querySelectorAll('.glbchip')];
   let closeRegion=()=>showRegion(-1);
   function showRegion(i){
     const region=R[i];

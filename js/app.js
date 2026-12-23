@@ -1485,9 +1485,10 @@ function mlHomeHTML(p){
      the planet is the first screen's background; the name top left, the red card top right, the sections in two columns round the planet,
      the AI pair under it. ID, group and the day streak are in Profil; Tahlil, Reyting and Profil are in the bottom bar; C1 qo‘llanma and
      Lenta are cards under the planet. A section opens under the first screen (#glbPanel), as the old side list did. */
+  /* 23.12.2026: the greeting row lets a finger through to the planet behind it (a pin there could not be pressed); the picture in it still opens Profil */
   return `<section class="asosiy ob orb" aria-label="Asosiy"><div class="ob-stage">
   ${gv?obSkyHTML(p,T):''}
-  <header class="as-hi"><a class="sthav" href="#/me/profil" aria-label="Profil">${avHTML(p.av,s.name,frOf(p.fr,p.xp.T),'md',p.ph&&p.ph.c)}</a><div><small>${hi},</small><h1>${esc(s.name.split(' ')[0])}</h1>${s.type==='guest'?'<div class="st-meta"><span>Mehmon</span></div>':''}</div></header>
+  <header class="as-hi" style="pointer-events:none"><a class="sthav" style="pointer-events:auto" href="#/me/profil" aria-label="Profil">${avHTML(p.av,s.name,frOf(p.fr,p.xp.T),'md',p.ph&&p.ph.c)}</a><div><small>${hi},</small><h1>${esc(s.name.split(' ')[0])}</h1>${s.type==='guest'?'<div class="st-meta"><span>Mehmon</span></div>':''}</div></header>
   ${obNextHTML(p,T)}${obMenuHTML(p,T,gv)}</div>
   ${gv?'<div id="glbPanel" class="ob-panel"></div>':''}
   ${todoHTML(p,T)}${wsmCard(p)}
@@ -1535,7 +1536,7 @@ const OB_IC=Object.fromEntries([
 ].map(([k,d])=>[k,`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
 const OB_SK={mock:'M',reading:'B',listening:'H',writing:'W',vocab:'V',grammar:'Z',other:'O',games:'G'};
 function obMenuHTML(p,T,gv){
-  const R=gv?(ui.greg||[]):globeRegions(p,T);
+  const R=(gv?(ui.greg||[]):globeRegions(p,T)).filter(r=>r.k!=='muz');   /* the last one: every other button keeps its number */
   const it=R.map((r,i)=>{const k=OB_SK[r.k],ic=k?OB_IC[k]:`<span aria-hidden="true">${r.e}</span>`,c=r.game?'':`<em>${r.d}/${r.n}</em>`;
     return gv?`<button class="ob-i glbchip" data-gi="${i}" data-k="${k||''}" style="--c:${r.c}" aria-pressed="false"><i class="ob-ic">${ic}</i><b>${esc(r.l)}</b>${c}</button>`
       :r.game?`<a class="ob-i" href="${GAME_URL}" data-k="G" style="--c:${r.c}"><i class="ob-ic">${ic}</i><b>${esc(r.l)}</b></a>`
@@ -1557,7 +1558,7 @@ function tcardHTML(t,i){return `<button class="tcard ${t.finished?'fin':''}" dat
 function listHTML(p,T){
   return `${SECS.map(([k,l])=>[k,l,T.filter(t=>secOf(t)===k)]).filter(g=>g[2].length).map(([k,l,ts])=>`<h2 class="sech" id="sec-${k}">${l}</h2>
   ${k==='mock'&&!G3?mockTabsHTML(ts,T):`<div class="tgrid">${ts.map(t=>tcardHTML(t,T.indexOf(t))).join('')}</div>`}`).join('')}${G3?'':`<h2 class="sech">🎮 Games</h2>
-  <div class="tgrid">${gameCardHTML()}</div>`}`;
+  <div class="tgrid">${gameCardHTML()}${muzCardHTML()}</div>`}`;
 }
 
 /* ================= DASHBOARD + TAHLIL (Multi-Level, 28.11.2026) =================
@@ -1814,16 +1815,28 @@ const GAME_URL='game/';   /* 18.12.2026 Orbita's Games tile */
    (r.at), so every other place keeps the pin it had (ANC[i%ANC.length]). Its card is a plain link to game/ (Detective Passport): no km.
    General English 3 never gets it: platform/build.py puts the old text back there (byte-identical). */
 const GAMES=()=>({k:'games',l:'Games',e:'🎮',c:'#FF8A3D',ts:[],d:0,n:0,open:false,game:true,at:[138.5,36.2]});
+/* 23.12.2026 (his «Yes, build it» of 20:52): the frozen town «Muzobod», the folder muzobod/ (made by 3 MAIN PLATFORMS, not by build.py).
+   One more pin, in snowy Siberia: on a computer left of the red card, on a phone further east, where «Mock testlar» does not cover its name (17 screens
+   measured). No button of its own in the menu round the planet (eight there, two rows on a phone: a ninth would push the AI pair down), so it is also
+   the second card in «Games» and in «Ro‘yxat». No km. muzDoor(): the town keeps its progress on the student's own phone, in
+   localStorage['muzobod-1'] of this same web address; only read here, nothing is sent. */
+const MUZ=()=>({k:'muz',l:'Muzobod',e:'❄️',c:'#7FB6DA',ts:[],d:0,n:0,open:false,game:true,at:innerWidth>700?[64,61]:[112,55]});
+const muzDoor=()=>{let d={};try{d=JSON.parse(localStorage.getItem('muzobod-1')||'{}')||{}}catch(e){}
+  const w=d.wake||{},n=['square','telegraph','library','news','teahouse','ship','radio'].filter(k=>w[k]).length,t=new Date(),day=Math.floor((t-t.getTimezoneOffset()*6e4)/864e5);
+  return{n,line:!n?'Qizil tugmani bosmang':n<7?n+' / 7 joy uyg‘oq':d.day&&day>d.day?'Bugun yana bir kishi muzlab qoldi':'Butun shahar uyg‘oq'}};
+const muzCardHTML=()=>`<a class="tcard gmcard" href="muzobod/?from=ml" style="text-decoration:none"><div class="tcov" style="--c1:#0C1D30;--c2:#7FB6DA"><img src="muzobod/card.jpg" alt="" width="720" height="405" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 58%"></div>
+      <div class="tbody"><b>Muzobod</b><small class="mzl">${muzDoor().line}</small><span class="tgo">O‘ynash →</span></div></a>`;
 const gameCardHTML=()=>`<a class="tcard gmcard" href="game/" style="text-decoration:none">${coverHTML('',0,'<span class="tnum" aria-hidden="true">🔍</span><span class="tbadge">Listening</span>',{k:'O‘yin',w:'GAMES',c1:'#2B1A5E',c2:'#FF8A3D',art:'dots'})}
       <div class="tbody"><b>Detective Passport</b><small>Detektiv o‘yini · Listening</small><span class="tgo">O‘ynash →</span></div></a>`;
-const gamePanelHTML=r=>`<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>Games</h2>
-    <small>1 ta o‘yin</small></div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
-    <div class="tgrid">${gameCardHTML()}</div></div>`;
+const gamePanelHTML=r=>`<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>${r.l}</h2>
+    ${r.k==='muz'?`<small class="mzl">${muzDoor().line}</small>`:'<small>2 ta o‘yin</small>'}</div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
+    <div class="tgrid">${r.k==='muz'?'':gameCardHTML()}${muzCardHTML()}</div></div>`;
+addEventListener('pageshow',e=>{if(e.persisted)document.querySelectorAll('.mzl').forEach(s=>{s.textContent=muzDoor().line})});   /* back from the town with the phone's own Back button */
 /*}GAMES*/
 function globeRegions(p,T){
   const R=SECS.map(([k,l])=>({k,l,ts:T.filter(t=>secOf(t)===k)})).filter(r=>r.ts.length);
   R.forEach(r=>{r.e=GREG[r.k][0];r.c=GREG[r.k][1];r.d=r.ts.reduce((a,t)=>a+t.done,0);r.n=r.ts.reduce((a,t)=>a+t.total,0);r.open=r.ts.some(t=>!t.finished)});
-  if(!G3)R.push(GAMES());
+  if(!G3)R.push(GAMES(),MUZ());
   return R}
 function globeHTML(p,T){
   const R=globeRegions(p,T);ui.greg=R;ui.gT=T;if(!R.length)return '';
@@ -1924,7 +1937,7 @@ function globeInit(){
     if(region){
       bindCards(panel);
       bindMockTabs(panel);
-      panel.querySelector('[data-gx]').onclick=()=>{sfx('tap');closeRegion();chips[i].focus()};
+      panel.querySelector('[data-gx]').onclick=()=>{sfx('tap');closeRegion();(chips[i]||cv).focus()};
     }
   }
   const ctx=cv.getContext('2d');

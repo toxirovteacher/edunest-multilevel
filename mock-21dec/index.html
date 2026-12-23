@@ -1,0 +1,657 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><link rel="icon" href="../img/logo.png"><title>EDUNEST · Multilevel mock test 21.12.2026 · analysis</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><style>@font-face{font-family:Unbounded;src:url(../fonts/unbounded-latin-wght-normal.woff2) format("woff2");font-weight:200 900;font-display:swap}
+/* EDUNEST classroom presentation (23.12.2026, his "improve the CSS"). A white page with an ink bar at the bottom, like the computer test, and one red button.
+   Green = an answer and its proof in the text. Yellow = the teacher's own highlighter. Nothing else has a colour.
+   Sizes: --fs (the bars) follows the screen, --k (A- A+) changes only the pages. --b = one thin line, also when the browser is zoomed. */
+:root{--ink:#141B2D;--ink2:#424C66;--red:#E3101F;--red-d:#B50D19;--paper:#fff;--tint:#F0F3F9;--rule:#C3CBDA;
+--ok:#0B7A3B;--ok-d:#065126;--proof:#C6EFD1;--now:#8FE3A8;--pen:#FFEB3B;
+--mn:13px;--b:1px;--k:1.5;--fs:clamp(var(--mn),min(1.22vw,2.17vh),34px);
+--text:"Onest","Segoe UI",system-ui,Arial,sans-serif;--disp:"Unbounded","Onest","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:450 var(--fs)/1.5 var(--text);color:var(--ink);background:var(--paper);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;margin:0;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:calc(3*var(--b)) solid var(--red);outline-offset:calc(2*var(--b))}
+svg{width:1.2em;height:1.2em;display:block;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+svg.solid{fill:currentColor;stroke:none}
+/* the column is minmax(0,1fr): without it a long row of buttons made the whole page wider than the screen */
+#app{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+
+/* ---------- top bar ---------- */
+.top{display:flex;align-items:center;gap:1.1em;padding:.4em .95em;background:var(--paper);border-bottom:calc(2*var(--b)) solid var(--ink)}
+.brand{flex:none;font:800 .84em/1 var(--disp);color:var(--red)}
+#ttl{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:.65em;white-space:nowrap;overflow:hidden}
+#ttl b{font-weight:750;font-size:1.06em;letter-spacing:-.012em}
+#ttl span{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ink2);font-size:.92em}
+.tb{flex:none;display:flex;align-items:center;gap:.2em}
+.tb button{min-width:2.3em;height:2em;border-radius:.5em;display:grid;place-items:center;font-weight:750;line-height:1}
+.tb button:hover{background:var(--tint)}
+.tb .grp{display:flex;margin-right:.4em;border:calc(1.5*var(--b)) solid var(--rule);border-radius:.62em}
+#bless{font-size:.84em;height:2.38em}
+#player{display:none;flex:none;align-items:center;gap:.6em;position:relative}
+body[data-sec="L"] #player,body.playing #player{display:flex}
+#pp{flex:none;width:2em;height:2em;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}
+#pp:hover{background:#2B3550}
+#pp .pa,body.playing #pp .pl{display:none}body.playing #pp .pa{display:block}
+#tm{font-variant-numeric:tabular-nums;font-size:.84em;color:var(--ink2);min-width:7.1em}
+#bar{width:9em;height:1.5em;cursor:pointer;position:relative;display:flex;align-items:center}
+#bar::before{content:"";position:absolute;left:0;right:0;height:.42em;background:#D3DAE6;border-radius:1em}
+#fill{position:relative;height:.42em;width:0;background:var(--red);border-radius:1em}
+#clab{display:none;position:absolute;z-index:6;right:0;top:calc(100% + .75em);background:var(--ink);color:#fff;padding:.35em .85em;border-radius:.5em;white-space:nowrap;font-weight:650;font-size:.86em}
+body.playing #clab:not(:empty),#player.err #clab,#player.load #clab{display:block}
+#player.err #clab{background:var(--red)}
+
+/* ---------- bottom bar: the parts, the numbers of the open part, the answer button ---------- */
+.foot{display:flex;align-items:center;gap:1.1em;background:var(--ink);color:#fff;padding:.42em .95em;min-height:3em}
+.secs{flex:none;display:flex;padding:.16em;border-radius:.6em;background:rgba(255,255,255,.13);font-size:.8em;font-weight:700}
+.secs button{height:2.05em;padding:0 .85em;border-radius:.46em}
+.secs button:hover{background:rgba(255,255,255,.14)}
+body[data-sec="L"] .secs [data-s="L"],body[data-sec="R"] .secs [data-s="R"]{background:#fff;color:var(--ink)}
+#nav{flex:1 1 auto;min-width:0;overflow:hidden}
+.navsec{display:none;align-items:center;gap:.35em;min-width:0}
+body[data-sec="L"] .navsec[data-sec="L"],body[data-sec="R"] .navsec[data-sec="R"]{display:flex}
+.part{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:.3em}
+.pb{flex:none;display:grid;justify-items:start;line-height:1.16;padding:.24em .6em;border-radius:.5em;white-space:nowrap}
+.pb:hover{background:rgba(255,255,255,.14)}
+.pb b{font-size:.84em;font-weight:750}.pb small{font-size:.66em;color:#C9D2E4}
+.nums{display:none;gap:.26em;min-width:0}
+.part.here .nums{display:flex}.part.here .pb small{display:none}.part.here .pb{padding-right:.3em}.part.here{margin-right:.6em}
+.nb{flex:0 1 auto;width:2.02em;min-width:1.3em;height:2.02em;border-radius:.46em;border:calc(1.5*var(--b)) solid rgba(255,255,255,.5);font-size:.84em;font-weight:750;line-height:1;overflow:hidden}
+.nb:hover{border-color:#fff}
+.nb.here{background:#fff;border-color:#fff;color:var(--ink)}
+.nb.done{background:#17A254;border-color:#17A254;color:#fff}
+.ctl{flex:none;display:flex;align-items:center;gap:.35em;margin-left:auto}
+.ctl>button{height:2.3em;min-width:2.3em;border-radius:.56em;display:grid;place-items:center}
+#bprev,#bnext{background:rgba(255,255,255,.13)}#bprev:hover,#bnext:hover{background:rgba(255,255,255,.26)}
+#bstep{background:var(--red);padding:0 1em;min-width:9.4em;font-weight:750;white-space:nowrap}
+#bstep:hover{background:#FF2A38}
+#cnt{font-size:.74em;color:#C9D2E4;font-variant-numeric:tabular-nums;min-width:3.9em;text-align:right}
+
+/* ---------- pages ---------- */
+#stage{position:relative;min-height:0}
+.slide{display:none;height:100%}
+.slide.cur{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.slide.lq,.slide.rq{font-size:calc(1em*var(--k))}
+.slide.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.slide.three{grid-template-columns:minmax(0,37vw) minmax(0,1fr) minmax(0,1.32fr)}
+.pane{min-height:0;overflow:auto;padding:calc(1.1em/var(--k)) calc(1.5em/var(--k)) calc(1.5em/var(--k));background:var(--paper);scrollbar-color:#8C98B0 transparent}
+.pane+.pane{border-left:calc(2*var(--b)) solid var(--rule)}
+.pane+.pane:last-child{background:var(--tint)}
+.pane.wide{padding-left:max(1.2em,calc((100% - 63em)/2));padding-right:max(1.2em,calc((100% - 63em)/2))}
+.ph{position:sticky;top:calc(-1.1em/var(--k));z-index:3;display:flex;align-items:center;justify-content:space-between;gap:.5em .8em;flex-wrap:wrap;background:inherit;
+margin:calc(-1.1em/var(--k)) 0 .6em;padding:calc(1.1em/var(--k)) 0 .5em;border-bottom:calc(1.5*var(--b)) solid var(--rule)}
+.ph>span:first-child,.sh{font-weight:750;font-size:1.02em;letter-spacing:-.01em}
+.phr,.pclips{display:inline-flex;align-items:center;gap:.4em;flex-wrap:wrap}
+.instr{display:flex;align-items:flex-start;justify-content:space-between;gap:1em;margin:0 0 .8em;font-size:.86em;line-height:1.42;color:var(--ink2)}
+.instr>span:first-child{flex:1 1 0;min-width:0}
+.sh{margin:.2em 0 .35em}
+.enote{font-weight:700;line-height:1.36;margin:.1em 0 .7em}
+
+/* question numbers are squares, answer letters are circles */
+.qn{flex:none;display:grid;place-items:center;min-width:1.72em;height:1.62em;padding:0 .3em;border:calc(2*var(--b)) solid var(--ink);border-radius:.34em;font-weight:750;font-size:.92em;line-height:1;cursor:pointer;background:var(--paper)}
+.q.rev>.qh .qn,.stm.rev .qn{background:var(--ok);border-color:var(--ok);color:#fff}
+.q{padding:.7em 0 .8em;border-top:calc(1.5*var(--b)) solid var(--rule)}
+.enote+.q,.instr+.q,.tnote+.q{border-top:0;padding-top:.1em}
+.qh{display:flex;align-items:flex-start;gap:.6em;margin-bottom:.3em}
+.qt{flex:1 1 7em;min-width:0;font-weight:680;line-height:1.36;padding-top:.06em}
+.ops,.heard,.q>.why,.q>.tnote{margin-left:2.18em}
+.op,.opt{display:flex;align-items:flex-start;gap:.55em;padding:.16em .5em;margin:.09em 0 .09em -.5em;border-radius:.45em;line-height:1.4}
+.op{cursor:pointer}
+.op .rd{display:none}
+.op b,.opt>b,.pt>b{flex:none;display:grid;place-items:center;width:1.62em;height:1.62em;border:calc(2*var(--b)) solid var(--ink);border-radius:50%;font-size:.8em;font-weight:750;line-height:1;margin-top:.06em;background:var(--paper);color:var(--ink)}
+.op .ot,.opt>span:not(.ub){flex:1;min-width:0}
+.q.rev .op.ok,.opt.rev{background:var(--ok);color:#fff;font-weight:650}
+.q.rev .op.ok b,.opt.rev>b{border-color:#fff;color:var(--ok-d)}
+.q.rev .op.ok::after{content:"";flex:none;align-self:center;width:.42em;height:.8em;margin:-.15em .3em 0 0;border:solid #fff;border-width:0 .16em .16em 0;transform:rotate(42deg)}
+.heard{display:none;margin-top:.1em;margin-bottom:.35em;font-weight:650;line-height:1.38}
+.heard span{font-weight:450;color:var(--ink2)}
+.heard.rev{display:block}
+.why,.tnote{display:none;margin-top:.4em;font-size:.84em;line-height:1.42;color:var(--ink2)}
+.why.rev{display:block}
+.why b{color:var(--ok);font-weight:800;margin-right:.2em}
+.tnote{background:#FFF0C2;color:#3F2E00;border-radius:.5em;padding:.5em .75em}
+.tnote b{display:block}
+body.notes-on .tnote.rev,body.notes-on .tnote.slide-note{display:block}
+.whys{margin-top:.5em}
+
+/* gaps and drop-down boxes */
+.gap,.dd{display:inline-flex;align-items:stretch;min-width:5.9em;min-height:1.58em;margin:0 .1em;vertical-align:middle;border:calc(2*var(--b)) solid var(--ink);border-radius:.36em;background:var(--paper);color:var(--ink);line-height:1.36;overflow:hidden;cursor:pointer}
+.dd{max-width:100%}
+.gap .gn,.dd .gn{flex:none;display:grid;place-items:center;min-width:1.75em;padding:0 .35em;background:var(--ink);color:#fff;font-weight:750;font-size:.84em}
+.gap .gv,.dd .gv{display:none;align-items:center;padding:.02em .55em;font-weight:750;white-space:nowrap}
+.dd .gv{white-space:normal}
+.dd .caret{margin-left:auto;display:flex;align-items:center;padding:0 .4em;color:var(--ink2);font-size:.8em}
+.gap.rev,.dd.rev{background:var(--ok);border-color:var(--ok);color:#fff}
+.gap.rev .gn,.dd.rev .gn{background:var(--ok-d)}
+.gap.rev .gv,.dd.rev .gv{display:flex}
+.dd.rev .caret{display:none}
+
+/* play buttons */
+.clips{display:inline-flex;gap:.35em;flex:none}
+.clip,.tgl{display:inline-flex;align-items:center;gap:.4em;height:2.05em;padding:0 .8em;border:calc(1.5*var(--b)) solid var(--ink);border-radius:1.1em;background:var(--paper);font-size:.66em;font-weight:720;line-height:1;white-space:nowrap}
+.clip::before{content:"";border:solid transparent;border-width:.4em 0 .4em .62em;border-left-color:currentColor}
+.clip:hover,.tgl:hover{background:#DFE6F1}
+.clip.playing{background:var(--ink);color:#fff}
+.clips.mini{margin:0 .1em;vertical-align:middle}
+.clips.mini .clip{font-size:.58em;padding:0 .65em}
+.tgl{border-radius:.5em}
+
+/* Listening */
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 2.4em}
+.grid2 .qh{align-items:center}
+.grid2 .q:nth-child(-n+2){border-top:0;padding-top:.1em}
+.notes{border:calc(2*var(--b)) solid var(--ink);border-radius:.6em;padding:.6em 1em .75em}
+.notes .nt{font-weight:800;font-size:1.06em;margin-bottom:.15em}
+.notes .ns{font-weight:750;margin:.5em 0 .05em}
+.notes .nr{margin:.1em 0;line-height:1.92}
+.ub{display:none;flex:none;align-self:center;background:#fff;color:var(--ok-d);font-weight:800;border-radius:.34em;padding:0 .45em;font-size:.84em;line-height:1.5}
+.opt.rev .ub,.place.rev .ub{display:inline-block}
+.srows{margin-top:.75em}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:.35em .7em;padding:.36em 0;border-top:calc(1.5*var(--b)) solid var(--rule)}
+.srow .sl{font-weight:680;min-width:5em}
+.srow+.why{margin:-.05em 0 .6em}
+.slide.three .mapp{padding:.5em;overflow:hidden}
+.map{width:100%;height:100%;object-fit:contain;display:block}
+.mrow{display:flex;align-items:center;flex-wrap:wrap;gap:.3em .5em;padding:.5em 0;border-top:calc(1.5*var(--b)) solid var(--rule)}
+.mrow .ml{flex:1 1 100%;font-weight:680;line-height:1.3}
+.script p{margin:0 0 .7em}
+.script .sbody{display:none}
+.slide.scr-on .script .sbody{display:block}
+.shid{color:var(--ink2);margin-top:1.2em}
+.slide.scr-on .shid{display:none}
+
+/* Reading */
+.r1 .rule{font-size:.86em;margin:-.35em 0 .7em;color:var(--ink2)}
+.r1 .ptext p{line-height:1.86;margin:0 0 .55em}
+.ptitle{font-weight:800;font-size:1.2em;line-height:1.25;letter-spacing:-.015em;margin:.05em 0 .5em}
+.rq .pane p{margin:0 0 .75em}
+.place{padding:.65em 0 .1em;border-top:calc(1.5*var(--b)) solid var(--rule)}
+.ph+.place{border-top:0;padding-top:.1em}
+.place .pt{display:flex;align-items:center;gap:.5em;font-weight:750;font-size:1.05em}
+.place p{margin:.2em 0 .5em}
+.place.rev .pt>b{background:var(--ok);border-color:var(--ok);color:#fff}
+.place.rev .ub{background:var(--ok);color:#fff}
+.stm{padding:.6em 0 .65em;border-top:calc(1.5*var(--b)) solid var(--rule)}
+.instr+.stm{border-top:0;padding-top:.1em}
+.sth{display:flex;flex-wrap:wrap;align-items:center;gap:.5em;margin-bottom:.3em}
+.sth .dd .gn{display:none}
+.stm .dd{min-width:9em}
+.para{padding:.65em 0 .15em;border-top:calc(1.5*var(--b)) solid var(--rule)}
+.para:first-child{border-top:0;padding-top:0}
+.pth{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.35em .7em;margin-bottom:.3em}
+.pth>b{font-weight:750;font-size:1.05em}
+.pth .dd{min-width:11em}
+.summ p{line-height:1.92}
+
+/* the proof (green) and the teacher's highlighter (yellow) */
+mark{color:inherit;background:transparent}
+mark.ev{border-radius:.16em;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background .2s}
+mark.ev.on{background:var(--proof);box-shadow:inset 0 -.11em 0 var(--ok)}
+mark.ev.cur-ev{background:var(--now)}
+mark.ev.on .aw{font-weight:800}
+sup.eb{display:none;background:var(--ok-d);color:#fff;font-size:.58em;font-weight:800;line-height:1.45;padding:0 .42em;border-radius:.8em;margin:0 .22em 0 .08em;vertical-align:.5em}
+sup.eb.on{display:inline-block}
+mark.uh{background:var(--pen);border-radius:.12em;padding:.06em 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.op.ok mark.uh,.opt.rev mark.uh{color:var(--ink)}
+@media (hover:hover) and (pointer:fine){[data-hu]{cursor:text}.op[data-hu],.op [data-hu]{cursor:text}mark.uh[data-g]{cursor:pointer}}
+body.uh-on,body.uh-on *{cursor:text!important}
+.uhm{position:fixed;z-index:60;min-width:9em;display:flex;flex-direction:column;padding:.3em;border-radius:.7em;background:var(--ink);color:#fff;box-shadow:0 .5em 1.4em rgba(20,27,45,.35)}
+.uhm.hid{visibility:hidden}
+.uhm button{height:2.3em;padding:0 .9em;border-radius:.5em;text-align:left;font-weight:700;white-space:nowrap}
+.uhm button:hover,.uhm button:focus-visible{background:rgba(255,255,255,.17);outline:none}
+.uhsw{display:none}
+.flash{animation:fl 1.1s}
+@keyframes fl{0%,55%{box-shadow:0 0 0 .28em var(--red)}100%{box-shadow:0 0 0 .28em transparent}}
+@media (prefers-reduced-motion:no-preference){.gap.rev .gv,.dd.rev .gv{animation:wipe .24s ease-out}@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}}
+
+/* title and end: the logo on white, the words on ink */
+.slide.title.cur,.slide.end.cur{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+.tl{display:grid;place-items:center;min-height:0;padding:2em}
+.logo{height:min(64vh,26em);max-width:100%;object-fit:contain}
+.tr{background:var(--ink);color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1.5em;padding:2.5em 4em;min-height:0;overflow:auto}
+.tr h1{font:800 3.05em/1.1 var(--disp);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.tr p{margin:0;font-size:1.25em;color:#D5DCEA}
+.tr dl{display:grid;grid-template-columns:auto 1fr;gap:.25em 1.2em;margin:0;font-size:1.15em}.tr dt{font-weight:750}.tr dd{margin:0;color:#D5DCEA}
+.go{display:flex;flex-wrap:wrap;gap:.6em}
+.go button{height:2.9em;padding:0 1.4em;border-radius:.62em;background:var(--red);font-weight:750}
+.go button:hover{background:#FF2A38}
+.go button+button{background:rgba(255,255,255,.15)}.go button+button:hover{background:rgba(255,255,255,.28)}
+.khint{display:flex;flex-wrap:wrap;gap:.5em 1.3em;font-size:.76em;color:#C9D2E4;max-width:46em}
+kbd{display:inline-block;min-width:1.7em;padding:0 .42em;border-radius:.34em;background:var(--tint);color:var(--ink);font:700 .9em/1.6 var(--text);text-align:center}
+
+/* contents and menu */
+.slide.contents{overflow:auto;padding:2.2em max(1.5em,calc((100% - 66em)/2))}
+.cw h2,.ovb h3{font:800 1.7em/1.15 var(--disp);letter-spacing:-.02em;margin:0 0 .75em}
+.cgrid,.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 2.2em;align-items:start}
+.mh{font-weight:800;font-size:1.12em;padding-bottom:.35em;border-bottom:calc(3*var(--b)) solid var(--ink)}
+.mc button{width:100%;display:flex;align-items:baseline;gap:.7em;text-align:left;padding:.5em .35em;border-bottom:calc(1.5*var(--b)) solid var(--rule)}
+.mc button:hover{background:var(--tint)}
+.mc button b{font-weight:720;white-space:nowrap}.mc button span{color:var(--ink2);font-size:.9em}
+
+/* answer key and scores */
+.keys .pane,.scores .pane{padding:1.6em max(1.5em,calc((100% - 74em)/2))}
+.kt{font:800 1.7em/1.15 var(--disp);letter-spacing:-.02em;margin:0 0 .8em}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.4em,1fr));gap:1.2em 1.7em;font-size:1.24em}
+.kh{font-weight:800;padding-bottom:.3em;margin-bottom:.2em;border-bottom:calc(3*var(--b)) solid var(--ink)}
+.kh small{font-weight:450;font-size:.84em;color:var(--ink2)}
+.kr{display:flex;gap:.6em;padding:.26em 0;border-bottom:calc(1*var(--b)) solid var(--rule);line-height:1.38}
+.kn{flex:none;width:1.6em;color:var(--ink2);font-variant-numeric:tabular-nums}.ka{font-weight:720;color:var(--ok)}
+.cts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3em}
+.cg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4em;font-size:1.1em}
+.cv{display:flex;justify-content:space-between;padding:.14em .6em;border-radius:.34em;margin:.16em 0;font-variant-numeric:tabular-nums}
+.cv span{opacity:.86}
+.lv-C1{background:var(--ok);color:#fff}.lv-B2{background:#BFE9CA}.lv-B1{background:#FFE48A}.lv-below{background:#E4E9F2}
+.lvl{display:flex;gap:.6em;margin-top:1.3em;flex-wrap:wrap;font-weight:700}.lvl span{padding:.25em .9em;border-radius:.4em}
+
+/* sheets */
+.ov{position:fixed;inset:0;background:rgba(20,27,45,.6);display:none;place-items:center;z-index:50;padding:1em}
+.ov.on{display:grid}
+.ovb{background:var(--paper);border-radius:1em;padding:1.5em 1.8em;width:min(66em,100%);max-height:100%;overflow:auto}
+#help .ovb{width:min(46em,100%)}
+.hk{display:flex;gap:.9em;align-items:baseline;padding:.36em 0;border-bottom:calc(1*var(--b)) solid var(--rule);font-size:.94em}
+.hk>i{flex:none;width:9.5em;font-style:normal;font-weight:700}
+#blank{position:fixed;inset:0;background:#000;z-index:99;display:none}
+#blank.on{display:block}
+
+/* the lock of the page on the site */
+#lock{display:none;position:fixed;inset:0;z-index:80;background:var(--paper);place-content:center;justify-items:center;gap:1em;padding:1.2em;text-align:center}
+body.locked #lock{display:grid}body.locked #app{visibility:hidden}
+#lock img{height:min(34vh,15em);width:auto}
+#lock h1{font:800 1.5em/1.2 var(--disp);letter-spacing:-.02em;margin:0}
+#lock form{display:flex;gap:.5em;font-size:1.05em}
+#lock input{font:700 1em var(--text);width:11em;height:2.7em;padding:0 .8em;border:calc(2*var(--b)) solid var(--ink);border-radius:.6em;text-align:center;-webkit-user-select:text;user-select:text}
+#lock button{height:2.7em;padding:0 1.3em;border-radius:.6em;background:var(--red);color:#fff;font-weight:750}
+#lock p{margin:0;min-height:1.5em;color:var(--red-d);font-weight:650}
+body.wait #lock form,body.wait #lock h1{visibility:hidden}
+
+/* small windows and phones; w980 / w760 are set by the script from the real width, so a browser zoomed to 300% is not taken for a phone */
+.w980 .secs,.w980 #cnt{display:none}.w980 .top,.w980 .foot{gap:.7em}.w980 #bar{width:5.5em}.w980 #bstep{min-width:8.6em}
+.w760 .brand,.w760 #bar{display:none}.w760 #tm{min-width:0}
+@media (max-aspect-ratio:1/1){:root{--k:1.15}
+.slide.two{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.slide.three{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,.95fr) minmax(0,.8fr) minmax(0,.8fr)}
+.pane+.pane{border-left:0;border-top:calc(2*var(--b)) solid var(--ink)}
+.grid2,.cgrid,.mgrid,.cts{grid-template-columns:minmax(0,1fr)}.cgrid,.mgrid{gap:1.4em}.grid2 .q:nth-child(2){border-top:calc(1.5*var(--b)) solid var(--rule);padding-top:.7em}
+.slide.title.cur,.slide.end.cur{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,.8fr) minmax(0,1.3fr)}.tr{padding:1.4em;gap:1em}.tr h1{font-size:1.9em}.tl{padding:1em}.logo{height:min(29vh,15em)}
+.foot{flex-wrap:wrap;gap:.5em}.ctl{order:-1;flex:1 1 100%;margin:0}#bstep{flex:1}#nav{overflow-x:auto;scrollbar-width:none}.navsec{width:max-content}.nb{flex:none}
+#ttl{font-size:.94em}.ovb{padding:1.1em}.hk>i{width:7em}#lock form{flex-direction:column}}
+</style></head><body data-sec="" class="locked wait"><div id="app"><header class="top"><div class="brand">EDUNEST</div><div id="ttl"><b></b><span></span></div><div id="player"><button id="pp" title="Play / pause (P)" aria-label="Play / pause (P)"><svg class="solid pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13l10.5-6.500z"/></svg><svg class="solid pa" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.500h3.600v13H7zM13.400 5.500H17v13h-3.600z"/></svg></button><span id="tm">0:00 / 43:50</span><div id="bar" title="Click to jump"><div id="fill"></div></div><span id="clab"></span></div><div class="tb"><div class="grp"><button id="bless" title="Smaller text (−)" aria-label="Smaller text (−)">A−</button><button id="bmore" title="Bigger text (+)" aria-label="Bigger text (+)">A+</button></div><button id="bmenu" title="Menu (M)" aria-label="Menu (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button id="bhelp" title="Keys and highlighter (?)" aria-label="Keys and highlighter (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.800 9a3.200 3.200 0 1 1 4.700 2.800c-1 .600-1.500 1.200-1.500 2.400"/><path d="M12 18v.010"/></svg></button><button id="bfs" title="Full screen (F)" aria-label="Full screen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></header><main id="stage"></main><footer class="foot"><div class="secs"><button data-s="L" data-go="2">Listening</button><button data-s="R" data-go="12">Reading</button></div><div id="nav"></div><div class="ctl"><button id="bprev" title="Page before (←)" aria-label="Page before (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="bstep" title="Next answer (→ or Space)">Show answer</button><button id="bnext" title="Next page" aria-label="Next page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><span id="cnt"></span></div></footer></div><audio id="au" src="../audio/nm4.mp3" preload="metadata"></audio><div class="ov" id="menu"><div class="ovb"><h3>Go to</h3><div class="mgrid" id="mgrid"></div></div></div><div class="ov" id="help"><div class="ovb"><h3>Keys and highlighter</h3><div class="hk"><i>Highlighter</i><span>drag over the words: they stay yellow. Click yellow words to clear them. Phone or touch board: hold a word, then slide.</span></div><div class="hk"><i><kbd>→</kbd> <kbd>Space</kbd></i><span>next answer; after the last answer, the next page</span></div><div class="hk"><i><kbd>←</kbd></i><span>page before</span></div><div class="hk"><i><kbd>↑</kbd></i><span>hide the last answer</span></div><div class="hk"><i><kbd>A</kbd> <kbd>H</kbd></i><span>show / hide all answers on this page</span></div><div class="hk"><i><kbd>T</kbd></i><span>show / hide the audio script</span></div><div class="hk"><i><kbd>P</kbd> <kbd>S</kbd></i><span>play or pause / stop the recording</span></div><div class="hk"><i><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></i><span>bigger / smaller / normal text (also with Ctrl, or Ctrl and the mouse wheel)</span></div><div class="hk"><i><kbd>N</kbd></i><span>teacher notes: questions where a second answer can be defended</span></div><div class="hk"><i><kbd>M</kbd></i><span>menu: go to any part</span></div><div class="hk"><i><kbd>F</kbd> <kbd>B</kbd></i><span>full screen / black screen</span></div><div class="hk"><i>Mouse</i><span>click a question number, a gap or an option to show its answer; the numbers at the bottom jump to a question</span></div></div></div><div id="blank"></div><div id="lock"><img src="../img/logo.png" alt="EDUNEST academy"><h1>Kodni kiriting</h1><form><input autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Kod"><button>Ochish</button></form><p role="status"></p></div><script>const DOC="mock-21dec",VER="8405aff434";
+/* ===== HL · text highlighter for tests and exercises (Multi-Level test player) =====
+   v2 (27.11.2026 evening): works like the highlighter of the computer-delivered IELTS test, ONE colour (yellow). It replaces the
+   first version (live 27.11.2026 16:51 UTC: three colours, a hint banner); highlights saved by that one are kept and turn yellow.
+   - Computer: drag over the words (or double-click a word): they turn blue (selected) and a small menu with "Highlight"
+     appears; a right-click on the selection opens it too. Click or right-click a highlight: "Clear" (this one) or "Clear all".
+   - Phone / tablet: hold a word about 0.4 s (a short tick), slide the finger and lift it: the same menu. Tap a highlight:
+     "Clear" / "Clear all". A finger that moves at once scrolls the page as always.
+   - Whole words only. Dragging into the top or bottom edge scrolls the text. A highlight that touches or overlaps another
+     joins it. A press anywhere else closes the menu and drops the selection (that press does nothing else).
+   The page's protection is untouched: the browser's own text selection stays off and copy / the context menu stay blocked,
+   so a phone never shows its Copy / Share menu. Never on inputs, dropdowns, numbers or answer buttons.
+   Kept on this device per student, test and part (localStorage) and drawn again after every re-render (switching parts in a
+   mock, checking answers, reloading the page). A text block whose words have changed loses its highlights.
+   The page calls HL.init(options) once, HL.scan() after it re-draws something that is not a direct child of the root,
+   and HL.clear() / HL.clear(prefix) when an attempt starts again. */
+const HL=(()=>{
+  const HOLD=380,EDGE=44;
+  const SKIP0='.gapw,.pick,.fix,.num,.qm,select,option,input,textarea,button,sup,.nt,mark:not(.uh)>b',CONT0='#scr,.qs,.paper,.instr';
+  let SKIP=SKIP0,CONT=CONT0;   // never inside a highlight / one text; a page can add its own with the options skip and cont (30.11.2026)
+  const NOGO='input,select,textarea,button,a,label,.gapw,.pick,.fix',NOGOX='input,select,textarea,button:not(.hlok),a,label,.gapw,.pick,.fix';                                    // a press here never selects
+  const isW=c=>!!c&&/[\p{L}\p{N}'’‘-]/u.test(c);
+  const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+  const lset=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
+  const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+  let O=null,K=null,D={},units=[],shown=[],drag=null,sel=null,menu=null,raf=0,ar=0,mr=0,eat=false,lastPT='mouse',W=0;
+
+  /* ---- the text of a block: its text nodes in reading order, without inputs, dropdowns, numbers or answer chips ---- */
+  function texts(u){const out=[],w=document.createTreeWalker(u,5,{acceptNode:n=>n.nodeType===1?(n!==u&&n.matches(SKIP)?2:3):1});let n;while((n=w.nextNode()))out.push(n);return out}
+  const text=u=>texts(u).map(n=>n.data).join('');
+  // places in a block's text where the words are visually apart although the texts touch: a <br>, the edge of a block
+  // (e.g. the "Part 1" label above its instruction) or a skipped piece (gap, number badge). A word never runs over one.
+  function breaks(u){const B=new Set();let off=0,brk=false;
+    (function rec(e){for(let c=e.firstChild;c;c=c.nextSibling){
+      if(c.nodeType===3){if(c.data.length){if(brk)B.add(off);brk=false;off+=c.data.length}}
+      else if(c.nodeType===1){if(c.matches(SKIP)||c.tagName==='BR'){brk=true;continue}
+        const d=getComputedStyle(c).display,b=d!=='inline'&&d!=='contents';if(b)brk=true;rec(c);if(b)brk=true}}})(u);
+    return B}
+  const cont=u=>u.closest(CONT)||u;   // one selection may run over several blocks of ONE text, never into another
+  const sortR=R=>R.sort((a,b)=>a[0]-b[0]);
+  function cut(R,s,e){const out=[];R.forEach(r=>{if(r[1]<=s||r[0]>=e){out.push(r);return}if(r[0]<s)out.push([r[0],s,r[2]]);if(r[1]>e)out.push([e,r[1],r[2]])});return out}
+  // pieces of one block that overlap or touch become one piece (they belong to one highlight by then)
+  function merge(R){sortR(R);const out=[];for(const r of R){const l=out[out.length-1];if(l&&r[0]<=l[1]){if(r[1]>l[1])l[1]=r[1]}else out.push(r.slice())}return out}
+
+  /* ---- drawing: <mark class="uh" data-g="…"> = a highlight, <mark class="uh sel"> = the selection ---- */
+  function unwrap(u){const ms=u.querySelectorAll('mark.uh');if(!ms.length)return;ms.forEach(m=>{const p=m.parentNode;while(m.firstChild)p.insertBefore(m.firstChild,m);p.removeChild(m)});u.normalize()}
+  function paint(u,R){unwrap(u);
+    for(const r of R){let off=0;
+      for(const n of texts(u)){const L=n.data.length,a=Math.max(r[0],off),b=Math.min(r[1],off+L);
+        if(a<b){let x=n;if(a>off)x=x.splitText(a-off);if(b<off+L)x.splitText(b-a);
+          const m=document.createElement('mark');m.className=r[3]?'uh sel':'uh';if(r[2])m.dataset.g=r[2];x.parentNode.insertBefore(m,x);m.appendChild(x)}
+        off+=L;if(off>=r[1])break}}}
+  // a block with its highlights, and the selection on top of them while there is one
+  function show(u,pv){const E=D[u.dataset.hu];let R=E?E.r.map(r=>r.slice()):[];if(pv){R=cut(R,pv[0],pv[1]);R.push([pv[0],pv[1],'',1])}paint(u,sortR(R))}
+
+  /* ---- where a point falls in a block's text: an own hit test, so it works although the text cannot be selected ---- */
+  const R0=document.createRange();
+  function cbox(n,i){R0.setStart(n,i);R0.setEnd(n,i+1);for(const r of R0.getClientRects())if(r.width||r.height)return r;return null}
+  // ch=false: the caret nearest to the point (between two letters); ch=true: the letter under the point
+  // (or the next letter in reading order when the point is not on a letter)
+  function inNode(n,L,x,y,lh,ch){let lo=0,hi=L;   // binary search in reading order (line by line, then left to right)
+    while(lo<hi){const mid=(lo+hi)>>1;let k=mid,r=null;while(k<hi&&!(r=cbox(n,k)))k++;
+      if(!r){hi=mid;continue}
+      const g=lh>r.height?(lh-r.height)/2:0;   // half of the gap between two lines belongs to each line
+      const v=r.bottom+g<=y?-1:r.top-g>y?1:r.right<=x?-1:r.left>x?1:0;
+      if(v<0)lo=k+1;else if(v>0)hi=mid;else return !ch&&x>(r.left+r.right)/2?k+1:k}
+    return lo}
+  function hit(u,x,y,ch){let off=0;
+    for(const n of texts(u)){const L=n.data.length;if(!L)continue;R0.selectNodeContents(n);if(!R0.getClientRects().length){off+=L;continue}
+      const i=inNode(n,L,x,y,parseFloat(getComputedStyle(n.parentElement).lineHeight)||0,ch);if(i<L)return off+i;off+=L}
+    return off}
+  function unitFrom(t){if(t&&t.nodeType!==1)t=t.parentElement;if(!t||!t.closest||t.closest(NOGOX))return null;const u=t.closest('[data-hu]');return u&&units.includes(u)?u:null}
+  const unitAt=(x,y)=>unitFrom(document.elementFromPoint(x,y));
+
+  /* ---- what a gesture covers: whole words, in one text ---- */
+  // the word around letter p (a letter right after a word, like its comma, gives that word)
+  function wordAt(t,p,B){if(!isW(t[p])){if(p>0&&isW(t[p-1])&&!B.has(p))p--;else return null}
+    let a=p,b=p+1;while(a>0&&isW(t[a-1])&&!B.has(a))a--;while(b<t.length&&isW(t[b])&&!B.has(b))b++;return [a,b]}
+  // from letter sc of block ua (where the gesture started; it is always inside the selection) to caret ec of block ub (where it is now)
+  function segs(ua,sc,ub,ec){let ia=units.indexOf(ua),ib=units.indexOf(ub);if(ia<0||ib<0)return [];
+    if(ia===ib&&(ec===sc||ec===sc+1)){const w=wordAt(text(ua),sc,breaks(ua));return w?[[ua,w[0],w[1]]]:[]}   // still on the first letter: its word
+    let oa,ob;if(ia<ib||(ia===ib&&ec>sc)){oa=sc;ob=ec}else{[ua,ub,ia,ib]=[ub,ua,ib,ia];oa=ec;ob=sc+1}
+    const C=cont(ua),out=[];
+    for(let i=ia;i<=ib;i++){const u=units[i];if(cont(u)!==C)continue;const t=text(u);let s=i===ia?oa:0,e=i===ib?Math.min(ob,t.length):t.length;
+      if(i===ia||i===ib){const B=breaks(u);   // whole words only
+        if(i===ia)while(s>0&&isW(t[s])&&isW(t[s-1])&&!B.has(s))s--;
+        if(i===ib)while(e>0&&e<t.length&&isW(t[e-1])&&isW(t[e])&&!B.has(e))e++}
+      while(s<e&&/\s/.test(t[s]))s++;while(e>s&&/\s/.test(t[e-1]))e--;
+      if(e>s)out.push([u,s,e])}
+    return out}
+
+  /* ---- saved highlights: {v:2,u:{<block id>:{h:<hash of its text>,r:[[start,end,highlight id],…]}}}
+          (the first version saved {v:1,…,r:[[start,end,colour,highlight id],…]}: read as yellow, written as v:2 at the next change) ---- */
+  function load(){D={};if(!K)return;try{const o=JSON.parse(ls(K)||'null');if(!o||!o.u||typeof o.u!=='object')return;
+    if(o.v===2)D=o.u;
+    else if(o.v===1){   // pieces of two marks of the first version could touch (they had colours); all yellow they look like one, so they join
+      const P=Object.create(null),f=g=>{while(P[g]!==g)g=P[g]=P[P[g]];return g};
+      for(const id in o.u){const E=o.u[id];if(!E||!Array.isArray(E.r))continue;
+        const R=sortR(E.r.filter(r=>Array.isArray(r)).map(r=>[r[0],r[1],String(r[3]||'v1')]));let l=null;
+        for(const r of R){if(!(r[2] in P))P[r[2]]=r[2];if(l&&r[0]<=l[1]){const a=f(l[2]),b=f(r[2]);if(a!==b)P[b]=a;if(r[1]>l[1])l=[l[0],r[1],l[2]]}else l=r}
+        D[id]={h:E.h,r:R}}
+      for(const id in D){D[id].r.forEach(r=>{r[2]=f(r[2])});D[id].r=merge(D[id].r)}}}catch(e){}}
+  function save(){if(!K)return;const u={};let n=0;for(const id in D)if(D[id].r.length){u[id]=D[id];n++}lset(K,n?JSON.stringify({v:2,u}):null)}
+  function repaint(ids){units.forEach(u=>{if(ids.includes(u.dataset.hu))show(u)})}
+  // "Highlight": the selection turns yellow; old highlights it touches or overlaps join it (so "Clear" removes all of it)
+  function commit(S){if(!S.length)return;const g=Date.now().toString(36)+Math.random().toString(36).slice(2,6),join=new Set(),ids=new Set();
+    S.forEach(([u,s,e])=>{const E=D[u.dataset.hu];if(E&&E.h===hash(text(u)))E.r.forEach(r=>{if(r[0]<=e&&r[1]>=s)join.add(r[2])})});
+    for(const id in D)D[id].r.forEach(r=>{if(join.has(r[2])){r[2]=g;ids.add(id)}});
+    S.forEach(([u,s,e])=>{const id=u.dataset.hu,h=hash(text(u));let E=D[id];if(!E||E.h!==h)E=D[id]={h,r:[]};E.r.push([s,e,g]);ids.add(id)});
+    ids.forEach(id=>{D[id].r=merge(D[id].r)});
+    save();repaint([...ids])}
+  function drop(g){const ids=[];for(const id in D){const E=D[id],n=E.r.length;E.r=E.r.filter(r=>r[2]!==g);if(E.r.length!==n)ids.push(id);if(!E.r.length)delete D[id]}save();repaint(ids)}
+  function dropAll(){const ids=Object.keys(D);D={};save();repaint(ids)}
+
+  /* ---- find the blocks of the page and draw their saved highlights (after every re-render) ---- */
+  function scan(){if(!O||O.off)return;if(menu){menu.remove();menu=null}sel=null;if(drag)cancel();
+    const k=O.key()||null;if(k!==K){K=k;load()}
+    units=[];shown=[];const root=document.querySelector(O.root);
+    if(K&&root){
+      const c=[...root.querySelectorAll(O.units)].filter(u=>!u.closest(O.out)),set=new Set(c);
+      units=c.filter(u=>{for(let p=u.parentElement;p&&p!==root;p=p.parentElement)if(set.has(p))return false;return text(u).trim()!==''});
+      units.forEach((u,i)=>u.dataset.hu='m'+i);
+      for(const z in O.sub||{})root.querySelectorAll(O.sub[z]).forEach((u,i)=>{u.dataset.hu=z+i;units.push(u)});
+      let gone=false;
+      units.forEach(u=>{const E=D[u.dataset.hu];if(!E){unwrap(u);return}const t=text(u);
+        if(E.h!==hash(t)||!Array.isArray(E.r)||E.r.some(r=>!(r[0]>=0&&r[0]<r[1]&&r[1]<=t.length))){delete D[u.dataset.hu];unwrap(u);gone=true;return}
+        show(u)});
+      if(gone)save()}}
+
+  /* ---- the selection (blue) and the small menu: "Highlight" on a selection, "Clear" / "Clear all" on a highlight ---- */
+  function select(S){sel={S};S.forEach(([u,s,e])=>show(u,[s,e]))}
+  function closeMenu(keep){if(menu){menu.remove();menu=null}if(!keep&&sel){const S=sel.S;sel=null;S.forEach(([u])=>show(u))}}
+  const lim=()=>({t:(O.top?O.top():0)+6,b:innerHeight-(O.bottom?O.bottom():0)-6});   // the free screen between the bars
+  // the line of the selection / highlight nearest to (x,y)
+  function lineBox(ms,x,y){let best=null,bd=1e9;ms.forEach(m=>{for(const r of m.getClientRects()){if(!r.width)continue;
+      const d=(y<r.top?r.top-y:y>r.bottom?y-r.bottom:0)*4+(x<r.left?r.left-x:x>r.right?x-r.right:0);if(d<bd){bd=d;best=r}}});return best}
+  // computer: the menu opens at the pointer, like a right-click menu; touch: above the whole selection (below it when there is
+  // no room), or above the tapped line of a highlight, where the finger does not cover it
+  function openMenu(kind,x,y,touch,g){closeMenu(kind==='sel');if(kind==='sel'&&!sel)return;
+    const ms=[...document.querySelectorAll(kind==='sel'?'mark.uh.sel':'mark.uh[data-g="'+g+'"]')];if(!ms.length)return;
+    menu=document.createElement('div');menu.className='uhm';menu.setAttribute('role','menu');
+    menu.innerHTML=kind==='sel'?'<button type="button" role="menuitem" data-a="hl"><span class="uhsw" aria-hidden="true"></span>Highlight</button>'
+      :'<button type="button" role="menuitem" data-a="clr">Clear</button><button type="button" role="menuitem" data-a="all">Clear all</button>';
+    menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.a==='hl'){const S=sel?sel.S:[];if(menu){menu.remove();menu=null}sel=null;commit(S)}
+      else{closeMenu();if(b.dataset.a==='clr')drop(g);else dropAll()}});
+    document.body.appendChild(menu);
+    const L=lim(),mw=menu.offsetWidth,mh=menu.offsetHeight;let left,top;
+    if(touch){left=x-mw/2;const near=()=>{const r=lineBox(ms,x,y)||{top:y,bottom:y};top=r.top-mh-12;if(top<L.t)top=r.bottom+12};
+      if(kind==='sel'){const rs=ms.flatMap(m=>[...m.getClientRects()].filter(r=>r.width));
+        top=Math.min(...rs.map(r=>r.top))-mh-12;if(top<L.t){top=Math.max(...rs.map(r=>r.bottom))+12;if(top+mh>L.b)near()}}
+      else near()}
+    else{left=x+2;top=y+2;if(left+mw>innerWidth-8)left=x-mw-2;if(top+mh>L.b)top=y-mh-2}
+    left=Math.max(8,Math.min(innerWidth-mw-8,left));top=Math.max(L.t,Math.min(L.b-mh,top));
+    menu.style.left=Math.round(left)+'px';menu.style.top=Math.round(top)+'px';
+    menu._a=ms[0];menu._r=ms[0].getBoundingClientRect();menu._p=[left,top]}
+  // the menu stays next to its text while the page or the passage scrolls (hidden while it would sit under the bars)
+  function follow(){mr=0;if(!menu)return;const a=menu._a;if(!a||!a.isConnected){closeMenu();return}
+    const r=a.getBoundingClientRect(),L=lim(),left=menu._p[0]+r.left-menu._r.left,top=menu._p[1]+r.top-menu._r.top;
+    menu.style.left=Math.round(left)+'px';menu.style.top=Math.round(top)+'px';menu.classList.toggle('hid',top<L.t||top+menu.offsetHeight>L.b)}
+
+  /* ---- gestures ---- */
+  function scroller(u){for(let p=u.parentElement;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){
+      const s=getComputedStyle(p).overflowY;if((s==='auto'||s==='scroll')&&p.scrollHeight>p.clientHeight+1)return p}return null}
+  function view(sc){const L=lim();if(!sc)return L;const r=sc.getBoundingClientRect();return {t:Math.max(r.top,L.t),b:Math.min(r.bottom,L.b)}}
+  function begin(){closeMenu();drag.on=true;drag.sc=scroller(drag.u0);drag.oa=hit(drag.u0,drag.x0,drag.y0,true);drag.ub=drag.u0;drag.ob=hit(drag.u0,drag.x0,drag.y0);document.body.classList.add('uh-on')}
+  function step(){raf=0;if(!drag||!drag.on)return;const v=view(drag.sc),x=drag.x,y=Math.min(Math.max(drag.y,v.t+3),v.b-3);
+    const u=unitAt(x,y);if(u&&cont(u)===cont(drag.u0)){drag.ub=u;drag.ob=hit(u,x,y)}
+    const S=segs(drag.u0,drag.oa,drag.ub,drag.ob),nw=new Set(S.map(s=>s[0]));
+    shown.forEach(u=>{if(!nw.has(u))show(u)});S.forEach(([u,s,e])=>show(u,[s,e]));shown=[...nw];drag.S=S}
+  const later=()=>{if(!raf)raf=requestAnimationFrame(step);if(!ar)ar=requestAnimationFrame(roll)};
+  // dragging into the top or bottom edge of the text scrolls it, faster the deeper the pointer goes
+  function roll(){ar=0;if(!drag||!drag.on)return;const v=view(drag.sc),y=drag.y;let d=0;
+    if(y<v.t+EDGE)d=y-(v.t+EDGE);else if(y>v.b-EDGE)d=y-(v.b-EDGE);if(!d)return;
+    d=Math.sign(d)*Math.min(20,Math.ceil(Math.abs(d)/EDGE*16));
+    const el=drag.sc||document.scrollingElement,t0=el.scrollTop;el.scrollTop=t0+d;if(el.scrollTop===t0)return;
+    step();ar=requestAnimationFrame(roll)}
+  function stop(){if(raf){cancelAnimationFrame(raf);raf=0}if(ar){cancelAnimationFrame(ar);ar=0}if(drag)clearTimeout(drag.tm);document.body.classList.remove('uh-on')}
+  // the selection that stays is exactly what the student saw while dragging
+  function finish(){if(raf){cancelAnimationFrame(raf);raf=0;step()}else if(!drag.S)step();const S=drag.S||[];stop();shown=[];drag=null;return S}
+  function cancel(){stop();const s=shown;shown=[];drag=null;s.forEach(u=>show(u))}
+  // mouse: press and drag (from 5 px on); a plain click selects nothing
+  function mDown(e){if(e.pointerType!=='mouse'||e.button!==0||!K)return;if(drag)cancel();const u=unitFrom(e.target);if(!u)return;
+    drag={u0:u,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false};
+    addEventListener('pointermove',mMove,true);addEventListener('pointerup',mUp,true);addEventListener('pointercancel',mUp,true)}
+  function mMove(e){if(!drag||drag.touch)return;drag.x=e.clientX;drag.y=e.clientY;if(!drag.on){if(Math.hypot(drag.x-drag.x0,drag.y-drag.y0)<5)return;begin()}later()}
+  function mUp(e){removeEventListener('pointermove',mMove,true);removeEventListener('pointerup',mUp,true);removeEventListener('pointercancel',mUp,true);
+    if(!drag||drag.touch)return;if(!drag.on||e.type!=='pointerup'){cancel();return}
+    drag.x=e.clientX;drag.y=e.clientY;const S=finish();eat=true;   // the click that ends a drag does nothing
+    if(S.length){if(O.quick)commit(S);else{select(S);openMenu('sel',e.clientX,e.clientY,false)}}}
+  // touch: hold still for HOLD ms, then the finger selects instead of scrolling; a moving finger scrolls as always
+  function tStart(e){if(!K)return;if(drag)cancel();if(e.touches.length!==1)return;const u=unitFrom(e.target);if(!u)return;const t=e.touches[0];
+    drag={touch:true,u0:u,x0:t.clientX,y0:t.clientY,x:t.clientX,y:t.clientY,on:false};
+    drag.tm=setTimeout(()=>{if(!drag||!drag.touch||drag.on)return;begin();step();if(typeof FEEL!=='undefined')try{FEEL.play('tick')}catch(x){}},HOLD)}
+  function tMove(e){if(!drag||!drag.touch)return;const t=e.touches[0];if(!t)return;
+    if(!drag.on){if(Math.hypot(t.clientX-drag.x0,t.clientY-drag.y0)>9){clearTimeout(drag.tm);drag=null}return}
+    if(e.cancelable)e.preventDefault();drag.x=t.clientX;drag.y=t.clientY;later()}
+  function tEnd(e){if(!drag||!drag.touch)return;clearTimeout(drag.tm);if(!drag.on){drag=null;return}if(e.cancelable)e.preventDefault();
+    const x=drag.x,y=drag.y,S=finish();if(S.length){if(O.quick)commit(S);else{select(S);openMenu('sel',x,y,true)}}}
+  function tCancel(){if(drag&&drag.touch)cancel()}
+  // any press outside the menu closes it and drops the selection; that press does nothing else (a press on a highlight opens its menu)
+  function onDown(e){lastPT=e.pointerType||'mouse';eat=false;if(menu&&!menu.contains(e.target)&&e.button!==2){closeMenu();eat=!(e.target.closest&&e.target.closest('mark.uh[data-g]'))}}
+  function onClickCap(e){if(menu&&menu.contains(e.target))return;if(eat){eat=false;e.preventDefault();e.stopPropagation()}}
+  function onClick(e){if(!K)return;const t=e.target,m=t.closest&&t.closest('mark.uh[data-g]');if(!m||t.closest(NOGO))return;
+    openMenu('mark',e.clientX,e.clientY,lastPT==='touch'||lastPT==='pen',m.dataset.g)}
+  function onDbl(e){if(!K||e.button!==0)return;const t=e.target;if(t.closest&&t.closest('mark.uh[data-g]'))return;const u=unitFrom(t);if(!u)return;
+    const c=hit(u,e.clientX,e.clientY,true),S=segs(u,c,u,c);if(!S.length)return;closeMenu();if(O.quick){commit(S);return}select(S);openMenu('sel',e.clientX,e.clientY,lastPT==='touch')}
+  // right-click, as in the exam: on the selection → "Highlight"; on a highlight → "Clear" / "Clear all"
+  function onCtx(e){if(!K)return;const t=e.target;if(t.closest&&t.closest('input,textarea'))return;e.preventDefault();if(drag)return;
+    const touch=lastPT==='touch'||lastPT==='pen';
+    if(sel&&t.closest&&t.closest('mark.uh.sel')){openMenu('sel',e.clientX,e.clientY,touch);return}
+    const m=t.closest&&t.closest('mark.uh[data-g]');if(m&&!t.closest(NOGOX)){openMenu('mark',e.clientX,e.clientY,touch,m.dataset.g);return}
+    closeMenu()}
+
+  function clear(p){if(!O||O.off)return;closeMenu();
+    if(p==null){if(K){const ids=Object.keys(D);D={};lset(K,null);repaint(ids)}return}
+    try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(p)===0)ks.push(k)}ks.forEach(k=>localStorage.removeItem(k))}catch(e){}
+    if(K&&K.indexOf(p)===0){const ids=Object.keys(D);D={};repaint(ids)}}
+
+  /* o: {ns, root, key()→storage key or null (null = no highlighting here), units (selector), sub {zone: selector},
+         out (selector: blocks inside these are not used), skip (selector: more pieces never inside a highlight, like a gap),
+         cont (selector: more boxes whose blocks are one text), top()→bottom edge of the bars at the top,
+         bottom()→height of the bars at the bottom, off (true = engine not used on this page)} */
+  function init(o){O=o;if(o.ns){lset(o.ns+'hlc',null);lset(o.ns+'hltip',null)}   // leftovers of the first version (pen colour, hint closed)
+    SKIP=o.skip?SKIP0+','+o.skip:SKIP0;CONT=o.cont?CONT0+','+o.cont:CONT0;
+    if(o.off)return;const root=document.querySelector(o.root);if(!root)return;W=innerWidth;
+    new MutationObserver(()=>scan()).observe(root,{childList:true});
+    root.addEventListener('pointerdown',mDown);
+    root.addEventListener('touchstart',tStart,{passive:true});root.addEventListener('touchmove',tMove,{passive:false});
+    root.addEventListener('touchend',tEnd,{passive:false});root.addEventListener('touchcancel',tCancel);
+    root.addEventListener('click',onClick);root.addEventListener('dblclick',onDbl);root.addEventListener('contextmenu',onCtx);
+    addEventListener('pointerdown',onDown,true);addEventListener('click',onClickCap,true);
+    addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag)cancel();closeMenu()}});
+    addEventListener('scroll',()=>{if(menu&&!mr)mr=requestAnimationFrame(follow)},{capture:true,passive:true});
+    // phones change the height while the address bar slides away: only a new width (turning the phone) closes things
+    addEventListener('resize',()=>{if(innerWidth!==W){W=innerWidth;if(drag)cancel();closeMenu()}else if(menu&&!mr)mr=requestAnimationFrame(follow)});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden&&drag)cancel()});
+    scan()}
+  return {on:true,init,scan,clear};
+})();
+/* EDUNEST classroom presentation: start() runs when the slides are in the page (the laptop file: at once; the page on the site: after its code opened it).
+   HL (above) = the highlighter of the platform's tests, taken from the live js/lb.js by make_present_fullmock.py. */
+function start(){
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const slides=$$('.slide'),SITE=!!$('#lock');let cur=-1;const rev=new Set();
+const au=$('#au');let clipEnd=null,raf=0,playBtn=null;
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}return null};
+const qsOf=s=>(s.dataset.qs||'').split(' ').filter(Boolean);
+const fmt=t=>{t=Math.max(0,t||0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
+function paneOf(el){let p=el;while(p&&!(p.classList&&p.classList.contains('pane')))p=p.parentElement;return p}
+function scrollInto(el){const p=paneOf(el);if(!p)return;const r=el.getBoundingClientRect(),pr=p.getBoundingClientRect(),h=($('.ph',p)||{}).offsetHeight||0;
+ if(r.top>=pr.top+h+24&&r.bottom<=pr.bottom-20)return;
+ p.scrollTo({top:Math.max(0,p.scrollTop+(r.top-pr.top)-Math.max(h+30,(p.clientHeight-r.height)/2)),behavior:'smooth'})}
+function flash(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
+
+/* ---- the highlighter: drag over words, they stay yellow; a click on yellow words offers Clear / Clear all. Kept on this computer, page by page ---- */
+const pen={root:'#stage',quick:true,key:()=>cur<0?null:'edunest-present:hl:'+DOC+':'+cur,
+ units:'.instr>span:first-child,.rule,.sh,.ph>span:first-child,.enote,.ptitle,.pane p,.qt,.heard,.ot,.why,.tnote,.nt,.ns,.nr,.opt>span:not(.ub),.sl,.ml,.stx,.pt,.pth>b,.ka,.kt,.kh,.cv',
+ skip:'.gap,.dd,.clip,.clips,.pclips,.qn,.ub,.pt>b,.tgl',cont:'.pane',
+ top:()=>$('.top').getBoundingClientRect().bottom,bottom:()=>innerHeight-$('.foot').getBoundingClientRect().top};
+HL.init(pen);pen.root='.slide.cur';
+
+/* ---- pages ---- */
+function bars(){const s=slides[cur],Q=qsOf(s),q=Q.find(id=>!rev.has(id));
+ $('#bstep').textContent=q?'Show answer '+q.slice(1):'Next page';$('#bstep').disabled=!q&&cur===slides.length-1;
+ $$('.nb').forEach(b=>b.classList.toggle('here',Q.includes(b.dataset.nav)));
+ $$('.part').forEach(p=>{const L=$$('.nb',p).map(b=>b.dataset.nav);p.classList.toggle('here',L.some(x=>Q.includes(x)));$('small',p).textContent=L.filter(x=>rev.has(x)).length+' of '+L.length})}
+function show(i,fq){i=Math.max(0,Math.min(slides.length-1,i));if(i!==cur){if(cur>=0)slides[cur].classList.remove('cur');cur=i;slides[i].classList.add('cur');auto(slides[i]);HL.scan()}
+ const s=slides[cur],t=s.dataset.title.split(' · '),q=s.matches('.lq,.rq');document.body.dataset.sec=s.dataset.sec||'';
+ $('#ttl b').textContent=q?t[0]+' '+t[1]:t[0];$('#ttl span').textContent=(q?t.slice(2):t.slice(1)).join(', ').replace(/, Q/,', q');$('#cnt').textContent=(cur+1)+' / '+slides.length;bars();
+ if(fq)setTimeout(()=>{const e=document.getElementById('q-'+fq);if(e){scrollInto(e);flash(e)}},40);
+ try{SITE?sessionStorage.setItem('edunest-present:page',cur):history.replaceState(null,'','#'+(cur+1))}catch(e){}}
+function mark(id,on){$$('[data-q="'+id+'"]').forEach(e=>e.classList.toggle('rev',on));$$('[data-e~="'+id+'"]').forEach(e=>e.classList.toggle('on',on));
+ const b=$('.nb[data-nav="'+id+'"]');if(b)b.classList.toggle('done',on);bars()}
+function emph(id){$$('.cur-ev').forEach(e=>e.classList.remove('cur-ev'));const s=slides[cur];
+ const ms=$$('mark[data-e~="'+id+'"]',s);ms.forEach(m=>m.classList.add('cur-ev'));
+ if(ms.length&&s.querySelector('.script'))s.classList.add('scr-on');
+ setTimeout(()=>{if(ms.length)scrollInto(ms[0]);const q=document.getElementById('q-'+id);if(q)scrollInto(q)},30)}
+function reveal(id){if(!rev.has(id)){rev.add(id);mark(id,true)}emph(id)}
+function hide(id){rev.delete(id);mark(id,false);$$('.cur-ev').forEach(m=>{if((' '+m.dataset.e+' ').includes(' '+id+' '))m.classList.remove('cur-ev')})}
+function toggle(id){rev.has(id)?hide(id):reveal(id)}
+function next(){const s=slides[cur],q=qsOf(s).find(id=>!rev.has(id));q?reveal(q):show(cur+1)}
+function hideLast(){const r=qsOf(slides[cur]).filter(id=>rev.has(id));if(r.length)hide(r[r.length-1])}
+function all(on){const s=slides[cur];qsOf(s).forEach(id=>{if(on){if(!rev.has(id)){rev.add(id);mark(id,true)}}else hide(id)});
+ if(on&&s.querySelector('.script'))s.classList.add('scr-on');$$('.cur-ev').forEach(m=>m.classList.remove('cur-ev'))}
+
+/* ---- the recording ---- */
+/* some web servers cannot jump inside a file (a file on the laptop can): then the whole recording is taken once, and every jump works */
+const busy=on=>{$('#player').classList.toggle('load',on);if(on)$('#clab').textContent='Loading the recording…'};let full=null,then=null;
+const can=a=>{const s=au.seekable;for(let i=0;i<s.length;i++)if(a<=s.end(i)+.5)return true;return false};
+function ready(a){if(!/^http/.test(location.protocol)||can(a))return Promise.resolve();
+ const set=u=>new Promise((ok,no)=>{au.addEventListener('loadedmetadata',ok,{once:true});au.addEventListener('error',no,{once:true});au.src=u});
+ if(!full){busy(true);
+  full=fetch(au.getAttribute('src')).then(x=>{if(!x.ok)throw 0;return x.blob()}).then(b=>set(URL.createObjectURL(b)).catch(()=>new Promise((ok,no)=>{
+   const f=new FileReader();f.onload=()=>set(f.result).then(ok,no);f.onerror=no;f.readAsDataURL(b)})));full.catch(()=>{full=null});full.finally(()=>busy(false)).catch(()=>{})}
+ return full}
+const len=()=>isFinite(au.duration)&&au.duration>0?au.duration:2630.3;
+function upd(){document.body.classList.toggle('playing',!au.paused);$('#tm').textContent=fmt(au.currentTime)+' / '+fmt(len());$('#fill').style.width=(100*au.currentTime/len())+'%'}
+function tick(){if(clipEnd!=null&&au.currentTime>=clipEnd){au.pause();clipEnd=null}upd();if(!au.paused)raf=requestAnimationFrame(tick)}
+function setBtn(b){if(playBtn)playBtn.classList.remove('playing');playBtn=b;if(b)b.classList.add('playing')}
+function err(e){if(e&&e.name==='AbortError')return;busy(false);then=null;$('#player').classList.add('err');$('#clab').textContent=(e&&e.name==='NotAllowedError')?
+ 'Click the play button once to allow sound':SITE?'The recording did not load: check the internet and press play again':'Recording not found: keep Listening-audio.mp3 in the same folder as this file'}
+function play(a,b,lab,btn){if(btn&&btn===playBtn&&!au.paused){au.pause();return}
+ $('#player').classList.remove('err');clipEnd=(b==null?null:+b);setBtn(btn);$('#clab').textContent=lab||'';
+ const go=()=>ready(+a).then(()=>{$('#player').classList.remove('err');$('#clab').textContent=lab||'';try{au.currentTime=+a}catch(e){}return au.play()}).catch(err);if(au.readyState>0){go();return}
+ if(!then)au.addEventListener('loadedmetadata',()=>{const f=then;then=null;busy(false);if(f)f()},{once:true});then=go;busy(true);if(au.networkState!==2)au.load()}
+au.addEventListener('play',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);upd()});
+au.addEventListener('pause',()=>{upd();setBtn(null)});au.addEventListener('error',()=>err());au.addEventListener('timeupdate',()=>{if(clipEnd!=null&&au.currentTime>=clipEnd){au.pause();clipEnd=null}});au.addEventListener('loadedmetadata',upd);
+function pp(){if(au.paused){clipEnd=null;$('#clab').textContent='';$('#player').classList.remove('err');au.play().catch(err)}else au.pause()}
+function stop(){au.pause();clipEnd=null}
+
+/* ---- text size of the question pages: A- A+, keys + - 0 (also with Ctrl, or Ctrl + wheel); remembered on this computer. The browser's own zoom is
+   taken out of the sums, so the bars and the page look the same at 100% and at 300% ---- */
+const SK='edunest-present-size',root=document.documentElement,base=()=>parseFloat(getComputedStyle(document.body).fontSize);let K=0,wt=0;
+/* the starting size: 1.5 x the bars' text; less where the page is so small that its text is already big for it; 1.15 on an upright phone */
+const K0=()=>innerWidth<=innerHeight?1.15:Math.max(1,Math.min(1.5,1.5*Math.min(.0122*innerWidth,.0217*innerHeight)/base()));
+function zoom(){let z=1;try{if(window.top===window&&outerWidth>innerWidth)z=outerWidth/innerWidth}catch(e){}return z>1.05?Math.min(z,6):1}
+function fit(){const z=zoom();root.style.setProperty('--mn',(13/z).toFixed(2)+'px');root.style.setProperty('--b',(1/z).toFixed(3)+'px');[980,760].forEach(w=>root.classList.toggle('w'+w,innerWidth*z<=w))}
+/* automatic size (nobody pressed A- or A+): a page gets up to 25% smaller when then all of it is seen without scrolling, measured with its answers hidden */
+function auto(s){s.style.removeProperty('--k');if(K||!s.matches('.lq,.rq'))return;const R=$$('.rev',s),P=$$('.pane',s).filter(p=>!p.matches('.script,.mapp')),k=K0(),low=13/zoom()/base();let f=1,ok=false;
+ R.forEach(e=>e.classList.remove('rev'));
+ for(;f>.745&&k*f>=low-.001;f-=.025){s.style.setProperty('--k',(k*f).toFixed(3));if(P.every(p=>p.scrollHeight<=p.clientHeight+1)){ok=true;break}}
+ if(!ok)s.style.setProperty('--k',k.toFixed(3));R.forEach(e=>e.classList.add('rev'))}
+const now=()=>parseFloat(getComputedStyle(slides[cur]).getPropertyValue('--k'))||K0();
+function size(k){K=k?Math.max(.8,Math.min(2.4,k)):0;K?root.style.setProperty('--k',K.toFixed(3)):root.style.removeProperty('--k');if(cur>=0)auto(slides[cur]);
+ store(SK,K?K.toFixed(3):null);const e=cur>=0&&$('.cur-ev',slides[cur]);if(e)setTimeout(()=>scrollInto(e),30)}
+const more=d=>size(now()*(d>0?1.12:1/1.12)),again=()=>{fit();if(cur>=0)auto(slides[cur])};
+addEventListener('resize',again);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(again);
+addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();if(e.timeStamp-wt>70){wt=e.timeStamp;more(e.deltaY<0?1:-1)}},{passive:false});
+
+/* ---- sheets, full screen, mouse and keys ---- */
+function ov(id,on){const o=$(id);const v=on==null?!o.classList.contains('on'):on;$$('.ov').forEach(x=>x.classList.remove('on'));if(v)o.classList.add('on')}
+const anyOv=()=>$$('.ov.on').length>0;
+function fs(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
+const BTN={bnext:()=>show(cur+1),bprev:()=>show(cur-1),bstep:next,bmore:()=>more(1),bless:()=>more(-1),pp,bmenu:()=>ov('#menu'),bhelp:()=>ov('#help'),bfs:fs};
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest||t.closest('mark.uh[data-g],.uhm'))return;const bt=t.closest('button');if(bt)setTimeout(()=>bt.blur(),0);
+ let c=t.closest('.clip');if(c){play(c.dataset.a,c.dataset.b,c.dataset.l,c);return}
+ c=t.closest('.nb');if(c){show(+c.dataset.slide,c.dataset.nav);return}
+ c=t.closest('[data-go]');if(c){ov('#menu',false);show(+c.dataset.go);return}
+ if(t.closest('.tgl')){slides[cur].classList.toggle('scr-on');return}
+ if(bt&&BTN[bt.id]){BTN[bt.id]();return}
+ c=t.closest('#bar');if(c){const r=c.getBoundingClientRect(),x=len()*(e.clientX-r.left)/r.width;clipEnd=null;
+  const go=()=>ready(x).then(()=>{au.currentTime=x;upd()}).catch(err);au.readyState<1?(au.addEventListener('loadedmetadata',go,{once:true}),au.networkState!==2&&au.load()):go();return}
+ if(t.closest('.ov')&&!t.closest('.ovb')){ov('#menu',false);return}
+ if(t.closest('#blank')){$('#blank').classList.remove('on');return}
+ c=t.closest('.qn,.gap,.dd,.op');if(c){const q=c.closest('[data-q]')||(c.closest('.stm,.para')||c).querySelector('[data-q]');if(q)toggle(q.dataset.q)}});
+document.addEventListener('keydown',e=>{const k=e.key;if(!e.altKey&&['+','=','-','_','0'].includes(k)){k==='0'?size(0):more(k==='+'||k==='='?1:-1);e.preventDefault();return}
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(anyOv()&&k==='Escape'){ov('#menu',false);e.preventDefault();return}
+ const bl=$('#blank');if(bl.classList.contains('on')&&!['b','B','.'].includes(k)){bl.classList.remove('on');e.preventDefault();return}
+ switch(k){case 'ArrowRight':case 'PageDown':case ' ':case 'ArrowDown':case 'Enter':next();break;
+  case 'ArrowLeft':case 'PageUp':show(cur-1);break;case 'ArrowUp':case 'Backspace':hideLast();break;
+  case 'a':case 'A':all(true);break;case 'h':case 'H':all(false);break;
+  case 't':case 'T':if(slides[cur].querySelector('.script'))slides[cur].classList.toggle('scr-on');break;
+  case 'p':case 'P':pp();break;case 's':case 'S':stop();break;
+  case 'n':case 'N':document.body.classList.toggle('notes-on');break;
+  case 'm':case 'M':ov('#menu');break;case '?':case '/':case 'k':case 'K':ov('#help');break;
+  case 'f':case 'F':case 'F5':fs();break;case 'b':case 'B':case '.':bl.classList.toggle('on');break;
+  case 'Home':show(0);break;case 'End':show(slides.length-1);break;default:return}
+ e.preventDefault()});
+$('#cgrid').innerHTML=$('#mgrid').innerHTML;fit();size(+store(SK)||0);
+let h=0;try{h=SITE?+sessionStorage.getItem('edunest-present:page')||0:(parseInt((location.hash||'').slice(1),10)||1)-1}catch(e){}show(h);upd()}
+/* The page on the site: the public repo holds the slides only locked (page.bin, the same EDN1 format as the tests). The code stands in the link after #,
+   so the link opens the page at once; without it the page asks for the code. The code is remembered on this device. */
+(()=>{
+const $=s=>document.querySelector(s),B=document.body,KEY='edunest-present:code:'+DOC,norm=s=>{try{s=decodeURIComponent(s||'')}catch(e){}return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')};
+const saved=()=>{try{return localStorage.getItem(KEY)||''}catch(e){return ''}};let bin=null;
+async function open(code){
+ if(!bin){const r=await fetch('page.bin?v='+VER);if(!r.ok)throw new Error('net');bin=new Uint8Array(await r.arrayBuffer())}
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bin.slice(4,20),iterations:150000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);
+ let t;try{t=await crypto.subtle.decrypt({name:'AES-GCM',iv:bin.slice(20,32)},key,bin.slice(32))}catch(e){throw new Error('code')}
+ const o=JSON.parse(new TextDecoder().decode(t));$('#stage').innerHTML=o.stage;$('#nav').innerHTML=o.nav;$('#mgrid').innerHTML=o.menu;
+ try{localStorage.setItem(KEY,code)}catch(e){}B.classList.remove('locked','wait');start()}
+async function run(code,typed){B.classList.add('wait');$('#lock p').textContent=typed?'':'Ochilmoqda…';
+ try{await open(code)}catch(e){B.classList.remove('wait');$('#lock p').textContent=e.message==='code'?(typed?'Kod noto‘g‘ri. Qayta tekshiring.':'Havoladagi kod noto‘g‘ri. Kodni yozing.'):'Sahifa yuklanmadi. Internetni tekshirib, qayta urinib ko‘ring.';$('#lock input').focus()}}
+$('#lock form').addEventListener('submit',e=>{e.preventDefault();const c=norm($('#lock input').value);if(c)run(c,true)});
+addEventListener('hashchange',()=>{const c=norm(location.hash.slice(1));if(c&&B.classList.contains('locked'))run(c)});
+const c=norm(location.hash.slice(1))||saved();if(c)run(c);else{B.classList.remove('wait');$('#lock input').focus()}
+})();
+</script></body></html>

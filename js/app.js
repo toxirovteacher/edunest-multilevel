@@ -1508,7 +1508,8 @@ function obSkyHTML(p,T){const R=globeRegions(p,T);ui.greg=R;ui.gT=T;if(!R.length
     <button class="glbback" id="glbBack" tabindex="-1">↺ Butun sayyora</button><div class="glbz"><button data-gz="1" tabindex="-1" aria-label="Yaqinlashtirish">+</button><button data-gz="-1" tabindex="-1" aria-label="Uzoqlashtirish">−</button></div>
     <span class="glbhint" aria-hidden="true"></span></div></div>`}
 /* Orbita's red card: the same pick and the same link as "Bugungi vazifa" (nextPick), short: the task, why, how far */
-function obNextHTML(p,T){const pk=nextPick(T,p),t=pk&&pk.t;
+function obNextHTML(p,T){if(window.MB){const h=MB.home(p,T);if(h)return h}   /* 23.12.2026: «Bugungi reja» (js/murabbiy.js); with too little data the card below */
+  const pk=nextPick(T,p),t=pk&&pk.t;
   if(!t){const own=T.some(x=>!x.booster&&x.total);
     return `<div class="as-next none" role="note"><span class="as-nt">${own?'🏆 Barcha topshiriqlarni bajardingiz!':'Sizda hali topshiriq yo‘q'}</span><small>${own?'Yangilarini ustoz e’lon qiladi.':'Ustozingiz topshiriq e’lon qilganda u shu yerda birinchi chiqadi.'}</small></div>`}
   const i=t.cur<0?0:t.cur,s=t.steps[i]||{};
@@ -1787,11 +1788,15 @@ function tlAiHTML(k,p){const s=aiSum(),x=aiSkSum(s,k),wrap=h=>`<section class="c
 function tahlilHTML(p){const d=skData(p),T=tracks(p);
   const extra=['G','V'].map(k=>{const e=d[k].ex;if(!e.length)return '';const pc=avgOf(e.slice(-10).map(pctOf));
     return `<div class="tlx"><span><b>${SKN[k]}</b><small>${e.length} ta tekshirilgan mashq · oxirgi ${Math.min(10,e.length)} tasining o‘rtachasi</small></span>${barHTML(pc)}<em>${pc}%</em></div>`}).join('');
-  return `<h1 class="pgh">Tahlil</h1><p class="muted lgsub">Barcha raqamlar faqat sizning natijalaringizdan hisoblanadi.</p>${xatoCard()}${weekHTML(p)}${sklHTML(p)}
-    ${tlSkillHTML('L',d.L,T)}${tlSkillHTML('R',d.R,T)}<div id="tlAi">${tlAiHTML('W',p)}${tlAiHTML('S',p)}</div>
+  return `<h1 class="pgh">Tahlil</h1><p class="muted lgsub">Barcha raqamlar faqat sizning natijalaringizdan hisoblanadi.</p>${xatoCard()}${weekHTML(p)}${sklHTML(p)}${window.MB?MB.tahlil(p,T):'<div id="mbT"></div>'}
+    ${tlSkillHTML('L',d.L,T)}${tlSkillHTML('R',d.R,T)}<div id="tlAi">${tlAiHTML('W',p)}${tlAiHTML('S',p)}</div><div id="tlAiH"></div>
     ${extra?`<section class="card tls tlq"><div class="tls-h"><div><h2>Qo‘shimcha</h2><small>grammatika va lug‘at mashqlari</small></div></div>${extra}</section>`:''}`}
 function bindTahlil(){const k=ui.tlSkill;if(k){const el=$('#tl-'+k);if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}),60)}
-  aiSumLoad(10*6e4).then(()=>{const b=$('#tlAi');if(b&&ui.stab==='tahlil')b.innerHTML=tlAiHTML('W',P)+tlAiHTML('S',P)})}
+  aiSumLoad(10*6e4).then(()=>{const b=$('#tlAi');if(b&&ui.stab==='tahlil')b.innerHTML=tlAiHTML('W',P)+tlAiHTML('S',P)});
+  /* 23.12.2026: ML - AI's card «AI tarixim» (js/aitarix.js): the student's own AI checks, read only. On slow internet the tab can be drawn
+     before that file is here: then the card is put in as soon as the scripts have run (js/murabbiy.js fills its own #mbT the same way) */
+  const ait=()=>{const e=$('#tlAiH');if(e&&!e.firstChild&&window.AITARIX&&P&&P.ai&&!G3)AITARIX.mount(e,{get:cget,id:U.id,t:U.t})};
+  ait();if(!window.AITARIX&&document.readyState==='loading')document.addEventListener('DOMContentLoaded',ait,{once:true})}
 
 /* ================= KNOWLEDGE GLOBE (Multi-Level, 25.11.2026) =================
    Feedback: the long list of sections made students forget what was at the top. Now every kind of task is a place on
@@ -3403,6 +3408,7 @@ async function tVisits(id){let j=null;try{j=await cget({action:'tvis',key:U.pass
 async function tFeed(){
   const B=$('#gaBody')||$('#tBody');B.innerHTML='<div class="loading" style="margin-top:30px"><div class="spin"></div>Yuklanmoqda…</div>';
   let j=null;try{j=await cget({action:'tact',key:U.pass,days:14},30000)}catch(e){}
+  if(!B.isConnected)return;
   if(!j||!j.ok){B.innerHTML='<div class="card sec"><h3>Yuklanmadi</h3><p class="muted">Internetni tekshiring, so‘ng “Yangilash”ni bosing.</p></div>';return}
   const F=ui.af=ui.af||{g:'ALL',q:'',k:'',n:120};
   const S={};TD.roster.forEach(s=>S[s.id]=s);const A={};TD.assignments.forEach(a=>A[a.aid]=a);
@@ -3486,11 +3492,13 @@ async function tAct(){
   document.querySelectorAll('[data-gp]').forEach(x=>x.onclick=()=>{F.p=x.dataset.gp;F.y=0;if(F.p==='own'&&!F.from){F.from=from;F.to=to}tAct()});
   ['#gaA','#gaZ'].forEach((s,i)=>{const e=$(s);if(e)e.onchange=()=>{if(!e.value)return;F[i?'to':'from']=e.value;tAct()}});
   if(F.v==='feed')return tFeed();
+  if(window.U2&&U2.own(F.v))return U2.view(F,$('#gaBody'));   /* 23.12.2026: Ustoz paneli 2.0 (js/ustoz2.js, ML - TEACHER PANEL) */
+  const gb=$('#gaBody');   /* 23.12.2026: he opened another view or period while this one was loading: its late answer draws nothing (F is the same object for all of them) */
   let j=GAC&&GAC.from===from&&GAC.to===to&&Date.now()-GAC.t<120000?GAC.j:null;
   if(!j){try{j=await cget({action:'tjour',key:U.pass,from,to},45000)}catch(e){}
-    if(!j||!j.ok||!Array.isArray(j.res)){const b=$('#gaBody');if(b)b.innerHTML=`<div class="card sec"><h3>Yuklanmadi</h3><p class="muted">${j&&(j.error==='unknown action'||(j.ok&&!Array.isArray(j.res)))?'Server hali yangilanmagan.':'Internetni tekshiring, so‘ng “Yangilash”ni bosing.'}</p></div>`;return}
+    if(!j||!j.ok||!Array.isArray(j.res)){gb.innerHTML=`<div class="card sec"><h3>Yuklanmadi</h3><p class="muted">${j&&(j.error==='unknown action'||(j.ok&&!Array.isArray(j.res)))?'Server hali yangilanmagan.':'Internetni tekshiring, so‘ng “Yangilash”ni bosing.'}</p></div>`;return}
     GAC={from,to,j,t:Date.now()}}
-  if(ui.ga!==F||!$('#gaBody'))return;
+  if(ui.ga!==F||!gb.isConnected)return;
   gaDraw(F,j)}
 /* V2 06.12.2026 (his ChatGPT audit, M2-04 / ML-05): 🚦 Navbat - one group, one period, three lists with the reason for each name.
    Topshirmaganlar: no result in the period (what they did instead). Tekshiruv kutilmoqda: AI Writing / Speaking checks of the group
@@ -3592,7 +3600,7 @@ function gaJurList(S0,S,t){if(!t)return'';const L=S0.map(s=>({s,L:gaTries(S,s.id
     ${not.length?`<h4 class="evd">Hali urinmagan · ${not.length}</h4><div class="card gano">${not.map(({s})=>`<button class="lnk" data-s="${esc(s.id)}">${esc(s.name)}</button>`).join('')}</div>`:''}</div>`}
 async function gaTest(F,S0,t){const box=$('#gaTest');if(!box||!t)return;
   let j=null;try{j=await cget({action:'tmat',key:U.pass,k:t.k,d:t.d,x:t.x},45000)}catch(e){}
-  if(!$('#gaTest')||F.tk!==t.key)return;
+  if(!box.isConnected||F.tk!==t.key)return;
   if(!j||!j.ok){box.innerHTML='<div class="card sec"><p class="muted">Yuklanmadi. Qayta urinib ko‘ring.</p></div>';return}
   const IN={};S0.forEach(s=>IN[s.id]=s);const by={};
   j.res.filter(r=>IN[r.id]).sort((a,b)=>a.p-b.p).forEach(r=>(by[r.id]=by[r.id]||[]).push(r));
@@ -3712,6 +3720,7 @@ async function teacherStudent(id){
     modal(`<h3>${esc(j.student.name)} uchun parolni yangilaysizmi?</h3><p class="muted" style="margin-top:6px">Eski parol ishlamay qoladi. Keyingi kirishda o‘quvchi yangi parol o‘ylab topadi.</p>`,
       [{t:'Bekor qilish'},{t:'Yangilash',cls:'red',f:async()=>{try{const x=await cpost({action:'resetPin',key:U.pass,id});if(!x.ok)throw 0;toast('Parol yangilandi');TD=null;teacherStudent(id)}catch(e){toast('Xatolik')}}}])};
   const lo=$('#lcOne');if(lo)lo.onclick=()=>LC.print([{id:j.student.id,name:j.student.name,group:j.student.group}]);
+  if(window.U2&&!G3)U2.student(id,j);   /* 23.12.2026: Ustoz paneli 2.0 */
 }
 function testBars(st){
   const W=600,H=110,bw=W/BOOSTER_TESTS;const m=Object.fromEntries(st.res);

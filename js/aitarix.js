@@ -159,6 +159,7 @@ function mount(el,ctx){if(!el||!ctx||typeof ctx.get!=='function')return;
       try{const j=await ctx.get({action:'aihist',id:ctx.id,t:ctx.t});if(!j||!j.ok)throw new Error('x');
         const list=j.checks||[];st.d=prep(list);st.full=list.length>=20;st.s='ok';if(!st.d.W.length&&st.d.S.length)st.k='S'}
       catch(x){st.s='err'}
-      el.innerHTML=cardHTML(st)}}}
+      /* Tahlil may have been drawn again meanwhile: the answer goes into the box on screen now; after Back (a new st) an old answer is dropped */
+      if(mount.st===st)mount.el.innerHTML=cardHTML(st)}}}
 window.AITARIX={mount,_t:{prep,repeats,crits,own,isMock,pronRep,skillHTML}};   /* _t: for the tests only */
 })();

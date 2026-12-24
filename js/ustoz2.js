@@ -23,6 +23,12 @@
   const today = () => gaDay(new Date()), dayOf = t => gaDay(new Date(t)), back = (d, n) => dstr(dnum(d) - n);
   const dmy = d => d.split('-').reverse().join('.'), ddmm = d => dmy(d).slice(0, 5), from0 = (t, n) => (back(t, n - 1) > START ? back(t, n - 1) : START);
   const LOAD = '<div class="loading"><div class="spin"></div>Yuklanmoqda…</div>', OLD = 'Server hali yangilanmagan.';
+  const LEAD = {   // the first line of a page: what it is for
+    stop: ['Kim mashq qilmay qo‘yganini ko‘rsatadi: kimga yozish kerakligini shu yerdan bilasiz.', 'Who has stopped practising, so you know who to write to.'],
+    gmap: ['Har bir o‘quvchi xaritalarda qayergacha borganini va qaysi kunlari mashq qilganini ko‘rsatadi.', 'How far each student has got on every map, and the days they practised.'],
+    next: ['Guruh eng ko‘p xato qilgan savollarni ko‘rsatadi: keyingi darsda aynan shularni tushuntirasiz.', 'What your group got wrong most, so you know what to explain in the next lesson.'],
+    stu: ['Bu o‘quvchi nimada kuchli, nimada zaif: guruhi bilan solishtirib ko‘ring.', 'What this student is good at and what is hard for them, next to the group.'] };
+  const lead = k => `<p class="u2ld">${LEAD[k][0]}<small lang="en">${LEAD[k][1]}</small></p>`;
   const fail = (box, t) => { box.innerHTML = `<div class="card sec"><h3>Yuklanmadi</h3><p class="muted">${t || 'Internetni tekshiring, so‘ng “Yangilash”ni bosing.'}</p></div>`; };
   const real = r => r.of > 0 && !(r.k === 'exam' && /^[WS]$/.test(r.x));
   const firsts = res => { const S = new Set(); return res.slice().sort((a, b) => a.p - b.p).filter(r => { const k = r.id + '#' + gaKey(r);
@@ -95,7 +101,7 @@
         <div class="u2f"><span><b>${awayTx(f)}</b><small>oxirgi faollik</small></span><span><b>${f.w1} <small>(${f.w0})</small></b><small>faol kun</small></span><span><b>${f.r1} <small>(${f.r0})</small></b><small>natija</small></span></div>
         ${f.where ? `<p class="u2w">Oxirgi qadam: ${E(f.where)}</p>` : ''}${no ? `<p class="u2w">${no}</p>` : ''}</div></div>`; };
     const nTg = L.filter(s => s.tg && s.type !== 'guest').length;
-    box.innerHTML = `<div class="card u2tw"><table class="u2gs"><thead><tr><th>Guruh</th><th>To‘xtab qolgan</th><th>Faol o‘quvchilar</th><th>Faol kunlar</th><th>Natijalar</th></tr></thead><tbody>${tGroups().map(line).join('')}</tbody></table>
+    box.innerHTML = lead('stop') + `<div class="card u2tw"><table class="u2gs"><thead><tr><th>Guruh</th><th>To‘xtab qolgan</th><th>Faol o‘quvchilar</th><th>Faol kunlar</th><th>Natijalar</th></tr></thead><tbody>${tGroups().map(line).join('')}</tbody></table>
         <p class="muted u2n0">Oxirgi 7 kun (${ddmm(back(t, 6))}–${ddmm(t)}), qavsda undan oldingi 7 kun (${ddmm(back(t, 13))}–${ddmm(back(t, 7))}). Faol kun: kirgan yoki natija yuborgan kun.</p></div>
       <div class="gast u2ch">${[['need', '❗ E’tibor kerak', S0.length - cnt('ok')], ...ORDER.map(k => [k, STA[k][0] + ' ' + STA[k][1], cnt(k)]), ['all', 'Hammasi', S0.length]]
         .map(([k, l, n]) => `<button class="gchip ${V === k ? 'on' : ''}" data-u2v="${k}">${l} <b>${n}</b></button>`).join('')}</div>
@@ -150,7 +156,7 @@
     const M = S0.map(s => C.map(c => cell(s, c))), t = j.to, days = Array.from({ length: 28 }, (_, i) => back(t, 27 - i)), FA = facts(j, S0.map(s => s.id)), wd = d => new Date(d + 'T12:00:00Z').getUTCDay();
     const R = {}; j.res.forEach(r => { const k = r.id + '|' + dayOf(r.at); R[k] = (R[k] || 0) + 1; });
     const lv = (id, d) => { const n = R[id + '|' + d]; return n ? (n >= 3 ? 3 : 2) : FA[id].days.has(d) ? 1 : 0; };
-    box.innerHTML = `<h3 class="sech">Bosqichlar</h3>
+    box.innerHTML = lead('gmap') + `<h3 class="sech">Bosqichlar</h3>
       ${sks.length ? `<div class="gast">${sks.map(k => `<button class="gchip ${k === sk ? 'on' : ''}" data-u2k="${k}">${SKALL[k]}</button>`).join('')}</div>
       <div class="card u2tw"><table class="u2mt"><thead><tr><th>O‘quvchi</th>${C.map((c, i) => `<th title="${E(c.full)}"><span>${E(c.t)}</span><small>${M.filter(m => m[i].d || m[i].o).length} / ${S0.length}</small></th>`).join('')}</tr></thead>
         <tbody>${S0.map((s, k) => `<tr><th>${lnk(s)}</th>${M[k].map((c, i) => `<td><div class="u2pc ${c.d === c.n ? 'full' : ''}" title="${E(C[i].full)}: ${c.d} / ${c.n}${c.o ? ', ochgan: ' + c.o : ''}"><b style="width:${Math.round(c.d / c.n * 100)}%"></b><span>${c.d || c.o ? `${c.d}/${c.n}` : '–'}</span></div></td>`).join('')}</tr>`).join('')}</tbody></table>
@@ -174,7 +180,7 @@
   /* ---------- 📌 Keyingi dars ---------- */
   async function nextView(F, box) {
     const my = box._u2 = {}, P = F.u2np || 14, t = today(), g = F.g;
-    box.innerHTML = `<div class="gast">${[7, 14, 30].map(n => `<button class="gchip ${P === n ? 'on' : ''}" data-u2p="${n}">${n} kun</button>`).join('')}</div><div class="u2out">${LOAD}</div>`;
+    box.innerHTML = lead('next') + `<div class="gast">${[7, 14, 30].map(n => `<button class="gchip ${P === n ? 'on' : ''}" data-u2p="${n}">${n} kun</button>`).join('')}</div><div class="u2out">${LOAD}</div>`;
     qa('[data-u2p]', box).forEach(b => b.onclick = () => { F.u2np = +b.dataset.u2p; F.u2qall = 0; nextView(F, box); });
     const out = q('.u2out', box), [J, j] = await Promise.all([jour(), tpost({ action: 'miss', g, from: from0(t, P), to: t })]);
     if (!box.isConnected || box._u2 !== my) return;
@@ -192,8 +198,8 @@
     out.innerHTML = `<p class="muted gaper">${dmy(j.from)} – ${dmy(j.to)} · har o‘quvchining birinchi urinishi${j.full ? ' · <b>natija juda ko‘p: davrni qisqartiring</b>' : ''}</p>
       ${YL.length ? `<h3 class="sech">Qaysi turdagi savollar qiyin</h3><div class="card pfc skl">${YL.slice(0, 6).map(y => `<div class="skr u2ty"><span>${E(tyName(y.t))}<small>${y.ok} / ${y.of} to‘g‘ri · ${y.who.size} o‘quvchi</small></span><div class="skb"><b class="${pcCls(y.pc)}" style="width:${Math.max(3, y.pc)}%"></b></div><em>${y.pc}%</em></div>`).join('')}</div>` : ''}
       <h3 class="sech">Eng ko‘p xato qilingan savollar</h3><p class="muted gaper">Kamida 2 o‘quvchi ishlagan, yarmi yoki ko‘pi xato qilgan.</p>
-      <div class="card gaq">${QL.slice(0, nShow).map(x => { const w = Object.values(x.wr).filter(o => o.a).sort((a, b) => b.n - a.n).slice(0, 2), p = Math.round(x.who.length / x.tot * 100);
-        return `<div class="gaqr u2q"><span class="gaqn">${E(x.n)}</span><div class="gaqt"><b>${x.who.length} / ${x.tot} o‘quvchi xato</b>${x.blank ? ` <small>(${x.blank} tasi bo‘sh)</small>` : ''}<br><small>${E(x.ti)} · ${E(x.n)}-savol${tyInfo(x.ty) ? ' · ' + E(tyInfo(x.ty)[2]) : ''}</small>
+      <div class="card gaq">${QL.slice(0, nShow).map((x, i) => { const w = Object.values(x.wr).filter(o => o.a).sort((a, b) => b.n - a.n).slice(0, 2), p = Math.round(x.who.length / x.tot * 100);
+        return `<div class="gaqr u2q"><span class="gaqn">${i + 1}</span><div class="gaqt"><b>${x.who.length} / ${x.tot} o‘quvchi xato</b>${x.blank ? ` <small>(${x.blank} tasi bo‘sh)</small>` : ''}<br><small>${E(x.ti)} · ${E(x.n)}-savol${tyInfo(x.ty) ? ' · ' + E(tyInfo(x.ty)[2]) : ''}</small>
           <div class="gaqb"><b class="${pcCls(100 - p)}" style="width:${p}%"></b></div>
           <small>To‘g‘ri javob: <b>${E(x.right)}</b>${w.length ? ' · ko‘p berilgan xato: ' + w.map(o => `“${E(o.a)}” (${o.n})`).join(', ') : ''}</small>
           <div class="u2qa">${canText(x.tk) ? `<button class="btn ghost u2qb" data-u2q="${E(x.k)}" aria-expanded="false">📖 Savol matni</button>` : ''}<details><summary>Kim xato qildi</summary>${x.who.map(id => lnk(IN[id])).join(', ')}</details></div><div class="u2qt" hidden></div></div></div>`; }).join('') || '<p class="muted">Bu davrda bunday savol yo‘q.</p>'}
@@ -285,7 +291,7 @@
     const s = TD.roster.find(x => x.id === id) || Object.assign({ id }, j.student), el = document.createElement('section'), mem = { days: 30, com: '' };
     let A = null; const answers = async () => (A && (A.ok || A.error === 'unknown action') ? A : (A = await tpost({ action: 'miss', id })));   // a failed load is tried again
     el.id = 'u2Stu'; el.className = 'u2sg';
-    el.innerHTML = `<div class="card pfc" data-u2="cmp"><h3>Ko‘nikmalar <small>birinchi urinishlar, o‘rtacha</small></h3>${LOAD}</div>
+    el.innerHTML = lead('stu') + `<div class="card pfc" data-u2="cmp"><h3>Ko‘nikmalar <small>birinchi urinishlar, o‘rtacha</small></h3>${LOAD}</div>
       ${window.MB && MB.types ? `<div class="card pfc" data-u2="weak"><h3>Savol turlari <small>to‘g‘ri javoblar</small></h3>${LOAD}</div>` : ''}
       <div class="card pfc" data-u2="notes"><h3>Shaxsiy eslatmalar <small>faqat siz ko‘rasiz</small></h3>${LOAD}</div>`;
     const at = q('#thH', host); if (at) at.before(el); else host.append(el);
@@ -378,6 +384,7 @@
 @media (max-width:600px){.gav:has([data-gv="stop"]){grid-template-columns:repeat(3,minmax(0,1fr))}.gav:has([data-gv="stop"]) button{font-size:12.5px;padding:10px 0}}
 .gap[hidden],.gad[hidden]{display:none!important}
 .u2up,.u2dn,.u2eq{font-style:normal;font-size:12px;font-weight:700}.u2up{color:#159947}.u2dn{color:#E3101F}.u2eq{color:var(--mute)}body.dark .u2up{color:#4CC27B}body.dark .u2dn{color:#FF6B75}
+.u2ld{grid-column:1/-1;margin:14px 0 10px;font-size:16px;line-height:1.45;color:var(--ink)}.u2ld small{display:block;margin-top:3px;font-size:14px;color:var(--mute)}.u2sg .u2ld{margin:4px 0 0}
 .u2n0{font-size:12.5px;margin:8px 0 0}.u2tw{overflow-x:auto;padding:10px 14px 12px}.u2ch{margin-top:12px}
 .u2gs,.u2mt,.u2hm{border-collapse:collapse;width:100%}.u2gs th,.u2gs td{padding:8px 10px 8px 0;text-align:left;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}.u2gs thead th{white-space:normal;vertical-align:bottom;line-height:1.25}.u2big{font-size:16px}.u2gs small,.u2gs thead th{color:var(--mute)}.u2gs tr.on th{color:var(--red)}
 .u2bar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0}.u2bar label{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700}.u2bar input,.u2ck input{width:20px;height:20px}

@@ -1745,7 +1745,7 @@ body.dark .pf2{background:linear-gradient(165deg,var(--rk4,#C2410C40) 0%,var(--c
 .gift b{font-size:15px;color:var(--head)}.gift small{font-size:11.5px;color:var(--mute);font-weight:600;line-height:1.3}
 .gtag{margin-top:4px;font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:99px;background:var(--track);color:var(--mute)}
 .gift.got{border:1.5px solid #9BE3B5;background:linear-gradient(180deg,var(--green-l),var(--card))}
-.gift.got .gbx{filter:none;animation:gPop .5s both}.gift.got .gtag{background:var(--green);color:#fff}
+.gift.got .gbx{filter:none;animation:gPop .5s both}.gift.got .gtag{background:#12833D;color:#fff}
 /* Multi-Level (02.12.2026): a gift got shows its 3D picture, with no circle (General English 3 keeps its emoji); every box is as tall as a
    picture; "Keyingi sovg‘a" shows the next gift's picture in the line. A picture that cannot load shows its emoji at about the old size */
 .gift .gbx.gpic{height:44px;display:flex;align-items:center;justify-content:center}
@@ -1770,14 +1770,15 @@ body.dark .pf2{background:linear-gradient(165deg,var(--rk4,#C2410C40) 0%,var(--c
 .lchart .cbl{fill:var(--mute);font:800 13px Onest,sans-serif}
 .lchart .cln{fill:none;stroke:var(--cc);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
 .lchart .cdot{fill:var(--card);stroke:var(--cc);stroke-width:2.5}
-.lchart .cval{fill:var(--cc);font:800 16px Onest,sans-serif}
+.lchart .cval{fill:var(--head);font:800 16px Onest,sans-serif;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
+@supports (color:color-mix(in srgb,#000 50%,#fff)){.lchart .cval{fill:color-mix(in srgb,var(--cc) 55%,var(--head))}}
 @media (max-width:600px){.lchart .ctx{font-size:21px}.lchart .cbl{font-size:19px}.lchart .cval{font-size:23px}}
 .skl{display:grid;gap:10px}
 .skr{display:grid;grid-template-columns:minmax(90px,130px) 1fr 46px;gap:10px;align-items:center}
 .skr span{font-weight:700;color:var(--head);font-size:14px}.skr span small{display:block;color:var(--mute);font-size:11.5px;font-weight:600}
 .skb{height:12px;border-radius:99px;background:var(--track);overflow:hidden}.skb b{display:block;height:100%;border-radius:99px}
 .skr em{font-style:normal;font-weight:800;text-align:right;color:var(--head)}
-.skb b.g,.rsc.g{background:var(--green)}.skb b.y,.rsc.y{background:var(--amber)}.skb b.r,.rsc.r{background:var(--red)}
+.skb b.g{background:var(--green)}.skb b.y{background:var(--amber)}.skb b.r,.rsc.r{background:var(--red)}.rsc.g{background:#12833D}.rsc.y{background:#A85B00}
 .heatw{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .heatl{display:grid;grid-template-rows:repeat(7,14px);gap:3px;font-size:10.5px;font-weight:700;color:var(--mute);line-height:14px}
 .heat{display:flex;gap:3px}.heat span{display:grid;grid-template-rows:repeat(7,14px);gap:3px}
@@ -1824,8 +1825,10 @@ body.dark .pf2{background:linear-gradient(165deg,var(--rk4,#C2410C40) 0%,var(--c
 .gbtn{display:grid;gap:8px;margin-top:14px}
 /* teacher: student list activity column */
 .srow.rsrow.wact{grid-template-columns:24px 46px minmax(150px,1.4fr) .8fr .8fr .7fr 1.15fr auto}
+.srow .sn{min-width:0}.srow .sn b,.srow .sn small{overflow-wrap:anywhere}
+@media (min-width:761px) and (max-width:880px){.srow.rsrow.wact{grid-template-columns:24px 46px minmax(150px,1.4fr) .8fr .8fr .7fr 1.15fr}.srow.rsrow.wact .sbtns{grid-column:3/-1}}
 .sact b{white-space:nowrap}.sact .tdy{color:var(--red)}
-.pc{font-weight:800}.pc.g{color:var(--green)}.pc.y{color:var(--amber)}.pc.r{color:var(--red)}
+.pc{font-weight:800}.pc.g{color:#12833D}.pc.y{color:#A85B00}.pc.r{color:var(--red)}body.dark .pc.g{color:var(--green)}body.dark .pc.y{color:var(--amber)}body.dark .pc.r{color:#FF8A93}
 @media (max-width:760px){.srow.rsrow.wact{grid-template-columns:24px 46px 1fr auto;grid-template-areas:"c a n b" "c p1 p2 p3" "c x x x"}.srow.rsrow.wact .sact{grid-area:x}}
 /* teacher: activity tab */
 .dbars{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:4px}
@@ -2151,10 +2154,10 @@ html.shot-on{overflow:hidden}
   background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.42));transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
 .lgln.me .lgtrl{background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.72))}
 /* the name and km beside the runner, on the side with room; shown when the runner has arrived (.in) */
-.lgtg{position:absolute;top:50%;z-index:3;display:flex;flex-direction:column;gap:1px;line-height:1.15;opacity:0;transition:opacity .35s ease,left 1.2s cubic-bezier(.2,.8,.2,1)}
+.lgtg{padding:3px 8px;border-radius:10px;background:rgba(26,16,20,.62);position:absolute;top:50%;z-index:3;display:flex;flex-direction:column;gap:1px;line-height:1.15;opacity:0;transition:opacity .35s ease,left 1.2s cubic-bezier(.2,.8,.2,1)}
 .lgln.in .lgtg{opacity:1}
 .lgtg b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
-.lgtg i{font-style:normal;font-size:12px;font-weight:800;color:rgba(255,255,255,.92);white-space:nowrap}
+.lgtg i{font-style:normal;font-size:12px;font-weight:800;color:#fff;white-space:nowrap}
 .lgtg em{font-style:normal;display:inline-block;padding:1px 9px;border-radius:99px;background:#fff;color:var(--t2);font-size:11.5px;font-weight:900;text-shadow:none}
 .lgtg.r{left:calc(var(--a) + var(--x)*(100% - var(--b)) + var(--rs) + 8px);transform:translateY(-50%);max-width:calc((100% - var(--b))*(1 - var(--x)) - 4px)}
 .lgtg.l{left:calc(var(--a) + var(--x)*(100% - var(--b)) - 8px);transform:translate(-100%,-50%);align-items:flex-end;text-align:right;max-width:calc(var(--x)*(100% - var(--b)) - 12px)}
@@ -2201,9 +2204,9 @@ html.shot-on{overflow:hidden}
 .lglast-me{margin:12px 0 0;padding:10px 12px;border-radius:12px;text-align:center;font-size:14px;font-weight:800;color:var(--head);background:#FFF3D1;background:color-mix(in srgb,#FFD45E 26%,var(--card))}
 .lgmv{display:block;margin-top:8px;font-size:12.5px;font-weight:800}.lgmv.up{color:var(--green)}.lgmv.dn{color:#C2410C}
 /* medals: the winners' cards and the list's race numbers (1-3) */
-.lgl-md.m1,.lg2 .lgn.m1{background:linear-gradient(180deg,#FFDB80,#E39B00);color:#fff}
+.lgl-md.m1,.lg2 .lgn.m1{background:linear-gradient(180deg,#FFDB80,#E39B00);color:#4A2E00}
 .lgl-md.m2,.lg2 .lgn.m2{background:linear-gradient(180deg,#F1F4F9,#9AA5B8);color:#26304A}
-.lgl-md.m3,.lg2 .lgn.m3{background:linear-gradient(180deg,#FFB582,#C4602A);color:#fff}
+.lgl-md.m3,.lg2 .lgn.m3{background:linear-gradient(180deg,#FFB582,#D9743C);color:#3D1600}
 .lg2-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 16px 8px;border-bottom:1px solid var(--line)}
 .lg2-h b{font-size:15.5px;color:var(--head)}.lg2-h small{color:var(--mute);font-weight:700;font-size:12.5px;white-space:nowrap}
 .lg2 .lgr{grid-template-columns:34px auto 1fr auto;gap:12px;padding:10px 16px}
@@ -2244,7 +2247,7 @@ body.dark .lgmv.dn{color:#FDBA74}
 body.dark .dw-r{background:linear-gradient(100deg,#C94F2F,#A0331A)}
 @media (max-width:600px){.lgrc .lgseg{width:100%}.lgseg button{flex:1;min-width:0}
   .lgrc{border-radius:20px}.lgrc-h{padding:14px 14px 8px}.lgrc-t b{font-size:19px}.lgrc-t small{font-size:12.5px}.lgrc-new{margin:0 14px 10px;font-size:14px}
-  .lgtr{--a:44px;--rs:30px;--b:98px;--lh:46px}.lgtr.cp{--pt:24px}.lgtr:after{right:8px;width:12px;background-size:6px 6px}.lgln-n{font-size:18px}
+  .lgtr{--a:44px;--rs:30px;--b:98px;--lh:46px}.lgtr.cp{--pt:24px}.lgtr:after{right:8px;width:12px;background-size:6px 6px}.lgln-n{font-size:19px}
   .lgtg b{font-size:12.5px}.lgtg i{font-size:11.5px}.lgcp-k{margin:0 14px 12px;font-size:12px}
   .lgme{grid-template-columns:auto 1fr;gap:12px;padding:14px}.lgme-go{grid-column:1/-1;width:100%}.lgme-pl{width:72px;height:68px}.lgme-pl b{font-size:25px}.lgme p{font-size:14.5px}
   .lglast{padding:12px}.lglast-g{gap:6px}.lgl{padding:12px 4px 9px}.lgl b{font-size:12.5px}
@@ -2359,7 +2362,7 @@ body.bxfsf .bx-fsx{display:flex}
 .gajt th,.gajt td{border-bottom:1px solid var(--line);padding:6px;text-align:center;white-space:nowrap}.gajt tbody th{text-align:left;position:sticky;left:0;background:var(--card)}
 .gath{border:0;background:none;font:inherit;font-weight:800;color:var(--head);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;display:block}.gath.on{color:var(--red)}
 .gajt thead small{color:var(--mute);font-weight:600}.gac{border:0;border-radius:8px;padding:5px 7px;font:inherit;font-weight:800;cursor:pointer;color:#fff;min-width:46px}
-.gac.g{background:#159947}.gac.y{background:#D98A00}.gac.r{background:#E3101F}.gac small{font-size:10px;margin-left:3px;opacity:.85}.gan{color:var(--mute)}
+.gac.g{background:#12833D}.gac.y{background:#A85B00}.gac.r{background:#D40E1C}.gac small{font-size:10px;margin-left:3px}.gan{color:var(--mute)}
 .gajn{font-size:12.5px;margin:8px 2px 0}.lnk{border:0;background:none;font:inherit;font-weight:800;color:var(--head);cursor:pointer;padding:0;text-align:left}
 .gajr{padding:8px 12px 2px;border-bottom:1px solid var(--line)}.gajr:last-child{border-bottom:0}.gajr .rrow{padding-left:0;padding-right:0}.gajr>small{display:block;margin:-4px 0 6px}
 .gano{display:flex;flex-wrap:wrap;gap:8px 14px;padding:12px 14px}.gano .lnk{font-weight:700;color:var(--mute)}
@@ -2771,6 +2774,8 @@ body.dark :where(a,button,input,select,textarea,summary,[tabindex],[role=button]
 .hx-kick{color:#FF5C68}
 body:not(.dark) .stnav a.on span{color:#B30C18}
 body.dark .stnav a.on span{color:#FF8A93}
+body.dark .tcard .tgo{color:#FF8A93}body.dark .tcard.fin .tgo{color:#5AD18F}   /* 23.12.2026: «Boshlash», «Davom etish», «O‘ynash» on the dark cards of the home (3.4 : 1 before) */
+body.dark :is(.dw-d.td small,.wk.td small,.dw-n small.dn,.dsk-tr.dn,.tls-n b.dn,.tlr em.dn,.dx-go,.tl-ai,.tl-empty a,.lgme p b,.lrk.here .lrk-s,.lrk.here .lrk-t){color:#FF8A93}
 body:not(.dark) .lrk.here .lrk-s,body:not(.dark) .lrk.here .lrk-t{color:#B30C18}
 .gtag{color:#4B5563}
 body.dark .gtag{color:#C7CDD6}
@@ -2822,7 +2827,6 @@ html:has(body.dark){background:#0A0E14}
 /* dark look: the chosen chip or tab was as dark as the page behind it; now as .ttabs (23.12.2026) */
 body.dark :is(.gchip,.gav button).on{background:var(--solid);border-color:var(--solid)}
 body.dark .thtags .thn{background:var(--solid)}
-body.dark .rsc.y{color:#141B2D}
 /* Tahlil: question types */
 #app .mbts{margin-top:14px}
 #app .mbts .tlp-r{grid-template-columns:minmax(180px,340px) 1fr 58px}

@@ -3,14 +3,15 @@
    own server function `tgbot` (supabase/functions/tgbot) and changes nothing else on the page.
    1) Ustoz paneli → Sozlamalar gets one full-width card at the end of the settings:
       - the teacher's own Telegram (connect it inside the Mini App, a test report, disconnect) and who the bot can reach in each group;
-      - six parts: Eslatma (a reminder to the ticked students), E’lon (a text, a photo or a voice note to whole groups), AI (the AI checks
+      - seven parts: Eslatma (a reminder to the ticked students), E’lon (a text, a photo or a voice note to whole groups), AI (the AI checks
         of the last 7 days and his mark: confirm, his own score, a comment, a voice note), Mocklar (the last 24 hours, «Tabriklash»),
+        Kun savoli (23.12.2026: one small question a day in a class's own Telegram group; each group is connected, switched on and timed here, all OFF at first),
         Sozlash (every switch, the hours, the daily limit, the texts, «Namunalar»), Jurnal (the last 60 messages).
    2) Inside Telegram (a web_app button of @edunest_sefr_bot) a page over the platform, checked by Telegram's signed launch data, never
       the teacher password: ?tb=me the student's own messages (switches, a daily message) · ?tb=w today's 5 words ·
       ?tb=ai[&p=N] the teacher's AI checks · ?tb=q the teacher's quick view (today, who is away, one student, one group).
       The teacher opening ?tb=me or ?tb=w sees a sample; a student opening ?tb=ai or ?tb=q sees «only for the teacher».
-   The teacher's buttons ?tb=rem|ann|ai|mocks|set|log open a part of the card (after he signs in it goes to Sozlamalar by itself).
+   The teacher's buttons ?tb=rem|ann|ai|mocks|kun|set|log open a part of the card (after he signs in it goes to Sozlamalar by itself).
    Voice notes are recorded here (3 minutes at most); Chrome's WebM is repacked as OGG (the same Opus sound, nothing re-encoded) so
    that Telegram shows it as a voice message. Cheap: it watches the page only while the address is a teacher page or such a link waits. */
 (function () {
@@ -55,21 +56,27 @@
     gone: 'Telegram akkaunti o‘chirilgan', busy: 'Telegram band edi', net: 'aloqa xatosi', err: 'Telegram xatosi', old: '12 soatdan eskirgan',
     off: 'o‘chirilgan', noteacher: 'Telegram’ingiz ulanmagan', today: 'bugun platformaga kirgan', voice: 'matn bordi, ovozli izoh bormadi',
     wait: 'ertalab yuboriladi (tinch soat)', sending: 'yuborilmoqda', stuoff: 'o‘quvchi o‘zi o‘chirgan', empty: 'bo‘sh', nothing: 'yuboradigan narsa yo‘q',
-    past: 'muddati o‘tgan', hidden: 'ko‘rsatilmaydi', done: 'allaqachon yuborilgan' };
+    past: 'muddati o‘tgan', hidden: 'ko‘rsatilmaydi', done: 'allaqachon yuborilgan', nogrp: 'bot guruhda yo‘q', mute: 'bot guruhda yoza olmaydi',
+    kpage: 'savollar sahifasi ochilmadi' };
   const KIND = { s1: 'Mock natijasi → o‘quvchiga', t2: 'Mock xabari → sizga', t1: 'Kechki hisobot → sizga', rem: 'Eslatma', cong: 'Tabrik',
     hello: 'Ulanish xabari → sizga', test: 'Sinov hisoboti → sizga', s2: 'AI natijasi → o‘quvchiga', t4: 'AI tekshiruvi → sizga',
     mk: 'Bahoyingiz → o‘quvchiga', ann: 'E’lon', smp: 'Namunalar → sizga', day: 'Kunlik xabar → o‘quvchiga', s6: 'Yutuq → o‘quvchiga',
     s7: 'Yakshanba kartasi → o‘quvchiga', t7: 'Guruh hisoboti → sizga', t10g: 'Yangi mehmon → sizga',
-    t10e: 'Mehmon muddati → sizga', t10p: 'Rasm tasdig‘i → sizga' };
+    t10e: 'Mehmon muddati → sizga', t10p: 'Rasm tasdig‘i → sizga', kun: 'Kun savoli → guruhga', kunt: 'Kun savoli namunasi → sizga' };
   const E = { 'wrong teacher key': 'Ustoz paroli o‘zgargan. Chiqib, qayta kiring.', quiet: 'Hozir tinch soat: o‘quvchilarga xabar yuborilmaydi.',
     none: 'Hech kim tanlanmagan', 'no bot': 'Mini App boti ulanmagan', noteacher: 'Avval Telegram’ingizni ulang',
     init: 'Telegram ma’lumotini tekshirib bo‘lmadi. Sahifani yopib, @edunest_sefr_bot dagi tugma bilan qayta oching.',
     done: 'Bu allaqachon yuborilgan', bad: 'Topilmadi', server: 'Serverda xatolik. Birozdan keyin qayta urining.',
     empty: 'Avval matn, rasm yoki ovoz qo‘shing', long: 'Matn juda uzun', big: 'Rasm yoki ovoz juda katta',
-    hidden: 'Bu tekshiruv ko‘rsatilmaydi', 'unknown action': 'Bu amal hozircha ishlamaydi' };
+    hidden: 'Bu tekshiruv ko‘rsatilmaydi', 'unknown action': 'Bu amal hozircha ishlamaydi',
+    kinvite: 'Bu taklif havolasi. Guruhdagi biror xabarning havolasi kerak («Copy Link»).', klink: 'Bu xabar havolasi emas. U shunday ko‘rinadi: https://t.me/c/1234567890/25',
+    knobot: 'Bot bu guruhda yo‘q. Avval 1-qadamdagi tugma bilan botni guruhga qo‘shing.', kchannel: 'Bu kanal. Telegram guruhi kerak.',
+    kmute: 'Bu guruhda faqat adminlar yozadi, bot yoza olmaydi. Botni guruhda admin qiling.', ktaken: 'Bu Telegram guruhi boshqa guruhga ulangan',
+    knotyours: 'Siz bu Telegram guruhida yo‘qsiz. O‘z guruhingizdagi xabar havolasini qo‘ying.', kquiet: 'Bu tinch soat: boshqa soatni tanlang',
+    knolink: 'Avval Telegram guruhini ulang', kpage: 'Savollar sahifasi ochilmadi. Birozdan keyin qayta urining.' };
   const err = j => (!j ? 'Internet yo‘q yoki javob kelmadi. Qayta urining.' : E[j.error] || WHY[j.error] || 'Bo‘lmadi. Qayta urining.');
 
-  const TABS = [['rem', 'Eslatma'], ['ann', 'E’lon'], ['ai', 'AI'], ['mocks', 'Mocklar'], ['set', 'Sozlash'], ['log', 'Jurnal']];
+  const TABS = [['rem', 'Eslatma'], ['ann', 'E’lon'], ['ai', 'AI'], ['mocks', 'Mocklar'], ['kun', 'Kun savoli'], ['set', 'Sozlash'], ['log', 'Jurnal']];
   const PAGES = { me: '⚙️ Xabarlarim', w: '📖 Bugungi so‘zlar', ai: '📝 AI tekshiruvlari', q: '⚡ Tezkor ko‘rinish' };
   const ML = ['SHARKS', 'FARMERS'];           // = ML_GROUPS in tgbot/logic.ts
   const CN = [['task', 'Topshiriq'], ['fluency', 'Ravonlik'], ['grammar', 'Grammatika'], ['vocabulary', 'Lug‘at'], ['organisation', 'Bog‘lanish'],
@@ -200,7 +207,7 @@
       'bir marta kirsin. Shundan keyin bot ularga yoza oladi.</p></div>';
   }
   const quietNote = () => (S.quiet ? `<p class="lerr">🌙 Hozir tinch soat (${pad(S.cfg.quiet[0])}:00–${pad(S.cfg.quiet[1])}:00): o‘quvchilarga xabar yuborilmaydi.</p>` : '');
-  const pane = () => (tab === 'ann' ? paneAnn() : tab === 'ai' ? '<div id="tbAV"></div>' : tab === 'mocks' ? paneMocks() : tab === 'set' ? paneSet() : tab === 'log' ? paneLog() : paneRem());
+  const pane = () => (tab === 'ann' ? paneAnn() : tab === 'ai' ? '<div id="tbAV"></div>' : tab === 'mocks' ? paneMocks() : tab === 'kun' ? paneKun() : tab === 'set' ? paneSet() : tab === 'log' ? paneLog() : paneRem());
   function drawPane() { const p = $id('tbPane'); if (!p) return; keepFocus(p, () => { p.innerHTML = pane(); }); bindPane(); }
   function bindPane() {
     const all = sel => document.querySelectorAll('#tbPane ' + sel);
@@ -215,6 +222,7 @@
     } else if (tab === 'ann') annBind(all);
     else if (tab === 'ai') { if (!AVC.V.c) AVC.V.list = S.ai || []; AVC.draw(); }
     else if (tab === 'mocks') all('[data-tbcg]').forEach(b => { b.onclick = () => cong(b.dataset.tbcg); });
+    else if (tab === 'kun') kunBind(all);
     else if (tab === 'set') setBind(all);
   }
 
@@ -560,6 +568,94 @@
     else say(err(j));
     if (tab === 'set') drawPane();
     load();
+  }
+
+  /* ---------- Kun savoli: one small question a day in a class's own Telegram group (tgbot/tkun.ts) ---------- */
+  let KN = null, kFail, kBusy = false;                        // the server's answer · its error (undefined: not asked yet) · a request is on its way
+  const KL = { g: '', link: '', found: null, err: '' };       // connecting: whose form is open, the link he pasted, the group that was found
+  const kSeen = new Set();                                    // the groups whose next question is open to read
+  const kDay = d => (d === today() ? 'bugun' : d === iso(Date.now() + 864e5).slice(0, 10) ? 'ertaga' : dm(d));
+  const kQuiet = h => { const [a, b] = KN.quiet; return a === b ? false : a < b ? h >= a && h < b : h >= a || h < b; };   // = isQuiet in tgbot/logic.ts
+  const kErr = j => (j && j.error === 'ktaken' && j.by ? `Bu Telegram guruhi ${j.by} ga ulangan` : err(j));
+  const tgHtml = t => String(t || '').replace(/\n*(<\/?blockquote>)\n*/g, '$1').split(/(<\/?(?:b|i|u|blockquote)>)/)    // the message as Telegram shows it: these four tags, all else is text
+    .map((x, i) => (i % 2 ? x : esc(x.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')))).join('');
+  async function kunDo(action, b) {
+    if (kBusy) return null;
+    kBusy = true;
+    if (tab === 'kun') drawPane();
+    const j = await post(Object.assign({ action }, b));
+    kBusy = false;
+    if (j && j.ok && j.groups) { KN = j; kFail = undefined; } else if (!KN) kFail = err(j);
+    if (tab === 'kun') drawPane();
+    return j;
+  }
+  function paneKun() {
+    const top = '<p><b>Har kuni bitta kichik savol.</b> Bot uni rasmi bilan guruhning o‘z Telegram guruhiga yozadi. Tugmasi savol sahifasini ochadi, javob o‘sha yerda tekshiriladi. Hech kimning ismi yozilmaydi.</p>' +
+      '<p class="muted" lang="en">One small question a day with a picture, posted by the bot in the class’s own Telegram group. Everything is off until you switch it on.</p>';
+    if (!KN) return top + (kFail === undefined ? LOADING : `<p class="lerr">${esc(kFail)}</p><div class="tb-row"><button class="btn ghost" id="tbKRe">Qayta urinish</button></div>`);
+    let h = top;
+    if (!KN.page) h += '<p class="lerr">Savollar sahifasi hozir ochilmayapti. U ochilguncha bot guruhlarga hech narsa yozmaydi.</p>';
+    if (!KN.on) h += '<p class="lerr">«Avtomatik xabarlar» o‘chirilgan («Sozlash» bo‘limida): kun savoli ham yuborilmaydi.</p>';
+    if (!KN.join) h += '<p class="lerr">Bot hozir guruhlarga qo‘shilmaydi. Telegram’da @BotFather → /setjoingroups → bot → «Enable».</p>';
+    return h + KN.groups.map(kunBox).join('') +
+      `<p class="muted">Hamma guruhga bir xil savol boradi: saytdagi bugungi savol. ${+KN.total || 30} tasi tugagach, boshidan boshlanadi. Tinch soatlarda (${pad(KN.quiet[0])}:00–${pad(KN.quiet[1])}:00) yuborilmaydi.</p>`;
+  }
+  function kunBox(r) {
+    const d = kBusy ? ' disabled' : '', L = r.last, a = `<div class="tb-box tbk" data-kg="${esc(r.g)}"><div class="tbk-h"><b>${esc(r.g)}</b> <small>${esc(r.t)}</small>` +
+      (r.linked ? `<span class="tbk-s${r.on ? ' on' : ''}">${r.on ? '✓ yoqilgan' : 'o‘chirilgan'}</span>` : '') + '</div>';
+    if (!r.linked) return a + (KL.g === r.g ? kunForm(r, d) : `<div class="tb-row"><button class="btn ghost" data-kl="${esc(r.g)}"${d}>🔗 Telegram guruhini ulash</button></div>`) + '</div>';
+    const hs = Array.from({ length: 24 }, (_, i) => i).filter(x => x === r.h || !kQuiet(x)), bad = kQuiet(r.h);
+    let h = a + `<p>Telegram guruhi: <b>${esc(r.title || 'nomsiz')}</b> · <button class="lnk" data-kx="${esc(r.g)}"${d}>Uzish</button></p>` +
+      `<label class="tb-ck"><input type="checkbox" data-kon="${esc(r.g)}"${r.on ? ' checked' : ''}${d}><span>Har kuni yuborilsin, soat <select class="tb-sel" data-kh="${esc(r.g)}" aria-label="${esc(r.g)}: soat"${d}>` +
+      hs.map(x => `<option value="${x}"${x === r.h ? ' selected' : ''}>${pad(x)}:00</option>`).join('') + '</select></span></label>';
+    if (bad) h += '<p class="lerr">Bu soat endi tinch soatga to‘g‘ri keladi, savol yuborilmaydi. Boshqa soatni tanlang.</p>';
+    if (r.next && KN.on && KN.page) h += `<p>Keyingi savol: <b>${kDay(r.next.day)} ${pad(r.next.h)}:00</b></p>`;
+    if (L) h += `<p class="muted">Oxirgisi: ${when(L.at)} · ${L.ok ? '<span class="tb-g">✓ yuborildi</span>' : esc(L.err ? WHY[L.err] || L.err : '…')}</p>`;
+    if (r.q) h += `<details class="tb-det" data-kq="${esc(r.g)}"${kSeen.has(r.g) ? ' open' : ''}><summary>${r.next ? 'Keyingi' : 'Bugungi'} savolni o‘qish</summary><div class="tb-prev">${r.q.pic ? `<img class="tbk-pic" src="${esc(r.q.pic)}" alt="${esc(r.q.title)}" width="900" height="900" loading="lazy">` : ''}${tgHtml(r.q.text)}<span class="tb-fake">✍️ Javob berish</span></div>` +
+      `<div class="tb-row"><button class="btn ghost" data-kt="${esc(r.g)}"${d}>📨 Menga namuna yuborish</button></div></details>`;
+    return h + '</div>';
+  }
+  function kunForm(r, d) {   // the bot never hears which groups it is in (its webhook is the Mini App's): a message link says which one
+    const bot = esc(KN.bot || S.bot || 'edunest_sefr_bot');
+    if (KL.found) return `<p>Topildi: <b>${esc(KL.found.title)}</b>${KL.found.n ? ' · ' + (+KL.found.n) + ' a’zo' : ''}. ${esc(r.g)} guruhining savollari shu yerga yozilsinmi?</p>` +
+      `<div class="tb-row"><button class="btn red" id="tbKYes"${d}>Ha, shu guruh</button><button class="btn ghost" id="tbKNo"${d}>Yo‘q, boshqasi</button></div>`;
+    return `<ol class="tb-ol"><li>Botni ${esc(r.g)} ning Telegram guruhiga qo‘shing: <a href="https://t.me/${bot}?startgroup=true" id="tbKAdd" target="_blank" rel="noopener"><b>➕ @${bot} ni qo‘shish</b></a></li>` +
+      '<li>O‘sha guruhdagi istalgan xabarni bosib turing va <b>«Copy Link»</b> (havolani nusxalash) ni tanlang.</li>' +
+      '<li>Havolani shu yerga qo‘ying:</li></ol>' +
+      `<div class="tb-row"><input class="tb-in tbk-in" id="tbKLink" type="url" inputmode="url" autocomplete="off" placeholder="https://t.me/c/…" aria-label="Xabar havolasi" value="${esc(KL.link)}"${d}>` +
+      `<button class="btn red" id="tbKFind"${d}>${kBusy ? 'Tekshirilmoqda…' : 'Tekshirish'}</button><button class="lnk" id="tbKStop"${d}>Bekor qilish</button></div>` +
+      (KL.err ? `<p class="lerr" role="alert">${esc(KL.err)}</p>` : '') +
+      '<p class="muted">«Copy Link» yo‘qmi? Guruh sozlamalarida «Chat history for new members» ni «Visible» qiling, keyin yana urinib ko‘ring.</p>';
+  }
+  function kunBind(all) {
+    if (!KN && kFail === undefined && !kBusy) { kunDo('kun'); return; }
+    on('tbKRe', () => { kFail = undefined; drawPane(); });
+    const G = g => KN.groups.find(x => x.g === g), form = o => { Object.assign(KL, { g: '', link: '', found: null, err: '' }, o); drawPane(); };
+    all('[data-kl]').forEach(b => { b.onclick = () => { form({ g: b.dataset.kl }); const e = $id('tbKLink'); if (e) e.focus({ preventScroll: true }); }; });
+    all('[data-kq]').forEach(x => { x.ontoggle = () => { if (x.open) kSeen.add(x.dataset.kq); else kSeen.delete(x.dataset.kq); }; });
+    all('[data-kh]').forEach(x => { x.onchange = async () => { const j = await kunDo('kunset', { g: x.dataset.kh, h: +x.value }); say(j && j.ok ? 'Saqlandi' : kErr(j)); }; });
+    all('[data-kon]').forEach(x => { x.onchange = () => {
+      const r = G(x.dataset.kon), yes = x.checked;
+      const go = async () => { const j = await kunDo('kunset', { g: r.g, on: yes }), z = j && j.ok && G(r.g); say(!z ? kErr(j) : !yes ? 'O‘chirildi' : z.next && KN.on && KN.page ? `Yoqildi. Birinchi savol: ${kDay(z.next.day)} ${pad(z.next.h)}:00` : 'Yoqildi'); };
+      if (!yes) { go(); return; }
+      x.checked = false;   // it is on only after his «Yoqish»
+      ask(`<h3>${esc(r.g)}: har kuni bitta savol yozilsinmi?</h3><p class="muted" style="margin-top:6px">Telegram guruhi: ${esc(r.title)}. Har kuni soat ${pad(r.h)}:00 da. Istalgan payt o‘chirasiz.</p>`, 'Yoqish', go);
+    }; });
+    all('[data-kx]').forEach(b => { b.onclick = () => { const r = G(b.dataset.kx);
+      ask(`<h3>${esc(r.g)}: Telegram guruhi uzilsinmi?</h3><p class="muted" style="margin-top:6px">Kun savoli bu guruhga yozilmay qo‘yadi. Keyin yana ulash mumkin.</p>`, 'Uzish', async () => {
+        const j = await kunDo('kuncut', { g: r.g }); say(j && j.ok ? 'Uzildi' : kErr(j)); }); }; });
+    all('.tbk-pic').forEach(i => { i.onerror = () => { const t = document.createElement('b'); t.textContent = i.alt; i.replaceWith(t, '\n'); }; });   // no picture there: its title
+    all('[data-kt]').forEach(b => { b.onclick = async () => { const j = await kunDo('kuntest', { g: b.dataset.kt, q: (G(b.dataset.kt).q || {}).q }); say(j && j.ok ? (j.sent ? 'Namuna Telegram’ingizga yuborildi' : 'Yuborilmadi: ' + (WHY[j.why] || j.why)) : kErr(j)); }; });
+    on('tbKStop', () => form()); on('tbKNo', () => form({ g: KL.g }));
+    const e = $id('tbKLink'), W = window.Telegram && window.Telegram.WebApp, add = $id('tbKAdd');
+    if (e) { e.oninput = () => { KL.link = e.value; }; e.onkeydown = k => { if (k.key === 'Enter') { k.preventDefault(); $id('tbKFind').click(); } }; }
+    if (add && initData() && W && W.openTelegramLink) add.onclick = k => { k.preventDefault(); W.openTelegramLink(add.href); };   // inside Telegram: its own group list
+    const link = async yes => {
+      const g = KL.g, j = await kunDo('kunlink', yes ? { g, link: KL.link, yes: true } : { g, link: KL.link });
+      if (KL.g !== g) return;
+      if (j && j.ok && yes) { say('Ulandi. Endi soatini tanlab, yoqing'); form(); } else form({ g, link: KL.link, found: j && j.ok ? j.found : null, err: j && j.ok ? '' : kErr(j) });
+    };
+    on('tbKFind', () => link(false)); on('tbKYes', () => link(true));
   }
 
   /* ---------- Jurnal ---------- */
@@ -1088,11 +1184,14 @@
       '.tb-ol{margin:6px 0 4px 20px;padding:0}.tb-ol li{margin:4px 0}',
       '.tb-reach{font-size:14.5px;color:var(--head);display:grid;gap:4px;margin-top:6px}',
       '.tb-who{font-size:14px;margin:6px 0 4px}.tb-who p{margin:6px 0;color:var(--head)}',
-      '.tb-seg{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;width:100%;margin:14px 0 12px;box-sizing:border-box}.tb-seg button{padding:9px 4px;min-width:0}',
-      '@media(max-width:600px){.tb-seg{grid-template-columns:repeat(3,1fr)}}',
+      '.tb-seg{display:flex;flex-wrap:wrap;gap:4px;width:100%;margin:14px 0 12px;box-sizing:border-box}.tb-seg button{flex:1 1 12%;padding:9px 4px;min-width:0;white-space:nowrap}',
+      '@media(max-width:600px){.tb-seg button{flex-basis:22%}}',
       '.tb-ch,.tb-tone{margin:8px 0}',
       '.tb-prev{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14.5px;color:var(--head);white-space:pre-wrap;margin:8px 0;text-align:left;overflow-wrap:anywhere}',
       '.tb-fake{display:block;margin-top:8px;text-align:center;border-radius:8px;padding:7px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:13.5px;white-space:normal}',
+      '.tb-prev blockquote{margin:8px 0;padding:4px 0 4px 10px;border-left:3px solid var(--line)}',
+      '.tbk-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.tbk-h b{font-size:16.5px;color:var(--head)}.tbk-h small{color:var(--mute);font-weight:600;font-size:13.5px}',
+      '.tbk-s{margin-left:auto;font-size:13px;font-weight:700;color:var(--mute)}.tbk-s.on{color:var(--green)}.tbk .tb-ol a{color:var(--head)}.tbk .lnk{font-weight:600;color:var(--mute);text-decoration:underline;text-underline-offset:3px;min-height:40px}.tbk-in{flex:1 1 220px;min-width:0}.tbk-pic{display:block;width:100%;max-width:340px;height:auto;border-radius:10px;margin:0 0 8px}',
       '.tb-list{max-height:360px;overflow-y:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}',
       '.tb-li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14.5px}.tb-li:last-child{border-bottom:0}',
       'label.tb-li{cursor:pointer}.tb-li.off{opacity:.55;cursor:default}',

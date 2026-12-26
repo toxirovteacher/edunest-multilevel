@@ -638,13 +638,20 @@ async function tgFlow(mode,box){
 function tgLinkModal(){modal(`<h3>Telegram’ni ulang</h3><p class="muted" style="margin:6px 0 12px">Shunda saytga parolsiz, Telegram orqali bir bosishda kirasiz.</p><div id="tgLinkBox"></div>`,[{t:'Yopish',f:()=>(ui.tgStop=true)}]);tgFlow('link',$('#tgLinkBox'))}
 function keepKey(k){if(!k)return;store(ST+'k',k);store('edunest_booster_p1:code',String(k).toUpperCase())}
 function dropKey(){store(ST+'k',null);store('edunest_booster_p1:code',null);store('edunest_booster_p1:session',null);store('edunest_booster_p1:back',null)}
+/* 26.12.2026 (his "film in all platforms when a student signs in for the first time"): no finished work yet = no step done on the map,
+   no result, no Booster test, no km for work (gifts for days do not count) */
+const noWork=j=>!Object.values(j.progress||{}).includes('done')&&!(j.res||[]).length&&!Object.keys((j.booster||{}).tests||{}).length
+  &&!(+(j.xp||{}).A>0)&&!(+(j.xp||{}).B>0);
 function enter(j,isGuest){
   P=j;U={role:'student',id:j.uid,t:j.t,guest:j.student.type==='guest'};keepKey(j.k);
   store(ST+'session',JSON.stringify(U));store(ST+'p:'+j.uid,JSON.stringify(j));lastFetch=0;   /* load again at once, so today counts (Telegram login) */
-  enterApp();go('#/me',true);
-  if(isGuest){const days=Math.max(1,Math.round((+String(j.t).split('.')[0]-Date.now())/864e5));
+  /* the opening film (intro/edunest-intro.js, one file for all three sites) plays once, before the home opens; home() runs once, always */
+  const home=()=>{enterApp();go('#/me',true);if(isGuest)hello(j)};
+  if(window.EdunestIntro&&EdunestIntro.signedIn)EdunestIntro.signedIn({id:j.uid,fresh:noWork(j),then:home});else home();
+}
+function hello(j){const days=Math.max(1,Math.round((+String(j.t).split('.')[0]-Date.now())/864e5));
     modal(`<div style="text-align:center"><div style="font-size:48px">👋</div><h3>Xush kelibsiz, ${esc(j.student.name.split(' ')[0])}!</h3>
-    <p class="muted" style="margin-top:6px">Siz mehmon sifatida ${days} kun davomida materiallardan foydalana olasiz. Keyin yana ism, telefon va mehmon kodi bilan kirasiz.</p></div>`,[{t:'Tushunarli',cls:'red'}])}
+    <p class="muted" style="margin-top:6px">Siz mehmon sifatida ${days} kun davomida materiallardan foydalana olasiz. Keyin yana ism, telefon va mehmon kodi bilan kirasiz.</p></div>`,[{t:'Tushunarli',cls:'red'}]);
 }
 async function teacherLogin(){
   const typed=$('#inPass').value.trim();if(!typed){$('#inPass').focus();return}

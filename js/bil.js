@@ -217,7 +217,7 @@ async function decrypt(buf){
     key=k2}
   return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(20,32)},key,buf.slice(32)));
 }
-async function load(name){let r;try{r=await fetch(name+'.bin',{cache:'no-cache'})}catch(e){throw new Error('net')}if(!r.ok)throw new Error('net');return decrypt(new Uint8Array(await r.arrayBuffer()))}
+async function load(name){let r;try{r=await fetch(name+'.bin',{cache:'no-cache'})}catch(e){throw new Error('net')}if(!r.ok)throw new Error('net');let b;try{b=await r.arrayBuffer()}catch(e){throw new Error('net')}return decrypt(new Uint8Array(b))}   /* 27.12.2026: a download that breaks off half-way is 'net' too, not an ended sign-in */
 
 /* ---------- the book (one unit per page) ---------- */
 const EX=[],BY={},STEPS=[];
@@ -237,8 +237,20 @@ const key=(e,s)=>e.id+'.'+s.id;
 /* ---------- saved work (this device; one object per student for all four units) ---------- */
 const KEY=ST+'bil:'+UID;
 let S={a:{},r:{},m:{},last:null,at:{},name:''};
-let saveT;
-const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{lset(KEY,JSON.stringify(S))},200)};
+/* 27.12.2026: the four units share one saved object, and more than one lesson page can be open. So a save writes only what THIS page changed
+   (its own unit's keys that differ from SH = what was stored when it last looked) into what is stored now, and pull() takes in the rest */
+let saveT=0,SH={};const GR=['a','r','m'],mine=k=>!!BY[k.split('.')[0]],js1=v=>v===undefined?undefined:JSON.stringify(v);
+function stored(){let x=null;try{x=JSON.parse(ls(KEY)||'null')}catch(e){}return x&&typeof x==='object'&&x.a&&x.r?Object.assign({m:{},at:{},last:null,name:''},x):null}
+function shadow(){SH={last:js1(S.last),name:js1(S.name)};GR.concat('at').forEach(g=>Object.keys(S[g]).forEach(k=>{if(mine(k))SH[g+':'+k]=js1(S[g][k])}))}
+function flush(){if(!saveT)return;clearTimeout(saveT);saveT=0;const O=stored()||{a:{},r:{},m:{},last:null,at:{},name:''};
+  GR.concat('at').forEach(g=>{const K=new Set(Object.keys(S[g]).filter(mine));Object.keys(SH).forEach(k=>{if(k.startsWith(g+':'))K.add(k.slice(g.length+1))});
+    K.forEach(k=>{const v=S[g][k],j=js1(v),o=SH[g+':'+k];if(j===o||(o===undefined&&j==='{}'))return;if(j===undefined)delete O[g][k];else O[g][k]=v})});
+  if(js1(S.last)!==SH.last)O.last=S.last;if(js1(S.name)!==SH.name)O.name=S.name;lset(KEY,JSON.stringify(O));shadow()}
+function pull(){flush();const O=stored();if(O)S=O;shadow();if(V&&!V.mist)V.a=A(V.k)}
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(flush,200)};
+/* seen again (another tab, Back): the newest saved work; the open part is drawn again only when it was changed elsewhere */
+function back2(){if(!EX.length)return;const k=V&&!V.mist?V.k:'',w=()=>js1([S.a[k]||{},S.r[k]||{}]),b=w();pull();if(k){if(w()!==b)step(V.e,V.s);else tabs()}else if(!V&&at==='')unit()}
+addEventListener('pagehide',flush);addEventListener('pageshow',e=>{if(e.persisted)back2()});document.addEventListener('visibilitychange',()=>{document.hidden?flush():back2()});
 const A=k=>S.a[k]||(S.a[k]={});
 
 /* ---------- questions and checking (the book app's, unchanged) ---------- */
@@ -334,6 +346,7 @@ function play(){if(!P.tr)return;if(V)V.heard=1;if(P.bad){P.bad=false;P.want=true
   const t=now();if(t>=P.to-.2||t<P.from-.2)seek(P.from);P.want=true;unlock();if(P.ready)start();ui();loop();steps()}
 function pause(){P.want=false;if(P.ready)el.pause();if(P.clip){P.clip=null;if(P.back!=null&&P.ready)seek(P.back);P.back=null}ui()}
 function clip(a,b,btn){
+  if(P.bad){loadTrack(P.tr,P.from,P.to,P.at);P.clip=[a,b];P.btn=btn||null;P.want=true;unlock();ui();loop();return}   /* 27.12.2026: the recording did not load before: get it again, then play this piece */
   if(P.clip&&P.btn===btn&&P.want){pause();return}
   if(P.back==null)P.back=now();P.clip=[a,b];P.btn=btn||null;P.want=true;unlock();P.at=a;
   if(P.ready){el.currentTime=a;start()}ui();loop();
@@ -612,7 +625,7 @@ function tabs(){const t=$('.tabs');if(!t)return;t.innerHTML=V.e.steps.map(s=>{co
 function steps(){const st=$('#steps');if(!V||V.mist||V.s.type==='repeat'){st.hidden=true;return}st.hidden=false;
   const on={l:!!V.heard||V.mode!=='edit'||hasAny(V.s,V.a),c:V.mode!=='edit',s:V.mode==='done'};$$('[data-st]',st).forEach(x=>x.classList.toggle('on',on[x.dataset.st]))}
 function step(e,s){
-  const k=key(e,s),r=S.r[k]||{};S.at[e.id]=s.id;
+  pull();const k=key(e,s),r=S.r[k]||{};S.at[e.id]=s.id;
   V={e,s,k,a:A(k),mode:r.v||'edit',it:items(e,s),t0:Date.now()};V.g=V.mode!=='edit'?grade(e,s,V.a):null;
   tabs();
   const t=T[e.id].steps[s.id];
@@ -656,8 +669,8 @@ function paint(fresh){
       let extra='';
       if(s.clocks&&(r.r==='ok'||show))extra+=clockSVG(J.clock(x.sp.a[0]).m);
       if(say||ans||pl||extra)after(f,`<div class="fx">${say}${ans}${pl}${extra}</div>`);
-      if(s.more&&(r.r==='ok'||show))f.closest('.cell').querySelector('.cb').insertAdjacentHTML('beforeend',`<div class="fx"><span class="more">${md(s.more[+x.id])}</span></div>`);
-      if(s.figs&&(r.r==='ok'||show))f.closest('.cb').insertAdjacentHTML('beforeend',`<div class="fx"><span class="more fig">${s.figs[+x.id]}</span></div>`);
+      if(s.more&&(r.r==='ok'||show)){const c=f.closest('.cell'),h=(c&&c.querySelector('.cb'))||f.parentElement;h.insertAdjacentHTML('beforeend',`<div class="fx"><span class="more">${md(s.more[+x.id])}</span></div>`)}   /* a "Practise again" card has no .cell and no .cb */
+      if(s.figs&&(r.r==='ok'||show))(f.closest('.cb')||f.parentElement).insertAdjacentHTML('beforeend',`<div class="fx"><span class="more fig">${s.figs[+x.id]}</span></div>`);
       if(s.type==='campus'){const b=$(`[data-b="${String(V.a[x.id]||'').toUpperCase()}"]`);if(b)b.classList.add(r.r==='ok'?'ok':'no');if(show)$(`[data-b="${x.sp.a[0]}"]`).classList.add('ok')}
       const pin=$(`[data-pin="${x.id}"]`);if(pin)pin.classList.add(r.r==='ok'?'ok':'no');
       const ld=$(`[data-land="${x.id}"]`);if(ld&&r.r==='ok')ld.classList.add('ok');
@@ -687,6 +700,8 @@ function finish(){const r=S.r[V.k]||(S.r[V.k]={});r.d=1;save();tabs()}
 function check(){
   const s=V.s;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   if(!hasAny(s,V.a)){FEEL.play('warn');toast(s.type==='diff'?'Listen, then tap the words that are different.':'Listen and answer first. Then check.');return}
+  {const q=V.it.filter(x=>!x.none&&!x.set&&!x.dg),n=q.filter(x=>String(V.a[x.id]==null?'':V.a[x.id]).trim()).length;   /* 27.12.2026, as in the other exercises: the first check counts for km, so it needs at least half answered */
+    if(q.length&&(S.r[V.k]||{}).f==null&&2*n<q.length){FEEL.play('warn');toast(`Answer at least ${Math.ceil(q.length/2)} of the ${q.length} first. Then check.`);return}}
   pause();
   const g=V.g=grade(V.e,s,V.a),r=S.r[V.k]||(S.r[V.k]={});
   if(r.f==null){r.f=g.score;const bad=V.it.filter(x=>!x.none&&g.res[x.id].r!=='ok'&&canPractise(s)).map(x=>x.id);if(bad.length)S.m[V.k]=bad;
@@ -883,7 +898,7 @@ async function boot(){
   try{await getBook()}
   catch(e){EX.length=STEPS.length=U.length=0;Object.keys(BY).forEach(k=>delete BY[k]);
     if(e&&e.message==='net')fail('The exercises did not load','Check the internet.','',true);else fail('Qayta kiring','Kirish muddati tugagan. Platformaga qaytadan kiring.','./#/me');return}
-  try{const x=JSON.parse(ls(KEY)||'null');if(x&&typeof x==='object'&&x.a&&x.r)S=Object.assign(S,x)}catch(e){}
+  pull();
   watermark();route();
 }
 FEEL.init({ns:ST,quiet:()=>P.want});   /* sound, vibration and press feedback (FEEL, top of this script); its sounds wait while the recording plays */

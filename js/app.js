@@ -1176,9 +1176,17 @@ const halfOn=p=>{const s=shOf(p);return s[0]!==s[1]};
 const mockOn=p=>fairOn(p)&&p.rules.mock>0;
 const mockTop=(p,l)=>{const q=MOCKQ[examDoc(l)];return q&&mockOn(p)?p.rules.mock*q:0};   /* the most km a mock can give (0: not known) */
 const mockNeed=(p,q)=>{const x=(((p&&p.rules)||{}).pass||[[1,2],[3,10]])[1];return Math.ceil(q*x[0]/x[1])};   /* right answers needed for km */
-/* a step link: x = a mock, c = checked (an exercise, a grammar set, a Listening booster test), s / n / w as above, o = an outside link */
-function stepKind(l){if(isExam(l))return 'x';const m=/^(?:mashq|grammar|lb)\.html#d=([a-z0-9-]+)&x=([\w-]+)/.exec(l||'');return m?(NOCHK[m[1]]||{})[m[2]]||'c':'o'}
-const noKm=k=>k==='s'||k==='n'||k==='o';
+/* r = Basic IELTS Listening, an exercise with only listen and repeat (0 km). A step link: x = a mock, c = checked (an exercise, a grammar set, a Listening booster test), s / n / w as above, o = an outside link */
+/* Basic IELTS Listening (27.12.2026; its page bil.html, maps bil1-bil4): one map step = one exercise, whose parts are checked and saved one by one
+   (res x = 'u1p1e1.B'). BILQ = the questions of each part, 0 = listen and repeat (= the server's fair.ts BIL_Q, build.py) */
+const BILQ={"bil1":{"u1p1e1":{"A":0,"B":18,"C":13},"u1p1e2":{"A":10},"u1p1e3":{"A":20},"u1p2e1":{"A":8},"u1p2e2":{"A":10,"B":10},"u1p2e3":{"A":6},"u1p2e4":{"P1":5,"P2":6,"P3":5,"P4":5,"P5":4,"P6":5,"P7":6,"P8":7},"u1p2e5":{"A":4},"u1p2e6":{"A":9},"u1p2e7":{"A":5,"B":19},"u1p2e8":{"A":6}},"bil2":{"u2p1e0":{"A":0},"u2p1e1":{"A":0},"u2p1e2":{"A":14},"u2p1e3":{"A":21},"u2p1e4":{"A":1},"u2p1e5":{"A":10},"u2p1e6":{"A":10},"u2p1e7":{"A":0},"u2p1e8":{"A":12},"u2p1e9":{"A":8},"u2p1e10":{"A":6},"u2p1e11":{"A":21,"B":14},"u2p2e1":{"A":0},"u2p2e2":{"A":15},"u2p2e3":{"A":10},"u2p3e0":{"A":0},"u2p3e1":{"A":10},"u2p3e2":{"A":12},"u2p3e3":{"A":14},"u2p3e4":{"A":6},"u2p3e5":{"A":8},"u2p4e1":{"A":6},"u2p4e2":{"A":10},"u2p4e3":{"A":4},"u2p4e4":{"A":9},"u2p4e5":{"A":8},"u2p5e1":{"A":8,"B":8},"u2p5e2":{"A":5},"u2p5e3":{"A":11},"u2p5e4":{"A":12},"u2p6e1":{"A":8},"u2p6e2":{"A":12},"u2p6e3":{"A":6},"u2p6e4":{"A":7},"u2p6e5":{"A":6},"u2p7e1":{"A":0,"B":0},"u2p7e2":{"A":12},"u2p7e3":{"A":12},"u2p7e4":{"A":10},"u2p7e5":{"1":3,"2":4,"3":5,"4":6,"5":7,"6":8}},"bil3":{"u3e1":{"A":7},"u3e2":{"A":7},"u3e3":{"A":10},"u3e4":{"A":8},"u3e5":{"A":10},"u3e6":{"A":8},"u3e7":{"A":8},"u3e8":{"A":5},"u3e9":{"A":12},"u3e10":{"A":6},"u3e11":{"1":3,"2":13},"u3e12":{"1":3,"2":9},"u3e13":{"1":6,"2":7},"u3e14":{"A":15},"u3e15":{"1":10,"2":6}},"bil4":{"u4e1":{"A":20},"u4e2":{"A":11},"u4e3":{"A":8},"u4e5":{"A":13},"u4e6":{"A":10},"u4e7":{"A":12},"u4e8":{"A":17},"u4e9":{"A":13},"u4e10":{"A":28},"u4e11":{"A":8},"u4e12":{"A":13},"u4e13":{"A":12},"u4e14":{"A":12},"u4e15":{"1":3,"2":11},"u4e16":{"A":13}}};
+const bilOf=l=>{const m=/^bil\.html#d=(bil\d+)&x=([\w-]+)/.exec(l||'');if(!m)return null;const q=(BILQ[m[1]]||{})[m[2]]||{},v=Object.values(q);return{d:m[1],x:m[2],q,of:v.reduce((a,b)=>a+b,0),n:v.length}};
+/* the first results of its parts the server has: the right answers out of ALL its questions; all = every checked part is there */
+function bilRes(p,b){let ok=0,got=0,need=0;for(const k in b.q){if(!(b.q[k]>0))continue;need++;
+  const f=((p&&p.res)||[]).filter(r=>r.d===b.d&&r.x===b.x+'.'+k&&r.of>0).sort((a,c)=>a.p-c.p)[0];if(f){got++;ok+=Math.min(b.q[k],f.ok)}}
+  return got?{ok,of:b.of,all:got===need}:null}
+function stepKind(l){if(isExam(l))return 'x';const b=bilOf(l);if(b)return b.n&&!b.of?'r':'c';const m=/^(?:mashq|grammar|lb)\.html#d=([a-z0-9-]+)&x=([\w-]+)/.exec(l||'');return m?(NOCHK[m[1]]||{})[m[2]]||'c':'o'}
+const noKm=k=>k==='s'||k==='n'||k==='o'||k==='r';
 const aiOf=p=>(p.rules||{}).aiOf||75,aiPass=p=>{const ps=((p.rules||{}).pass||[[1,2]])[0];return Math.ceil(aiOf(p)*ps[0]/ps[1])};
 const KM_ONLY='km faqat javoblari tekshiriladigan ishlar uchun beriladi';
 /* api v13 (01.12.2026; a student's 0 km after her first full mock, his "a fair and honest not harming rule"): NO speed rule any more,
@@ -1188,7 +1196,7 @@ const realOk=(p,q)=>{const r=((p&&p.rules)||{}).real;return !r||q.an==null||!(q.
 const halfTx=p=>((p&&p.rules)||{}).real?' Savollarning kamida yarmiga javob bering: yarmidan kam javob berilgan urinish hisoblanmaydi.':'';
 /* why one finished step gave 0 km, from the server's reason (xs[3], api v9); '' when the server gave none */
 function zeroWhy(p,s){const x=s.xs||[];switch(x[3]){
-  case 'n':{const k=stepKind(s.l);return k==='s'?'So‘z ro‘yxati uchun km berilmaydi: '+KM_ONLY:k==='n'?'Dars va izohlar uchun km berilmaydi: '+KM_ONLY
+  case 'n':{const k=stepKind(s.l);return k==='s'?'So‘z ro‘yxati uchun km berilmaydi: '+KM_ONLY:k==='n'?'Dars va izohlar uchun km berilmaydi: '+KM_ONLY:k==='r'?'Tinglab takrorlash uchun km berilmaydi: '+KM_ONLY
     :k==='w'?`Yozish uchun km AI tekshiruvidan keyin beriladi (kamida ${aiPass(p)}/${aiOf(p)})`:k==='o'?'Bu bosqichda tekshiriladigan javob yo‘q: km berilmaydi':'Tekshirilgan natija topilmadi: km berilmaydi'}
   case 't':return 'Mock test 20 daqiqadan tez yakunlandi';
   case 'u':return 'Bu material uchun kilometrlar avval berilgan';
@@ -1200,6 +1208,7 @@ function stepTx9(p,t,s){const k=stepKind(s.l),up=`${kmSh(p,t.xpEach)} ${XU} gach
   if(k==='s')return `So‘z ro‘yxatini oching va o‘qib chiqing (kamida 1 daqiqa), keyin “Bajardim”ni bosing — keyingi bosqich ochiladi. So‘z ro‘yxati uchun km berilmaydi: ${KM_ONLY}.`;
   if(k==='n')return grLesson(s.l)?`Darsni oching va oxirigacha o‘qing: oxirida “Bajardim” tugmasi chiqadi va keyingi bosqich ochiladi. Dars uchun km berilmaydi: ${KM_ONLY}.`
     :`Materialni oching va o‘qib chiqing (kamida 1 daqiqa), keyin “Bajardim”ni bosing — keyingi bosqich ochiladi. Izohlar uchun km berilmaydi: ${KM_ONLY}.`;
+  if(k==='r')return `Mashqni oching, yozuvni oxirigacha tinglang va ovoz chiqarib takrorlang: oxirida “Bajardim” tugmasi chiqadi va keyingi bosqich ochiladi. Tinglab takrorlash uchun km berilmaydi: ${KM_ONLY}.`;
   if(k==='w')return `Topshiriqni oching va javobingizni yozing (kamida 30 so‘z), keyin “Bajardim”ni bosing. ${p.ai?`Yozgach “AI bilan tekshirish”ni bosing: km birinchi AI bahosiga qarab beriladi — ${up}, kamida ${aiPass(p)}/${aiOf(p)} bo‘lsa.`:`Km faqat AI tekshiruvi bahosiga qarab beriladi (kamida ${aiPass(p)}/${aiOf(p)}).`}`;
   if(k==='o')return 'Topshiriqni bajaring va “Bajardim” ni bosing — keyingi bosqich ochiladi. Bu bosqichda tekshiriladigan javob yo‘q: km berilmaydi.';
   if(lbStep(s.l))return `Testni oching va 5 ta bosqichni (A–E) oxirigacha bajaring: hisobot sahifasida “Bajardim” tugmasi chiqadi. A bosqichidagi birinchi urinish natijasiga qarab ${up} olasiz (kamida ${passPc(p,0)}).${halfTx(p)}`;
@@ -1207,9 +1216,10 @@ function stepTx9(p,t,s){const k=stepKind(s.l),up=`${kmSh(p,t.xpEach)} ${XU} gach
 /* the XP a step will give when it is marked now = fair.ts stepEarn: the first checked attempt the server has (p.res), else the score
    on this device; 0 under half (a mock: under 3/10). The server's answer to "mark" then gives the exact number.
    api v9: nothing checked = 0 km ('n'); api v13: the first attempt that counts (at least half answered: realOk), no speed rule */
-function xpGuess(p,l,xp,info){const r=(p&&p.rules)||{},m=/^(?:mashq|grammar|lb)\.html#d=([a-z0-9-]+)&x=([\w-]+)/.exec(l||''),z=r.none===0?[0,null,null,'n']:[xp,null,null];
+function xpGuess(p,l,xp,info){const r=(p&&p.rules)||{},m=/^(?:mashq|grammar|lb|bil)\.html#d=([a-z0-9-]+)&x=([\w-]+)/.exec(l||''),z=r.none===0?[0,null,null,'n']:[xp,null,null];
   if(!r.fair)return [xp,null,null];if(!m)return z;
-  const ex=m[2]==='all',x=ex?'exam':m[2],f=(p.res||[]).filter(q=>q.d===m[1]&&q.x===x&&q.of>0&&realOk(p,q)).sort((a,b)=>a.p-b.p)[0];
+  const bl=bilOf(l),br=bl&&bilRes(p,bl);   /* bil: all its parts together; a part still on its way to the server: this device's score */
+  const ex=m[2]==='all',x=ex?'exam':m[2],f=bl?(br&&(br.all||!info)?br:null):(p.res||[]).filter(q=>q.d===m[1]&&q.x===x&&q.of>0&&realOk(p,q)).sort((a,b)=>a.p-b.p)[0];
   let ok=0,of=0;if(f){ok=f.ok;of=f.of}else String(info||'').replace(/(\d+)\s*\/\s*(\d+)/g,(_,a,b)=>{ok+=+a;of+=+b;return ''});
   if(!(of>0))return z;ok=Math.min(ok,of);
   const ps=((r.pass||[])[ex?1:0])||(ex?[3,10]:[1,2]);
@@ -1276,7 +1286,7 @@ const isSoon=a=>!!(a&&a.steps&&a.steps.length===1&&a.steps[0].l==='soon');   /* 
 const isExam=l=>/^mashq\.html#(?:.*&)?x=all(?:&|$)/.test(l||'');
 const examDoc=l=>{const m=/^mashq\.html#(?:.*&)?d=([a-z0-9-]+)/.exec(l||'');return m?m[1]:''};
 /* the start page of a material: mashq.html#d=<doc> (menu), grammar.html#d=<doc> (topic page) or lb.html#d=<doc> (booster home) */
-const docHome=l=>{const m=/^(mashq|grammar|lb)\.html#(?:.*&)?d=([a-z0-9-]+)/.exec(l||'');return m?m[1]+'.html#d='+m[2]:l};
+const docHome=l=>{const m=/^(mashq|grammar|lb|bil)\.html#(?:.*&)?d=([a-z0-9-]+)/.exec(l||'');return m?m[1]+'.html#d='+m[2]:l};
 function examRes(l){if(!isExam(l)||!U||!U.id)return null;try{const x=JSON.parse(store(ST+'mashq:'+U.id+':'+examDoc(l)+':exam')||'null');return (x&&x.r)||null}catch(e){return null}}
 const resText=r=>r?`${r.ok}/${r.of} · ${r.ball} ball · ${r.lv||'B1 dan past'}`:'';
 /* a mock that is running on this device and has no result yet (30.11.2026): {t0, m}; mashq saves the minutes (m) since 30.11.2026 */
@@ -1336,8 +1346,9 @@ async function me(h){
   if(Date.now()-lastFetch<15000&&P)return;
   try{const j=await cget(meQ());lastFetch=Date.now();
     if(j&&j.ok){P=qApply(j);keepKey(j.k);store(ST+'p:'+U.id,JSON.stringify(P));if(location.hash.startsWith('#/me'))drawMe();qFlush();bxFlush();rqFlush();wsmPop()}
-    else if(j&&!j.ok){if(j.error==='program'){logout(true);modal(progMsg(),[{t:'Yopish'}])}else{toast(U.guest?'Mehmon muddati tugadi. Qaytadan kiring.':'Qaytadan kiring');logout(true)}}}   /* 'program' (api v16): signed out of THIS site only (its own ST keys) */
-  catch(e){if(!P)view().innerHTML=`<div class="wrap"><div class="card sec"><h3>Internet aloqasi yo‘q</h3><p class="muted">Aloqani tekshirib, qayta urinib ko‘ring.</p><button class="btn red big" onclick="lastFetch=0;route()">Qayta urinish</button></div></div>`}
+    else if(j&&!j.ok&&(j.error==='program'||j.error==='auth')){if(j.error==='program'){logout(true);modal(progMsg(),[{t:'Yopish'}])}else{toast(U.guest?'Mehmon muddati tugadi. Qaytadan kiring.':'Qaytadan kiring');logout(true)}}   /* 'program' (api v16): signed out of THIS site only (its own ST keys) */
+    else{lastFetch=0;throw new Error('srv')}}   /* 27.12.2026: any other answer is the server's own trouble, not the student's sign-in ('auth'): the saved page stays, asked again next time */
+  catch(e){if(!P)view().innerHTML=`<div class="wrap"><div class="card sec"><h3>${e&&e.message==='srv'?'Server hozir javob bermadi':'Internet aloqasi yo‘q'}</h3><p class="muted">${e&&e.message==='srv'?'Bir ozdan keyin qayta urinib ko‘ring.':'Aloqani tekshirib, qayta urinib ko‘ring.'}</p><button class="btn red big" onclick="lastFetch=0;route()">Qayta urinish</button></div></div>`}
 }
 function stNav(tab){return `<nav class="stnav ${STABS.length===2?'two':STABS.length===3?'three':''}" aria-label="Bo‘limlar">${STABS.map(([k,l,ic])=>`<a href="#/me${k==='home'?'':'/'+k}" class="${k===tab||(tab==='map'&&k==='home')?'on':''}"${k===tab||(tab==='map'&&k==='home')?' aria-current="page"':''}>${ic}<span>${l}</span></a>`).join('')}</nav>`}
 /* the gift XP this student's server rules give (api v7: Multi-Level 10/30/70/150/300; General English 3 keeps 5/10/15/20/30) */
@@ -2740,7 +2751,7 @@ function bindMap(p,t){
     const last=document.querySelector(`#map .mnode[data-i="${nwI[nwI.length-1]}"]`);if(last)last.classList.add('pop')}
 }
 /* our own pages open in the same tab and get the map + step, so their "Bajardim" can come back here */
-const ownPage=l=>/^(viewer|mashq|grammar|lb)\.html/.test(l||'');
+const ownPage=l=>/^(viewer|mashq|grammar|lb|bil)\.html/.test(l||'');
 const grLesson=l=>/^(?:grammar|mashq)\.html#d=gr\d[a-z0-9-]*&x=n\d/.test(l||'');   /* the grammar lesson: read to the end, nothing to check */
 const lbStep=l=>/^lb\.html#d=[lr]b\d/.test(l||'');   /* one test of a Listening booster (28.11.2026) or of a Reading Part 2-5 Booster (01.12.2026): five stages A–E, "Bajardim" is on its report page */
 function stepHref(l,aid,i){return ownPage(l)?`${l}&a=${encodeURIComponent(aid)}&s=${i}`:l}
@@ -2761,18 +2772,18 @@ function openSheet(p,t,i){
     body=`<div class="shk">${n}-test · ${s.pack}-to‘plam</div><h3>Reading Part 1, Test ${n}</h3>
       <p class="muted">${s.done?`Bajarilgan: o‘qish ${s.score}/6, ${s.xp} ${XU}. Xohlasangiz qayta ishlashingiz mumkin${fairOn(p)?(G3?' (XP o‘zgarmaydi)':' (kilometrlar o‘zgarmaydi)'):''}.`:fairOn(p)?`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. O‘qishda 6 tadan kamida ${p.rules.bpass||3} ta to‘g‘ri bo‘lsa ${bxp(p,p.rules.bpass||3)}–${bxp(p,6)} ${XU} olasiz (faqat birinchi urinish).${p.rules.real?' O‘qishni tugatish uchun kamida 3 ta bo‘sh joyni to‘ldiring.':''}`:`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. Tugatsangiz ${bxp(p,0)}–${bxp(p,6)} ${XU} olasiz.`}</p>
       <div class="shb"><a class="btn red big block" href="#/me/b/${n}" id="shGo">${s.done?'Qayta ishlash':'Boshlash'}</a></div>`}
-  else{const ex=isExam(s.l),er=ex?examRes(s.l):null,inf=er?resText(er):s.info,run=ex&&!s.done&&!er&&fairOn(p)?examRun(s.l):null,left=run&&run.m?run.t0+run.m*60000-Date.now():null;
+  else{const ex=isExam(s.l),er=ex?examRes(s.l):null,inf=er?resText(er):s.info,run=ex&&!s.done&&!er&&fairOn(p)?examRun(s.l):null,left=run&&run.m?run.t0+run.m*60000-Date.now():null,pf=!s.done&&ownPage(s.l)&&i===t.cur?resProof(p,s.l):null;   /* pf: already checked, here or on another device */
     body=`<div class="shk">${ex?'Mock test · bitta o‘tirishda':`${i+1}-bosqich / ${t.total}`}</div><h3>${esc(s.t)}</h3>
-      <p class="muted">${s.done?(fairOn(p)?`Bu bosqich bajarilgan: ${s.xp} ${XU}${s.xs&&s.xs[2]?(s.xs[3]==='w'?` (AI bahosi: ${s.xs[1]}/${s.xs[2]})`:` (birinchi urinish: ${s.xs[1]}/${s.xs[2]} to‘g‘ri)`):''}.${!s.xp&&zeroWhy(p,s)?' '+esc(zeroWhy(p,s))+'.':''}`:'Bu bosqich bajarilgan.')+(inf?' Natija: '+esc(inf)+'.':''):ex?(fairOn(p)?examSheet(p,t,run,left,s.l):`Barcha qismlar bitta testda, vaqt to‘xtamaydi. Testni yakunlab, natija sahifasida “Bajardim”ni bossangiz ${t.xpEach} ${XU} va sertifikat olasiz.`):v9(p)?stepTx9(p,t,s):grLesson(s.l)?`Darsni oching va oxirigacha o‘qing: oxirida “Bajardim” tugmasi chiqadi. ${t.xpEach} ${XU} olasiz.`:lbStep(s.l)?`Testni oching va 5 ta bosqichni (A–E) oxirigacha bajaring: hisobot sahifasida “Bajardim” tugmasi chiqadi. ${fairOn(p)?`A bosqichidagi birinchi urinish natijasiga qarab ${t.xpEach} ${XU} gacha olasiz (kamida ${passPc(p,0)}).`:t.xpEach+' '+XU+' olasiz.'}`:ownPage(s.l)?`Mashqni oching va oxirigacha bajaring: javoblar tekshirilgach “Bajardim” tugmasi chiqadi. ${fairOn(p)?`${t.xpEach} ${XU} gacha olasiz: mashqda ${G3?'XP':'kilometrlar'} birinchi tekshiruvdagi to‘g‘ri javoblarga qarab beriladi (kamida ${passPc(p,0)}).`:t.xpEach+' '+XU+' olasiz.'}`:`Topshiriqni bajaring va “Bajardim” ni bosing. ${t.xpEach} ${XU} olasiz.`}</p>
-      <div class="shb">${s.l?`<a class="btn ${s.done?'ghost':'red'} big block" href="${esc(stepHref(s.l,t.aid,i))}" ${ownPage(s.l)?'':'target="_blank" rel="noopener"'} id="shOpen">${ex?(s.done||er||(left!=null&&left<=0)?'Natijani ko‘rish':run?'Testga qaytish':'Testni ochish'):'Ochish'}</a>`:''}
-        ${s.done||ex||ownPage(s.l)?'':`<button class="btn ${s.l?'ghost':'red'} big block" id="shDone">Bajardim</button>`}</div>`}
+      <p class="muted">${s.done?(fairOn(p)?`Bu bosqich bajarilgan: ${s.xp} ${XU}${s.xs&&s.xs[2]?(s.xs[3]==='w'?` (AI bahosi: ${s.xs[1]}/${s.xs[2]})`:` (birinchi urinish: ${s.xs[1]}/${s.xs[2]} to‘g‘ri)`):''}.${!s.xp&&zeroWhy(p,s)?' '+esc(zeroWhy(p,s))+'.':''}`:'Bu bosqich bajarilgan.')+(inf?' Natija: '+esc(inf)+'.':''):pf?`Siz bu ${ex?'testni':'mashqni'} ishlagansiz, natijangiz saqlangan: ${esc(pf.info)}. “Bajardim”ni bosing — keyingi bosqich ochiladi.`:ex?(fairOn(p)?examSheet(p,t,run,left,s.l):`Barcha qismlar bitta testda, vaqt to‘xtamaydi. Testni yakunlab, natija sahifasida “Bajardim”ni bossangiz ${t.xpEach} ${XU} va sertifikat olasiz.`):v9(p)?stepTx9(p,t,s):grLesson(s.l)?`Darsni oching va oxirigacha o‘qing: oxirida “Bajardim” tugmasi chiqadi. ${t.xpEach} ${XU} olasiz.`:lbStep(s.l)?`Testni oching va 5 ta bosqichni (A–E) oxirigacha bajaring: hisobot sahifasida “Bajardim” tugmasi chiqadi. ${fairOn(p)?`A bosqichidagi birinchi urinish natijasiga qarab ${t.xpEach} ${XU} gacha olasiz (kamida ${passPc(p,0)}).`:t.xpEach+' '+XU+' olasiz.'}`:ownPage(s.l)?`Mashqni oching va oxirigacha bajaring: javoblar tekshirilgach “Bajardim” tugmasi chiqadi. ${fairOn(p)?`${t.xpEach} ${XU} gacha olasiz: mashqda ${G3?'XP':'kilometrlar'} birinchi tekshiruvdagi to‘g‘ri javoblarga qarab beriladi (kamida ${passPc(p,0)}).`:t.xpEach+' '+XU+' olasiz.'}`:`Topshiriqni bajaring va “Bajardim” ni bosing. ${t.xpEach} ${XU} olasiz.`}</p>
+      <div class="shb">${s.l?`<a class="btn ${s.done||pf?'ghost':'red'} big block" href="${esc(stepHref(s.l,t.aid,i))}" ${ownPage(s.l)?'':'target="_blank" rel="noopener"'} id="shOpen">${ex?(s.done||er||(left!=null&&left<=0)?'Natijani ko‘rish':run?'Testga qaytish':'Testni ochish'):'Ochish'}</a>`:''}
+        ${!pf&&(s.done||ex||ownPage(s.l))?'':`<button class="btn ${s.l&&!pf?'ghost':'red'} big block" id="shDone">Bajardim</button>`}</div>`}
   sh.innerHTML=`<div class="grab"></div>${body}<button class="btn ghost block" id="shClose">Yopish</button>`;
   sh.classList.add('on');sh.setAttribute('aria-hidden','false');bg.classList.remove('hide');ui.sheetAt={aid:t.aid,i};
   const close=()=>{ui.sheetAt=null;sh.classList.remove('on');sh.setAttribute('aria-hidden','true');bg.classList.add('hide')};
   bg.onclick=close;$('#shClose').onclick=close;
   const go_=$('#shGo');if(go_)go_.onclick=()=>{sfx('open');close()};
   const op=$('#shOpen');if(op)op.onclick=()=>{sfx('open');stepMark(p,t,i,'opened')};
-  const dn=$('#shDone');if(dn)dn.onclick=()=>{close();stepMark(p,t,i,'done')};
+  const dn=$('#shDone');if(dn)dn.onclick=()=>{close();const h=ownPage(t.steps[i].l)?stepProof(t.steps[i].l):null;stepMark(p,t,i,'done',h&&h.info)};
   setTimeout(()=>{const f=sh.querySelector('.btn.red,.btn');if(f)f.focus()},60);
 }
 async function stepMark(p,t,i,status,info0){
@@ -2811,8 +2822,19 @@ function qApply(p){
   qGet().forEach(b=>{if(b.action==='mark'&&b.status==='done')add(b.aid,b.info)});
   rc.forEach(r=>add(r.aid,r.info,r.e));
   bxApply(p);return p}
-/* proof that a step was really done: mashq saves the checked result on this device */
-function stepProof(l){const m=/^(?:mashq|grammar|lb)\.html#d=([a-z0-9-]+)&x=([\w-]+)/.exec(l||'');if(!m)return{ok:true};
+/* the same proof from the server (27.12.2026): an exercise or a mock checked on ANOTHER phone or computer, whose result counts (realOk). Not a
+   booster test of lb.html: its result comes after stage A, and the step needs all five */
+function resProof(p,l){const b=bilOf(l);if(b){const r=bilRes(p,b);return r&&r.all?{ok:true,info:r.ok+'/'+r.of+' to‘g‘ri'}:null}
+  const m=/^(?:mashq|grammar)\.html#d=([a-z0-9-]+)&x=([\w-]+)/.exec(l||'');if(!m)return null;const x=m[2]==='all'?'exam':m[2];
+  const f=((p&&p.res)||[]).filter(q=>q.d===m[1]&&q.x===x&&q.of>0&&realOk(p,q)).sort((a,c)=>a.p-c.p)[0];if(!f)return null;
+  return{ok:true,info:x==='exam'&&f.b!=null?resText({ok:f.ok,of:f.of,ball:f.b,lv:f.lv}):f.ok+'/'+f.of+' to‘g‘ri'}}
+/* proof that a step was really done: mashq saves the checked result on this device; else what the server has (resProof) */
+function stepProof(l){const h=stepHere(l);return h.ok?h:resProof(P,l)||h}
+function stepHere(l){const b=bilOf(l);
+  if(b){let S=null;try{S=JSON.parse(store(ST+'bil:'+U.id)||'null')}catch(e){}const R=(S&&S.r)||{};let f=0,t=0;
+    for(const k in b.q){const r=R[b.x+'.'+k];if(!r||!r.d)return{ok:false,msg:'Avval mashqning barcha qismlarini oxirigacha bajaring'};if(b.q[k]>0&&r.t>0){f+=+r.f||0;t+=+r.t}}
+    return b.n?{ok:true,info:t?f+'/'+t+' to‘g‘ri':''}:{ok:false,msg:'Avval mashqni oxirigacha bajaring'}}
+  const m=/^(?:mashq|grammar|lb)\.html#d=([a-z0-9-]+)&x=([\w-]+)/.exec(l||'');if(!m)return{ok:true};
   if(m[2]==='all'){const r=examRes(l);return r?{ok:true,info:resText(r)}:{ok:false,msg:'Avval testni oxirigacha ishlang'}}
   let s=null;try{s=JSON.parse(store(ST+'mashq:'+U.id+':'+m[1]+':'+m[2])||'null')}catch(e){}
   if(lbStep(l))return s&&s.done&&s.r&&s.r.of?{ok:true,info:String(s.r.inf||s.r.ok+'/'+s.r.of+' to‘g‘ri').slice(0,80)}:{ok:false,msg:'Avval testning 5 ta bosqichini oxirigacha bajaring'};   /* a booster test: all five stages; the line "A 6/8 · B 7/8 · …" */
@@ -3266,7 +3288,8 @@ function tAssign(){
   document.querySelectorAll('.libpub').forEach(b=>b.onclick=()=>pubAsk([LIB[+b.dataset.lib]]));
   const la=$('#libAll');if(la)la.onclick=()=>pubAsk(LIB.filter(c=>!pub(c)));
   $('#aAdd').onclick=async()=>{sync();const t=$('#aT').value.trim();if(!t){toast('Nomini yozing');$('#aT').focus();return}
-    const steps=ui.steps.map((s,i)=>{let l=s.l.trim();if(l&&!/^https?:\/\//.test(l)&&!/^(mashq|viewer|grammar)\.html#/.test(l))l='https://'+l;return{t:s.t.trim()||('Bosqich '+(i+1)),l}}).filter((s,i)=>s.t||s.l);
+    const steps=ui.steps.map((s,i)=>{let l=s.l.trim();const own=l.replace(location.origin+location.pathname.replace(/[^/]*$/,''),'');   /* a pasted address of this site is our own page */
+      if(/^(mashq|viewer|grammar|lb|bil)\.html#/.test(own))l=own;else if(l&&!/^https?:\/\//.test(l))l='https://'+l;return{t:s.t.trim()||('Bosqich '+(i+1)),l}}).filter((s,i)=>s.t||s.l);
     const g=G3?[...document.querySelectorAll('.gchip[data-g].on')].map(x=>x.dataset.g).join(',')||'ALL':audOf($('#aAud'));if(!g){toast('Kimlarga ekanini tanlang');return}
     const aTx=$('#aAdd').textContent;$('#aAdd').disabled=true;$('#aAdd').textContent='E’lon qilinmoqda…';
     const cover=(document.querySelector('.cvchip.on')||{}).dataset?.cv||'';
@@ -3769,9 +3792,9 @@ function bxApply(p){let q=null;try{q=JSON.parse(store(bxQ())||'null')}catch(e){}
   meBoard(p)}
 async function bxFlush(){if(!store(bxQ())||!P)return;const S=bxS();
   const data=Object.assign({},S,{key:U.id,name:P.student.name,group:P.student.group,updated:Date.now()});
-  try{const j=await cpost({action:'save',app:'booster',key:U.id,data});if(j&&j.ok)store(bxQ(),null)}catch(e){}}
+  try{const j=await cpost({action:'save',app:'booster',key:U.id,data});if(j&&j.ok){store(bxQ(),null);lastFetch=0}}catch(e){}}   /* lastFetch: the map asks again and shows the tests finished elsewhere (api v26 keeps them) */
 function bxSave(){const S=bxS();S.updated=Date.now();store(bxQ(),JSON.stringify({tests:S.tests,updated:S.updated}));store(ST+'p:'+U.id,JSON.stringify(P));bxFlush()}
-const bxNorm=s=>String(s||'').toLowerCase().replace(/[’‘`]/g,"'").replace(/^[\s"'.,;:!?()]+|[\s"'.,;:!?()]+$/g,'').replace(/\s+/g,' ');
+const bxNorm=s=>String(s||'').toLowerCase().replace(/[’‘`ʼʻ´′‛]/g,"'").replace(/^[\s"'.,;:!?()]+|[\s"'.,;:!?()]+$/g,'').replace(/\s+/g,' ');
 const bxRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const bxFmt=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const bxShuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -3847,8 +3870,13 @@ function bxFeedback(t,r){const f=[],c=r.cat,m=r.time/60000;
   if(m>12)f.push(['⏱',`Siz ${bxFmt(r.time)} sarfladingiz. Imtihonda 1-qismni taxminan 8 daqiqada tugating.`]);
   if(r.blurs>0)f.push(['🚪',`Test vaqtida ${r.blurs} marta boshqa ilovaga chiqdingiz. Imtihonda diqqatni bir joyda saqlang.`]);
   return f}
+/* stages B-E (27.12.2026): after each one the next stage and the scores so far are kept on this device, so a reload goes on from there (before: B again).
+   Only the first time through (kwt = the test is finished: "Mashqlarni qayta ishlash" is practice) */
+const bxsKey=t=>ST+'bxs:'+U.id+':'+t.id,bxSaved=t=>{if((bxS().tests[t.id]||{}).kwt)return null;try{const s=JSON.parse(store(bxsKey(t))||'null');return s&&BXGO[s.step]&&s.acc?s:null}catch(e){return null}};
+const bxStep=(t,step,acc)=>{if(!(bxS().tests[t.id]||{}).kwt)store(bxsKey(t),JSON.stringify({step,acc}))};
+const BXGO={C:['C · Bo‘sh joy turi →',(t,a)=>bxC(t,a)],D:['D · So‘z juftliklari →',(t,a)=>bxD(t,a)],E:['E · Qisqa mazmun →',(t,a)=>bxE(t,a)],F:['Testni yakunlash 🏁',(t,a)=>bxDone(t,a)]};
 function bxResult(t,resume){
-  const r=bxS().tests[t.id].res,col=r.score>=5?'#159947':r.score>=3?'#D98A06':'#E3101F';ui.bxVis=null;
+  const sv=bxSaved(t),r=bxS().tests[t.id].res,col=r.score>=5?'#159947':r.score>=3?'#D98A06':'#E3101F';ui.bxVis=null;
   view().innerHTML=`<div class="wrap bx anim" data-hv="r">${bxHead(t,'A')}
     <div class="bx-res"><div class="bx-ring">${bxRing(r.score,6,col)}<div><b>${r.score}/6</b><small>to‘g‘ri</small></div></div>
       <div class="bx-rinfo"><div class="bx-mini"><div><b>${Math.round(r.score/6*100)}%</b><span>aniqlik</span></div><div><b>${bxFmt(r.time)}</b><span>vaqt (me’yor 8:00)</span></div><div><b>${r.uz}</b><span>UZ yordam</span></div><div><b>${r.blurs}</b><span>chiqib ketish</span></div></div>
@@ -3856,9 +3884,9 @@ function bxResult(t,resume){
     <h2 class="bx-h2">Javoblar — so‘z matnning qayerida edi?</h2>
     <div class="bx-ans">${t.ans.map((a,i)=>{const ok=r.cat[i]==='ok';return `<div class="bx-an ${ok?'ok':'no'}"><span class="n">${ok?'✓':i+1}</span><div>
       <div class="w">${ok?esc(a):`${r.ans[i]?`<s>${esc(r.ans[i])}</s>`:'<em>(bo‘sh)</em>'} → <b>${esc(a)}</b>`} <span class="tag">${BXCAT[r.cat[i]]}</span></div><div class="ev">📍 ${bxEvidence(t,i)}</div></div></div>`}).join('')}</div>
-    <div class="bx-bar"><button class="btn ghost" id="bxMap">Xarita</button><button class="btn red big" id="bxB">B · Kalit so‘zlar →</button></div></div>`;
+    <div class="bx-bar"><button class="btn ghost" id="bxMap">Xarita</button><button class="btn red big" id="bxB">${sv?BXGO[sv.step][0]:'B · Kalit so‘zlar →'}</button></div></div>`;
   bxAnim();if(!resume){sfx(r.score>=4?'win':'complete')}
-  $('#bxMap').onclick=()=>go('#/me/a/'+BOOSTER_AID);$('#bxB').onclick=()=>bxB(t,{});
+  $('#bxMap').onclick=()=>go('#/me/a/'+BOOSTER_AID);$('#bxB').onclick=()=>sv?BXGO[sv.step][1](t,sv.acc):bxB(t,{});
 }
 /* ---------- tap-to-match (B and D) ---------- */
 function bxMatch(t,o){
@@ -3868,6 +3896,7 @@ function bxMatch(t,o){
     <div class="bx-mt" id="bxRows"></div>
     <div class="bx-bank"><div class="bx-bh"><b>So‘zlar banki</b><span id="bxHint"></span></div><div class="bx-chips" id="bxChips"></div></div>
     <div class="bx-bar"><button class="btn ghost hide" id="bxRev">Javoblarni ko‘rsatish</button><span></span><button class="btn red big" id="bxChk">Tekshirish</button></div></div>`;
+  const twin=(p,i)=>o.rows[p][0].toLowerCase()===o.rows[i][0].toLowerCase();   /* the same word stands in two rows (stay cold / stay alive): either partner is right in either row */
   const draw=()=>{
     $('#bxRows').innerHTML=o.rows.map((r,i)=>{const p=k.placed[i],cls=k.rev[i]?'rev':k.locked[i]?'ok':p!=null?'full':k.row===i?'sel':'';
       return `<div class="bx-mr"><span class="i">${i+1}</span><div class="l"><b>${esc(r[0])}</b>${o.ctx?`<small>${bxCtx(t,r[0])}</small>`:''}${r[2]&&o.uz?`<button class="bx-uz" data-u="${i}">UZ</button><em class="hide" id="bxU${i}">${esc(r[2])}</em>`:''}</div>
@@ -3880,15 +3909,15 @@ function bxMatch(t,o){
     document.querySelectorAll('.bx-uz').forEach(b=>b.onclick=()=>$('#bxU'+b.dataset.u).classList.toggle('hide'));HL.scan()};
   const finish=()=>{o.done(k.first==null?0:k.first);const b=$('#bxChk');b.textContent=o.nextLabel;b.onclick=o.next;$('#bxRev').classList.add('hide');sfx('win');toast(k.first===n?'Mukammal! 🎉':'Bajarildi ✓')};
   $('#bxChk').onclick=()=>{if(k.placed.some(p=>p==null)){sfx('warn');toast('Avval hamma katakni to‘ldiring');return}k.checks++;const wrong=[];let right=0;
-    k.placed.forEach((p,i)=>{if(k.locked[i])return;if(p===i){k.locked[i]=true;right++}else{wrong.push(i);k.placed[i]=null}});if(k.first==null)k.first=right;draw();
+    k.placed.forEach((p,i)=>{if(k.locked[i])return;if(p===i||twin(p,i)){k.locked[i]=true;right++}else{wrong.push(i);k.placed[i]=null}});if(k.first==null)k.first=right;draw();
     wrong.forEach(i=>{const s=document.querySelector(`.bx-slot[data-i="${i}"]`);s.classList.add('shake')});
     if(k.locked.every(Boolean)){finish();return}sfx('wrong');toast(`${n-wrong.length}/${n} to‘g‘ri — qolganlarini qayta urinib ko‘ring`);if(k.checks>=2)$('#bxRev').classList.remove('hide')};
-  $('#bxRev').onclick=()=>{o.rows.forEach((r,i)=>{if(!k.locked[i]){k.placed[i]=i;k.locked[i]=true;k.rev[i]=true}});draw();finish()};
+  $('#bxRev').onclick=()=>{o.rows.forEach((r,i)=>{if(!k.locked[i])k.placed[i]=null});o.rows.forEach((r,i)=>{if(!k.locked[i]){k.placed[i]=k.placed.indexOf(i)<0?i:o.rows.findIndex((x,j)=>twin(j,i)&&k.placed.indexOf(j)<0);k.locked[i]=true;k.rev[i]=true}});draw();finish()};
   draw();scrollTo(0,0);BXC.stage(o.step);
 }
 function bxB(t,acc){bxMatch(t,{step:'B',rows:t.table,ctx:true,uz:true,
   help:'<b>Chapdagi so‘zlar matndan olingan.</b> Bankdan ularga MA’NOSI YAQIN so‘zni tanlab, katakka qo‘ying. Imtihon tuzuvchilar so‘zlarni aynan shunday almashtiradi: <i>switched off → turned off</i>.<small>Find a word or phrase with a similar meaning.</small>',
-  done:f=>{acc.b=f},nextLabel:t.extra?'C · Bo‘sh joy turi →':'Tugatish',next:()=>t.extra?bxC(t,acc):bxDone(t,acc)})}
+  done:f=>{acc.b=f;bxStep(t,t.extra?'C':'F',acc)},nextLabel:t.extra?'C · Bo‘sh joy turi →':'Tugatish',next:()=>t.extra?bxC(t,acc):bxDone(t,acc)})}
 /* ---------- C · gap detective ---------- */
 const BXWT={N:['Ot · bitta','Singular noun'],P:['Ot · ko‘p','Plural noun'],V:['Fe’l · harakat','Verb'],A:['Sifat','Adjective']};
 function bxC(t,acc){let i=0,ok=0;
@@ -3898,13 +3927,13 @@ function bxC(t,acc){let i=0,ok=0;
       <div class="bx-card"><div class="bx-ck">Bo‘sh joy ${i+1} / 6</div><p class="bx-sent">${esc(s.trim()).replace(/\{(\d)\}/g,(m,dd)=>+dd===i+1?`<span class="bx-gx">${i+1}</span>`:'_____')}</p>
         <div class="bx-wt">${['N','P','V','A'].map(k=>`<button class="hlok" data-k="${k}"><b>${BXWT[k][0]}</b><small>${BXWT[k][1]}</small></button>`).join('')}</div><div id="bxCf"></div></div>
       <div class="bx-bar"><span><b>${ok}</b> to‘g‘ri</span><button class="btn red big hide" id="bxNx">${i<5?'Keyingi →':'D · So‘z juftliklari →'}</button></div></div>`;
-    let did=false;document.querySelectorAll('.bx-wt button').forEach(b=>b.onclick=()=>{if(did)return;did=true;const good=b.dataset.k===t.types[i];if(good)ok++;sfx(good?'correct':'wrong');
+    let did=false;document.querySelectorAll('.bx-wt button').forEach(b=>b.onclick=()=>{if(did)return;did=true;const good=b.dataset.k===t.types[i];if(good)ok++;if(i===5){acc.c=ok;bxStep(t,'D',acc)}sfx(good?'correct':'wrong');
       b.classList.add(good?'ok':'no');if(!good)document.querySelector(`.bx-wt [data-k="${t.types[i]}"]`).classList.add('ok');
       $('#bxCf').innerHTML=`<div class="bx-cfb ${good?'ok':'no'}"><b>${good?'To‘g‘ri!':'Unchalik emas.'}</b> Belgi: <mark>${esc(ex[0])}</mark> ${esc(ex[2])}<div>Javob: <b>${esc(t.ans[i])}</b></div></div>`;HL.scan();
       const nb=$('#bxNx');nb.classList.remove('hide');nb.onclick=()=>{if(i<5){i++;draw();scrollTo(0,0)}else{acc.c=ok;bxD(t,acc)}}});BXC.stage('C',i)};draw()}
 function bxD(t,acc){bxMatch(t,{step:'D',rows:t.extra.d.map(r=>[r[0],r[1],r[2]]),ctx:false,uz:false,
   help:'<b>Bu so‘z juftliklari matndan olingan.</b> Har bir boshlang‘ich qismni uning jufti bilan birlashtiring va ularni bitta ibora sifatida yodlang — ular boshqa testlarda ham chiqadi.',
-  done:f=>{acc.d=f},nextLabel:'E · Qisqa mazmun →',next:()=>bxE(t,acc)})}
+  done:f=>{acc.d=f;bxStep(t,'E',acc)},nextLabel:'E · Qisqa mazmun →',next:()=>bxE(t,acc)})}
 /* ---------- E · summary ---------- */
 function bxE(t,acc){const e=t.extra.e;
   view().innerHTML=`<div class="wrap bx anim" data-hv="e">${bxHead(t,'E')}
@@ -3916,11 +3945,11 @@ function bxE(t,acc){const e=t.extra.e;
   $('#bxTx').onclick=()=>modal(`<h3>${esc(t.title)}</h3><div class="bx-modaltext">${bxFull(t).split('\n\n').map(p=>`<p>${esc(p)}</p>`).join('')}</div>`,[{t:'Yopish',cls:'red'}]);
   $('#bxEc').onclick=()=>{const ins=[...document.querySelectorAll('[data-e]')];if(ins.some(x=>!x.value.trim())){toast('Avval hamma bo‘sh joyni to‘ldiring');return}
     let ok=0;ins.forEach((x,i)=>{const good=e.ans[i].map(a=>a.toLowerCase()).includes(bxNorm(x.value));if(good)ok++;x.readOnly=true;x.parentNode.classList.add(good?'ok':'no');if(!good)x.value=x.value+' → '+e.ans[i][0]});
-    acc.e=ok;sfx(ok>=5?'win':'complete');
+    acc.e=ok;bxStep(t,'F',acc);sfx(ok>=5?'win':'complete');
     $('#bxEf').innerHTML=`<div class="bx-cfb ${ok>=5?'ok':'no'}"><b>${ok}/6 to‘g‘ri.</b> ${ok===6?'A’lo — matnni to‘liq tushundingiz!':'Qizil joylarni asl matndan toping.'}</div>`;HL.scan();
     const b=$('#bxEc');b.textContent='Testni yakunlash 🏁';b.onclick=()=>bxDone(t,acc)}}
 /* ---------- finish: save, XP, then the final page ---------- */
-function bxDone(t,acc){const S=bxS(),d=S.tests[t.id]=S.tests[t.id]||{};const first=!d.kwt;
+function bxDone(t,acc){store(bxsKey(t),null);const S=bxS(),d=S.tests[t.id]=S.tests[t.id]||{};const first=!d.kwt;
   if(first){d.kwt={tFirst:acc.b||0,tTotal:(t.table||[]).length||8,hFirst:0,hTotal:0,at:Date.now()};if(t.extra)d.kwt.extra={c:acc.c||0,cT:6,d:acc.d||0,dT:t.extra.d.length,e:acc.e||0,eT:6};
     let gained=0;if(d.res){gained=bxp(P,d.res.score);P.xp.B+=gained;P.xp.bn++;P.xp.T+=gained;meBoard(P)}
     bxSave();

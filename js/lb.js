@@ -447,7 +447,7 @@ async function decrypt(buf){
     key=k2}
   return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(20,32)},key,buf.slice(32)));
 }
-async function load(name){let r;try{r=await fetch(name+'.bin',{cache:'no-cache'})}catch(e){throw new Error('net')}if(!r.ok)throw new Error('net');return decrypt(new Uint8Array(await r.arrayBuffer()))}
+async function load(name){let r;try{r=await fetch(name+'.bin',{cache:'no-cache'})}catch(e){throw new Error('net')}if(!r.ok)throw new Error('net');let b;try{b=await r.arrayBuffer()}catch(e){throw new Error('net')}return decrypt(new Uint8Array(b))}   /* 27.12.2026: a download that breaks off half-way is 'net' too, not an ended sign-in */
 
 /* ---------- small pieces ---------- */
 const ICP={arr:'<path d="M5 12h14M13 6l6 6-6 6"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',chev:'<path d="M6 9l6 6 6-6"/>',
@@ -475,7 +475,7 @@ const ICP={arr:'<path d="M5 12h14M13 6l6 6-6 6"/>',check:'<path d="M5 12.5l4.5 4
   hl:'<path d="M9 13.5l6.6-8.1a1.7 1.7 0 0 1 2.5-.1l1 1a1.7 1.7 0 0 1-.1 2.5L10.9 15.4z"/><path d="M9 13.5l-2.6 2.9L8 18l2.9-2.6"/><path d="M4 21h16"/>'};
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICP[n]}</svg>`;
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const norm=s=>String(s||'').toLowerCase().replace(/[’‘`]/g,"'").replace(/^[\s"'.,;:!?()]+|[\s"'.,;:!?()]+$/g,'').replace(/\s+/g,' ');
+const norm=s=>String(s||'').toLowerCase().replace(/[’‘`ʼʻ´′‛]/g,"'").replace(/^[\s"'.,;:!?()]+|[\s"'.,;:!?()]+$/g,'').replace(/\s+/g,' ');
 const main=$('#main'),dock=$('#dock'),dockin=$('#dockin');
 function toast(m){let d=$('#toast');if(!d){d=document.createElement('div');d.id='toast';d.className='toast';d.setAttribute('role','status');document.body.appendChild(d)}d.textContent=m;d.classList.add('on');clearTimeout(d._t);d._t=setTimeout(()=>d.classList.remove('on'),2800)}
 function fail(h,p,back){stopAu();main.innerHTML=`<div class="msg"><h2>${esc(h)}</h2><p>${esc(p)}</p><a href="${back||'./#/login'}">${back?'Xaritaga qaytish':'Platformaga kirish'}</a></div>`;setDock('')}
@@ -587,16 +587,23 @@ AU.addEventListener('play',()=>LSES.on());AU.addEventListener('pause',()=>{if(AU
 addEventListener('pagehide',()=>LSES.off());   /* left while a clip played: the next page gets the tab's own type back */
 const AUD=new Map();let AUP=false,auTok=0,auRaf=0,auDog=0;
 const akey=(t,it)=>t.src+'-'+it.n;
-function stopAu(){auTok++;AUP=false;cancelAnimationFrame(auRaf);clearTimeout(auDog);AU.onended=AU.ontimeupdate=AU.onerror=null;try{AU.pause()}catch(e){}}
+function stopAu(){auTok++;AUP=false;cancelAnimationFrame(auRaf);clearTimeout(auDog);AU.onended=AU.ontimeupdate=AU.onerror=AU.onpause=AU.onplay=null;try{AU.pause()}catch(e){}}
 function playAu(k,o){o=o||{};stopAu();const tok=auTok,from=o.from||0,seek=()=>{try{if(Math.abs(AU.currentTime-from)>.05)AU.currentTime=from}catch(e){}};
   if(AU._k!==k){AU.src=AUD.get(k);AU._k=k}seek();   /* o.from / o.until: a part of a longer clip (the talk of a Part 2 test) */
   let fin=false;
-  const end=()=>{if(fin||tok!==auTok)return;fin=true;AUP=false;cancelAnimationFrame(auRaf);clearTimeout(auDog);AU.onended=AU.ontimeupdate=AU.onerror=null;try{AU.pause()}catch(e){}if(o.end)o.end()};
-  const blocked=()=>{if(fin||tok!==auTok)return;fin=true;AUP=false;cancelAnimationFrame(auRaf);clearTimeout(auDog);if(o.blocked)o.blocked()};
+  const end=()=>{if(fin||tok!==auTok)return;fin=true;AUP=false;cancelAnimationFrame(auRaf);clearTimeout(auDog);AU.onended=AU.ontimeupdate=AU.onerror=AU.onpause=AU.onplay=null;try{AU.pause()}catch(e){}if(o.end)o.end()};
+  const blocked=()=>{if(fin||tok!==auTok)return;fin=true;AUP=false;cancelAnimationFrame(auRaf);clearTimeout(auDog);AU.onpause=AU.onplay=null;if(o.blocked)o.blocked()};
   const loop=()=>{if(fin||tok!==auTok)return;const c=AU.currentTime;if(o.tick)o.tick(c);if(o.until&&c>=o.until){end();return}auRaf=requestAnimationFrame(loop)};
   AU.onended=end;AU.onerror=blocked;AU.ontimeupdate=()=>{if(o.until&&AU.currentTime>=o.until)end()};
   AUP=true;
-  const run=()=>{if(fin||tok!==auTok)return;if(from&&AU.currentTime<from-.3)seek();auRaf=requestAnimationFrame(loop);auDog=setTimeout(end,((o.until?o.until-from:o.len||30)+3)*1000)};   /* a safety net: the stage always moves on */
+  const run=()=>{if(fin||tok!==auTok)return;if(from&&AU.currentTime<from-.3)seek();auRaf=requestAnimationFrame(loop);dog(from)};
+  const dog=at=>{clearTimeout(auDog);auDog=setTimeout(end,(Math.max(0,(o.until||from+(o.len||30))-at)+3)*1000)};   /* a safety net: the stage always moves on */
+  /* 27.12.2026: the phone itself paused the clip (a call, headphones out). The clock stops and the stage's tap button comes; a tap goes on from
+     the same place. If the phone starts the sound again by itself (Android after a short call), the stage goes on too */
+  AU.onpause=()=>{if(fin||tok!==auTok||!AU.paused||AU.ended||(o.until&&AU.currentTime>=o.until-.05))return;
+    cancelAnimationFrame(auRaf);clearTimeout(auDog);AUP=false;const sg=$('#stage'),tp=$('#tap');if(sg)sg.classList.remove('play');
+    AU.onplay=()=>{if(fin||tok!==auTok)return;AU.onplay=null;AUP=true;if(tp)tp.hidden=true;if(sg)sg.classList.add('play');dog(AU.currentTime);auRaf=requestAnimationFrame(loop)};
+    if(tp&&o.blocked){tp.hidden=false;tp.onclick=()=>{LSES.on();try{const q=AU.play();if(q&&q.catch)q.catch(()=>{})}catch(e){}}}};
   LSES.on();let p;try{p=AU.play()}catch(e){blocked();return}   /* 'playback' before the first sound */
   if(p&&p.then)p.then(run,e=>{if(e&&e.name==='AbortError')return;blocked()});else run()}
 async function ensureAudio(t,onp){const all=ENG[DOC.kind].keys(t),need=all.filter(k=>!AUD.has(k));let done=all.length-need.length;if(onp)onp(done,all.length);

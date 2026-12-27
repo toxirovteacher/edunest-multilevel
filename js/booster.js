@@ -737,7 +737,7 @@ async function teacherStudent(key){
 async function resetFor(D,id){
   delete D.tests[id];D.updated=Date.now();
   if(store(STORE+'s:'+D.key))store(STORE+'s:'+D.key,JSON.stringify(D));
-  if(CLOUD_URL){try{await fetch(CLOUD_URL,{method:'POST',body:JSON.stringify({action:'save',app:APP,key:D.key,data:D})})}catch(e){toast('⚠️ Could not reach the cloud');return}}
+  if(CLOUD_URL){try{await fetch(CLOUD_URL,{method:'POST',body:JSON.stringify({action:'save',app:APP,key:D.key,data:D,drop:[id],tk:U.pass})})}catch(e){toast('⚠️ Could not reach the cloud');return}}
   toast('Test '+id+' reset ✓');teacherStudent(D.key);
 }
 

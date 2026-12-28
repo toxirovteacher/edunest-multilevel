@@ -391,6 +391,9 @@ const HL=(()=>{
 const CLOUD_URL = "https://tuffyskazbkbezsghgtk.supabase.co/functions/v1/api";
 const BOOSTER_URL = "https://toxirovteacher.github.io/edunest-multilevel/booster.html";
 const G3 = /*G3*/false;
+/* THE ONE SWITCH of Lenta (28.12.2026, his «HIDE THESE LENTA AND MASHQ FOR A FEW DAYS, WE WILL COME BACK TO THEM»): true = the home card, the page
+   feed/ and Ustoz paneli's card «Lenta boti» are back. build.py reads this line too: false = feed/ only leads to the home page. */
+const LENTA_ON = false;
 /* the unit shown (30.11.2026): Multi-Level calls XP kilometres, because the Reyting is a race now (1 XP = 1 km, the same numbers
    everywhere): first on the student pages (his "Whole student site"), then in the teacher panel too ("I DON'T WANT XP AGAIN").
    General English 3 keeps XP everywhere. Data and server names stay "xp". */
@@ -1518,7 +1521,8 @@ function mlHomeHTML(p){
   </section>
   ${pf2Card(p)}${xpNewCard(p)}
   <div class="ob-cards"><a class="ob-card" href="#/c1" data-k="Q"><i class="ob-ic">${OB_IC.Q}</i><span><b>C1 qo‘llanma</b><small>Bepul qo‘llanma</small></span><em aria-hidden="true">→</em></a>
-    <a class="ob-card" href="feed/" data-k="L"><i class="ob-ic">${OB_IC.L}</i><span><b>Lenta</b><small>Videolar</small></span><em aria-hidden="true">→</em></a></div>
+${LENTA_ON?`
+    <a class="ob-card" href="feed/" data-k="L"><i class="ob-ic">${OB_IC.L}</i><span><b>Lenta</b><small>Videolar</small></span><em aria-hidden="true">→</em></a>`:''}</div>
   ${gv?`<div class="ob-view">${viewTog('globe')}</div>`:`<div class="vtogrow"><h2 class="sech">Barcha materiallar</h2>${viewTog('list')}</div>`+listHTML(p,T)}</section>`;
 }
 /* the planet as the stage's background (the Sayyora view's own canvas: globeInit draws it; its back / zoom / hint stay hidden here) */
@@ -3171,9 +3175,9 @@ function tSettings(){
     <div class="card sec"><h3>O‘quvchi parollari</h3>
       <p class="muted">Har bir o‘quvchi birinchi kirishda o‘ziga 4–8 xonali parol o‘ylab topadi. Parolni unutgan o‘quvchining profilini oching va “Parolni yangilash” ni bosing: keyingi kirishda u yangi parol o‘ylab topadi.</p>
       <p><b>${TD.roster.filter(r=>r.type!=='guest'&&r.hasPin).length}</b> / ${TD.roster.filter(r=>r.type!=='guest').length} o‘quvchi parol o‘rnatgan.</p></div>
-  ${G3?'':`<div class="card sec lbset" id="lbSet"><h3>📺 Lenta boti</h3><div class="loading"><div class="spin"></div>Yuklanmoqda…</div></div>`}
+  ${G3||!LENTA_ON?'':`<div class="card sec lbset" id="lbSet"><h3>📺 Lenta boti</h3><div class="loading"><div class="spin"></div>Yuklanmoqda…</div></div>`}
   ${G3?'':`<div class="card sec aiset" id="aiSet"><h3>${AI_SVG} AI tekshiruvi</h3><div class="loading"><div class="spin"></div>Yuklanmoqda…</div></div>`}</div>`;
-  if(!G3)lbCard($('#lbSet'));
+  if(!G3&&LENTA_ON)lbCard($('#lbSet'));
   if(!G3){const ab=$('#aiSet');aiSettings(ab).then(()=>{if(ui.toAiSet){ui.toAiSet=0;ab.scrollIntoView({block:'start',behavior:'smooth'})}})}
   $('#tgSave').onclick=async()=>{const t=$('#tgTok').value.trim();if(!/^\d{6,12}:[\w-]{30,}$/.test(t)){toast('Token noto‘g‘ri ko‘rinishda');return}
     $('#tgSave').disabled=true;try{const j=await cpost({action:'setBotToken',key:U.pass,token:t});if(!j.ok)throw j;sstore(ST+'tgbot',null);toast('Bot ulandi: @'+j.bot);TD=null;teacherHome('settings')}

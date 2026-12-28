@@ -6,6 +6,7 @@
    Multi-Level's tests are encrypted and checked in the page, so the server has no question to give. Made by make_feed_js.py. */
 const CLOUD_URL = "https://tuffyskazbkbezsghgtk.supabase.co/functions/v1/api";
 (function () {
+  location.replace('../#/'); return;   // Lenta is hidden (body.html LENTA_ON)
   const app = document.getElementById('app');
   let S = null; try { S = JSON.parse(localStorage.getItem('edunest_mlb:session') || 'null'); } catch (e) {}
   if (!S || S.role !== 'student' || !S.id || !S.t) { app.innerHTML = '<div class="ln-box" id="lnOut"><h2>Avval kiring</h2><p>Lentani ko‘rish uchun saytga kiring.</p><a class="ln-btn" href="../#/login">Kirish</a></div>'; return; }

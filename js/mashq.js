@@ -420,7 +420,7 @@ async function decrypt(buf){
     key=k2}
   return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(20,32)},key,buf.slice(32)));
 }
-async function load(name){const r=await fetch(name+'.bin',{cache:'no-cache'});if(!r.ok)throw new Error('net');return decrypt(new Uint8Array(await r.arrayBuffer()))}
+async function load(name){let b;try{const r=await fetch(name+'.bin',{cache:'no-cache'});if(!r.ok)throw 0;b=await r.arrayBuffer()}catch(e){throw new Error('net')}return decrypt(new Uint8Array(b))}
 /* new materials are plain JSON in d/ (fast: no decryption); older ones stay encrypted .bin */
 const PLAIN=/^(lm|nm|ml|lp3|rm\d|rn\d|r1[pb]|dc)/;
 async function loadDoc(id){
@@ -428,7 +428,7 @@ async function loadDoc(id){
   return JSON.parse(new TextDecoder().decode(await load(id)))}
 
 /* ---------- answer checking ---------- */
-const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’‘`]/g,"'").replace(/[£$€]/g,'').replace(/[.,;:!?]+$/,'').replace(/\bcan't\b/g,'cannot').replace(/won't\b/g,'will not').replace(/n't\b/g,' not').replace(/'ve\b/g,' have').replace(/'re\b/g,' are').replace(/'m\b/g,' am').replace(/'ll\b/g,' will').replace(/\s+/g,' ').trim();
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’‘`ʼʻ´′‛]/g,"'").replace(/[£$€]/g,'').replace(/[\s.,;:!?]+$/,'').replace(/\bcan't\b/g,'cannot').replace(/won't\b/g,'will not').replace(/n't\b/g,' not').replace(/'ve\b/g,' have').replace(/'re\b/g,' are').replace(/'m\b/g,' am').replace(/'ll\b/g,' will').replace(/\s+/g,' ').trim();
 const isOk=(v,acc)=>!!norm(v)&&acc.some(a=>norm(a)===norm(v));
 
 /* markers: \x01..\x02 bold, \x03..\x04 italic, \x05..\x06 highlight, \x0e..\x0f red text, \x10..\x11 strikethrough */
@@ -437,8 +437,8 @@ let DOC=null,SEC=null,ANS={},DONE=null,armed=false,audioUrl=null,EX=null,WR={},R
 const OPENED=Date.now();let T0=OPENED;  /* T0: start of this attempt (time spent goes to the teacher) */
 function toast(m){let d=document.getElementById('mtoast');if(!d){d=document.createElement('div');d.id='mtoast';d.setAttribute('role','status');d.style.cssText='position:fixed;left:50%;bottom:96px;transform:translateX(-50%);max-width:min(92vw,460px);background:#141B2D;color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:9999;box-shadow:0 12px 30px rgba(0,0,0,.3);text-align:center;transition:opacity .2s';document.body.appendChild(d)}d.textContent=m;d.style.opacity=1;clearTimeout(d._t);d._t=setTimeout(()=>d.style.opacity=0,3200)}
 const key=()=>ST+'mashq:'+UID+':'+H.d+':'+(EX?'exam':SEC.id);
-function save(){if(EX){lset(key(),JSON.stringify({a:ANS,t0:EX.t0,part:EX.part,r:EX.r,m:EX.cfg.mins,f:EX.f||{}}));return}   /* m: the map shows the minutes left of a running mock; f: the questions the student flagged (30.11.2026) */lset(key(),JSON.stringify({a:ANS,r:DONE,w:WR}))}
-function restore(){let s=null;try{s=JSON.parse(ls(key())||'null')}catch(e){}ANS=(s&&s.a)||{};DONE=(s&&s.r)||null;WR=(s&&s.w)||{}}
+function save(){if(EX){lset(key(),JSON.stringify({a:ANS,t0:EX.t0,part:EX.part,r:EX.r,m:EX.cfg.mins,f:EX.f||{}}));return}   /* m: the map shows the minutes left of a running mock; f: the questions the student flagged (30.11.2026) */lset(key(),JSON.stringify({a:ANS,r:DONE,w:WR,rt:RETRY}))}
+function restore(){let s=null;try{s=JSON.parse(ls(key())||'null')}catch(e){}ANS=(s&&s.a)||{};DONE=(s&&s.r)||null;WR=(s&&s.w)||{};RETRY=(s&&s.rt)||0}
 
 function gapHTML(n){return `<span class="gapw" data-q="${n}"><span class="num">${n}</span><input class="gap" data-n="${n}" aria-label="Savol ${n}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next"></span>`}
 const fillGaps=x=>rich(x).replace(/\{\{(\d+)(?::([^}]+))?\}\}/g,(_,n,o)=>o?`<span class="gapw" data-q="${n}"><span class="num">${n}</span><span class="pick in"><select data-n="${n}" aria-label="Savol ${n}"><option value="">…</option>${o.split('|').map(v=>`<option>${v}</option>`).join('')}</select></span></span>`:gapHTML(n));
@@ -1271,7 +1271,7 @@ const CEFR={L:{B1:'Kundalik hayot va ishga oid mavzulardagi oddiy, aniq ma’lum
   R:{B1:'O‘z sohangiz va qiziqishlaringizga oid oddiy, faktlarga asoslangan matnlarni yetarli darajada tushunasiz.',
     B2:'Turli matnlarni katta darajada mustaqil o‘qiysiz, o‘qish usuli va tezligini matn va maqsadga moslaysiz; so‘z boyligingiz keng, faqat kam uchraydigan iboralar qiyinroq bo‘lishi mumkin.',
     C1:'O‘z sohangizga oid bo‘lsin-bo‘lmasin, uzun va murakkab matnlarni batafsil tushunasiz (qiyin joylarini qayta o‘qish imkoni bo‘lsa).'}};
-const mockSk=d=>/^(lm|ml|nm|lf)/.test(d||'')?'L':/^(rm|rn|rt)/.test(d||'')?'R':'';
+const mockSk=d=>/^(lm|ml|nm|lf|lc)/.test(d||'')?'L':/^(rm|rn|rt|rc)/.test(d||'')?'R':'';
 function examSkill(){const t=(DOC.title||'')+' '+(DOC.short||'');return /listen/i.test(t)?'L':/read/i.test(t)?'R':mockSk(H.d)||'R'}
 function examPrev(r){   /* the previous mock in the same skill, from the copy of the student's profile on this phone */
   let p=null;try{p=JSON.parse(ls(ST+'p:'+UID)||'null')}catch(e){}const k=examSkill();
